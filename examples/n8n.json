@@ -1,0 +1,10 @@
+{
+  "name": "Relay • Forward synthetic enquiry",
+  "active": false,
+  "settings": {"executionOrder": "v1"},
+  "nodes": [
+    {"id":"form","name":"Form","type":"n8n-nodes-base.webhook","typeVersion":2,"position":[0,0],"webhookId":"aece3014-9e34-4624-99b0-37071b036d3b","parameters":{"httpMethod":"POST","path":"relay-demo","responseMode":"lastNode"}},
+    {"id":"job","name":"Create sandbox job","type":"n8n-nodes-base.httpRequest","typeVersion":4.2,"position":[260,0],"parameters":{"method":"POST","url":"http://127.0.0.1:8766/jobs","sendBody":true,"specifyBody":"json","jsonBody":"={{ JSON.stringify($json.body) }}","options":{}}}
+  ],
+  "connections":{"Form":{"main":[[{"node":"Create sandbox job","type":"main","index":0}]]}}
+}

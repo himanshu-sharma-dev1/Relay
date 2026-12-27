@@ -1,4 +1,5 @@
 """Validate the planning documents and fixture format without network access."""
+
 import json
 import re
 from pathlib import Path
