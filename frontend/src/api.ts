@@ -108,6 +108,8 @@ export type Report = {
   question?: string;
   durationMs?: number;
   model?: string;
+  tokens?: number;
+  provider?: string;
   revision: number;
   facts: Record<string, string>;
   next: string;

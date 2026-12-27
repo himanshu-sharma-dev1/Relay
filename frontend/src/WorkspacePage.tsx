@@ -342,6 +342,16 @@ function Connections({ data: d, desk }: Props) {
             last complete read above.
           </p>
         </details>
+        <details>
+          <summary>4 · Enable Gemini investigations</summary>
+          <p>
+            From your checkout, run{" "}
+            <code>python manage.py configure_gemini --save</code> with the
+            virtual environment active. Relay tests one synthetic question
+            before saving the key outside Git. Restart the server. Hosted
+            investigations use sandbox cases by default.
+          </p>
+        </details>
         <a
           href="https://github.com/himanshu-sharma-dev1/Relay/blob/main/docs/RUNBOOK.md"
           target="_blank"

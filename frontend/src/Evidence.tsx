@@ -314,7 +314,11 @@ export function Investigation({
   return (
     <section className="investigation">
       <div className="between sub">
-        <h3>{report.mode}</h3>
+        <h3>
+          {report.mode === "Model + rules" && report.provider
+            ? report.provider + " + rules"
+            : report.mode}
+        </h3>
         <code>
           rev {report.revision}
           {report.durationMs != null && " · " + report.durationMs + " ms"}
@@ -336,7 +340,8 @@ export function Investigation({
         <div className="draft">
           <h3>
             <Sparkles />
-            {report.model || "AI"} · question for review
+            {report.model || "AI"} · question for review{" "}
+            {report.tokens ? " · " + report.tokens + " tokens" : ""}
           </h3>
           <p>{report.question}</p>
         </div>

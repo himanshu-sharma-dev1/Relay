@@ -10,3 +10,10 @@ class Report(models.Model):
     payload = models.JSONField()
     duration_ms = models.PositiveIntegerField()
     prompt_version = models.PositiveSmallIntegerField(default=1)
+
+
+class DailyCalls(models.Model):
+    """Deployment-wide reservations survive demo resets and failed requests."""
+
+    day = models.DateField(primary_key=True)
+    calls = models.PositiveIntegerField(default=0)

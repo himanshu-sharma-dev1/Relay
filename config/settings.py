@@ -107,3 +107,24 @@ RELAY_HUBSPOT_SOURCE = os.getenv("RELAY_HUBSPOT_SOURCE", "")
 RELAY_HUBSPOT_TOKEN = os.getenv("RELAY_HUBSPOT_TOKEN", "")
 RELAY_LOCAL_IMPORT = os.getenv("RELAY_LOCAL_IMPORT") == "1"
 RELAY_N8N_LAB = os.getenv("RELAY_N8N_LAB") == "1"
+
+# An explicit project credential takes priority over unrelated shell defaults.
+gemini_file = BASE_DIR / ".env.gemini"
+RELAY_GEMINI_KEY = os.getenv("RELAY_GEMINI_KEY", "")
+if not RELAY_GEMINI_KEY and gemini_file.is_file():
+    RELAY_GEMINI_KEY = next(
+        (
+            line.partition("=")[2].strip()
+            for line in gemini_file.read_text().splitlines()
+            if line.startswith("GEMINI_API_KEY=")
+        ),
+        "",
+    )
+RELAY_AI_PROVIDER = os.getenv("RELAY_AI_PROVIDER") or (
+    "gemini" if RELAY_GEMINI_KEY else "compatible" if os.getenv("RELAY_AI_KEY") else "off"
+)
+if RELAY_AI_PROVIDER == "gemini" and not RELAY_GEMINI_KEY:
+    RELAY_GEMINI_KEY = os.getenv("GEMINI_API_KEY", "")
+RELAY_GEMINI_MODEL = os.getenv("RELAY_GEMINI_MODEL", "gemini-3.5-flash-lite")
+RELAY_AI_DAILY_LIMIT = int(os.getenv("RELAY_AI_DAILY_LIMIT", "40"))
+RELAY_AI_REDACTED = os.getenv("RELAY_AI_REDACTED") == "1"

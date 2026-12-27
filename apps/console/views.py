@@ -187,7 +187,7 @@ def action(request, pk, operation):
         simulate(row, request.data.get("scenario"), obs.revision)
         return Response({"ok": True})
     if operation == "investigate":
-        return Response(investigate(row, actor))
+        return Response(investigate(row, actor, obs.revision))
     if operation in ("assign", "release", "note"):
         triage(row, obs.revision, actor, operation, request.data.get("text"))
     elif operation == "preview":

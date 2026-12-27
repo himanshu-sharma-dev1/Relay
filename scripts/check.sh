@@ -8,6 +8,6 @@ ruff check --config pyproject.toml apps tests config scripts/*.py manage.py
 ruff format --config pyproject.toml --check apps tests config scripts/*.py manage.py
 python manage.py check
 python manage.py makemigrations --check --dry-run
-RELAY_DEMO=1 RELAY_AI_KEY='' python manage.py test
+RELAY_DEMO=1 RELAY_AI_PROVIDER=off RELAY_AI_KEY='' python manage.py test
 python manage.py replay
 npm --prefix frontend run build

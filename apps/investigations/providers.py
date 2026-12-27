@@ -1,0 +1,138 @@
+"""A bounded, server-only chat interface. No tools or customer text are sent."""
+
+import json
+import os
+import re
+from dataclasses import dataclass, field
+
+import httpx
+from django.conf import settings
+from django.db.models import F
+from django.utils import timezone
+
+from .models import DailyCalls
+
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+PROMPT = """You assist a dispatcher investigating a service enquiry. Choose the most useful allowed check and ask a short diagnostic question to help a human distinguish possible causes. Base it only on the supplied evidence. No claims, instructions, links, names, contact details, numbers or requests to modify data. Never imply the source of a fault is known. Return a JSON object with exactly three fields. check is one allowed key. citations is a list drawn from source, attempt and crm and must include crm. question is one short English question ending in a question mark."""
+
+
+@dataclass(frozen=True)
+class Provider:
+    name: str
+    model: str
+    url: str
+    key: str = field(repr=False)
+
+
+class Unavailable(Exception):
+    """Only public-safe descriptions belong here."""
+
+
+def configured():
+    if settings.RELAY_AI_PROVIDER == "gemini":
+        return Provider(
+            "Gemini", settings.RELAY_GEMINI_MODEL, GEMINI_URL, settings.RELAY_GEMINI_KEY
+        )
+    if settings.RELAY_AI_PROVIDER == "compatible":
+        return Provider(
+            "Chat API",
+            os.getenv("RELAY_AI_MODEL", "gpt-4.1-mini"),
+            os.getenv("RELAY_AI_URL", "https://api.openai.com/v1/chat/completions"),
+            os.getenv("RELAY_AI_KEY", ""),
+        )
+    return None
+
+
+def permitted(ws):
+    return ws.sandbox or settings.RELAY_AI_REDACTED
+
+
+def mode(ws):
+    provider = configured()
+    if not permitted(ws) or not provider:
+        return "Rules only"
+    if not provider.key:
+        return provider.name + " · key required"
+    return provider.name + " + rules"
+
+
+def reserve():
+    day = timezone.localdate()
+    DailyCalls.objects.get_or_create(day=day)
+    if not DailyCalls.objects.filter(day=day, calls__lt=settings.RELAY_AI_DAILY_LIMIT).update(
+        calls=F("calls") + 1
+    ):
+        raise Unavailable("The daily model request limit was reached.")
+
+
+def complete(provider, context, choices):
+    if not provider.key:
+        raise Unavailable("A provider credential is required.")
+    if not provider.url.startswith("https://"):
+        raise Unavailable("Configure a hosted HTTPS endpoint.")
+    body = {
+        "model": provider.model,
+        "max_tokens": 300,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": PROMPT},
+            {"role": "user", "content": json.dumps({"data": context, "allowed": choices})},
+        ],
+    }
+    with httpx.Client(
+        timeout=httpx.Timeout(12, connect=3), trust_env=False, follow_redirects=False
+    ) as client:
+        response = client.post(
+            provider.url, headers={"Authorization": "Bearer " + provider.key}, json=body
+        )
+    if response.status_code in (401, 403):
+        raise Unavailable("The provider rejected its credential or access scope.")
+    if response.status_code == 429:
+        raise Unavailable("The provider rate limit was reached.")
+    response.raise_for_status()
+    data = response.json()
+    result = json.loads(data["choices"][0]["message"]["content"])
+    usage = data.get("usage") or {}
+    if not isinstance(result, dict) or not isinstance(usage, dict) or "question" not in result:
+        raise ValueError("Invalid model output")
+    result["tokens"] = sum(
+        n
+        for n in (usage.get("prompt_tokens"), usage.get("completion_tokens"))
+        if type(n) is int and n >= 0
+    )
+    return result
+
+
+def recommend(context, choices):
+    provider = configured()
+    if provider is None:
+        return None
+    if not provider.key:
+        raise Unavailable("A hosted provider credential is required.")
+    reserve()
+    return complete(provider, context, choices)
+
+
+def validate(suggestion, facts, choices):
+    refs = suggestion["citations"]
+    check = suggestion["check"]
+    if (
+        not isinstance(refs, list)
+        or not 1 <= len(refs) <= 3
+        or "crm" not in refs
+        or not set(refs) <= set(facts)
+        or check not in choices
+    ):
+        raise ValueError("Unsupported evidence or action")
+    question = suggestion.get("question")
+    if "question" in suggestion and (
+        not isinstance(question, str)
+        or not re.fullmatch(r"[A-Za-z][A-Za-z ,.'’-]{10,218}\?", question)
+        or re.search(
+            r"\b(delete|retry|replay|merge|update|write|resend|create|approve|execute|ignore|password|token|credential|secret|click|visit|send|disable)\b",
+            question,
+            re.I,
+        )
+    ):
+        raise ValueError("Unsupported model question")
+    return check, list(dict.fromkeys(refs)), question

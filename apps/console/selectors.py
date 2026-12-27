@@ -1,6 +1,5 @@
 """Projections used by the inbox, workspace overview and connection inspector."""
 
-import os
 from datetime import timedelta
 
 from django.conf import settings
@@ -12,6 +11,7 @@ from rest_framework import serializers
 from apps.connectors.crm import adapter_name
 from apps.ingestion.models import Delivery
 from apps.investigations.models import Report
+from apps.investigations.providers import mode
 from apps.recovery.models import Plan
 from apps.verification.models import Observation
 
@@ -36,7 +36,7 @@ def base(ws, role, actor):
         "role": role,
         "actor": actor,
         "snapshotAt": ws.snapshot_at,
-        "intelligence": "Hosted AI" if ws.sandbox and os.getenv("RELAY_AI_KEY") else "Rules only",
+        "intelligence": mode(ws),
         "connection": "CSV snapshot"
         if ws.snapshot_at
         else "Simulator"
