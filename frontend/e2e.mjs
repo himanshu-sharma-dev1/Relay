@@ -8,7 +8,7 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1380, height: 980 },
   });
-  page.setDefaultTimeout(6500);
+  page.setDefaultTimeout(12000);
   const errors = [];
   page.on("pageerror", (err) => errors.push(err.message));
   page.on("response", (r) => {

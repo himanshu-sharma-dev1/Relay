@@ -72,6 +72,7 @@ def summary(row):
     return {
         "id": row.pk,
         "key": row.external_id,
+        "revision": obs.revision if obs else 0,
         "branch": row.branch,
         "scenario": row.scenario,
         "status": obs.status if obs else "pending",

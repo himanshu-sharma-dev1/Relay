@@ -245,7 +245,7 @@ function App() {
                   )}
                 </div>
               </aside>
-              {row && row.id === d?.id ? (
+              {row && row.id === d?.id && row.revision === d.revision ? (
                 <CasePanel
                   key={row.id}
                   row={row}

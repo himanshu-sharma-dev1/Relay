@@ -1,6 +1,7 @@
 export type Status =
   "pending" | "verified" | "unknown" | "duplicate" | "missing" | "mismatch";
 export type Row = {
+  revision: number;
   id: number;
   key: string;
   scenario: string;
