@@ -45,6 +45,7 @@ def n8n_binary(install):
 def available(port):
     try:
         with socket.socket() as server:
+            server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             server.bind(("127.0.0.1", port))
     except OSError:
         raise SystemExit(f"Port {port} is busy. Stop the previous lab or preview first.") from None
