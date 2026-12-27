@@ -1,11 +1,23 @@
 from django.contrib import admin
+from django.contrib.auth.views import LoginView, LogoutView
 from django.http import JsonResponse
 from django.urls import path
 
+from apps.console import views
 from apps.ingestion.views import Receive
 
 urlpatterns = [
     path("api/v1/events/<slug:source>", Receive.as_view()),
     path("admin/", admin.site.urls),
     path("health/", lambda request: JsonResponse({"status": "ok"})),
+]
+
+urlpatterns += [
+    path("", views.index),
+    path("accounts/login/", LoginView.as_view(template_name="admin/login.html")),
+    path("accounts/logout/", LogoutView.as_view()),
+    path("api/v1/demo/runs", views.start),
+    path("api/v1/outcomes", views.inbox),
+    path("api/v1/incidents/<int:pk>", views.detail),
+    path("api/v1/incidents/<int:pk>/<slug:operation>", views.action),
 ]

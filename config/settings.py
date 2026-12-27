@@ -99,3 +99,6 @@ RELAY_CRM_URLS = json.loads(os.getenv("RELAY_CRM_URLS", "{}"))
 CELERY_BROKER_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 CELERY_BEAT_SCHEDULE = {"scan-due": {"task": "apps.connectors.tasks.scan", "schedule": 15.0}}
 CELERY_TASK_IGNORE_RESULT = True
+INSTALLED_APPS += ["apps.recovery", "apps.investigations", "apps.console"]
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/"
