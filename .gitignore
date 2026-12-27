@@ -23,3 +23,7 @@ media/
 secrets/
 .idea/
 .vscode/
+
+.local-key
+celerybeat-schedule*
+*.sqlite3-*
