@@ -3,7 +3,7 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.http import JsonResponse
 from django.urls import path
 
-from apps.console import views
+from apps.console import imports, views
 from apps.ingestion.views import Receive
 
 urlpatterns = [
@@ -17,6 +17,7 @@ urlpatterns += [
     path("accounts/login/", LoginView.as_view(template_name="registration/login.html")),
     path("accounts/logout/", LogoutView.as_view()),
     path("api/v1/demo/runs", views.start),
+    path("api/v1/import", imports.upload),
     path("api/v1/outcomes", views.inbox),
     path("api/v1/incidents/<int:pk>", views.detail),
     path("api/v1/incidents/<int:pk>/<slug:operation>", views.action),

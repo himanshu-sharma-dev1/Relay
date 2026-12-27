@@ -14,6 +14,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from apps.console.imports import enabled
 from apps.incidents.models import Activity, Incident
 from apps.ingestion.models import Enquiry
 from apps.investigations.services import investigate
@@ -48,6 +49,11 @@ def start(request):
 
 
 def scope(request):
+    if enabled() and request.session.get("csv"):
+        ws = get_object_or_404(
+            Workspace, pk=request.session["csv"], source__startswith="csv-", sandbox=False
+        )
+        return ws, "snapshot", "Local operator"
     if settings.DEMO:
         ws = get_object_or_404(Workspace, pk=request.session.get("sandbox"), sandbox=True)
         return ws, "demo", "Demo operator"
@@ -86,6 +92,7 @@ def summary(row):
 def inbox(request):
     if (
         settings.DEMO
+        and not (enabled() and request.session.get("csv"))
         and not Workspace.objects.filter(pk=request.session.get("sandbox"), sandbox=True).exists()
     ):
         return Response({"initialize": True})
@@ -104,6 +111,16 @@ def inbox(request):
     return Response(
         {
             "workspace": ws.name,
+            "importEnabled": enabled(),
+            "connection": "CSV snapshot"
+            if role == "snapshot"
+            else "Simulator"
+            if ws.sandbox
+            else "HubSpot"
+            if ws.source == settings.RELAY_HUBSPOT_SOURCE
+            else "HTTP CRM"
+            if ws.source in settings.RELAY_CRM_URLS
+            else "No CRM configured",
             "role": role,
             "actor": actor,
             "total": rows.count(),
@@ -154,7 +171,7 @@ def detail(request, pk):
 def action(request, pk, operation):
     ws, role, actor = scope(request)
     row = get_object_or_404(Enquiry, pk=pk, workspace=ws)
-    if role == "viewer":
+    if role == "viewer" or (role == "snapshot" and operation != "investigate"):
         raise PermissionDenied()
     obs = row.observations.last()
     if (
