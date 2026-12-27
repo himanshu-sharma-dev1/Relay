@@ -64,3 +64,48 @@ class ConnectorTests(TestCase):
         Enquiry.objects.filter(pk=row.pk).update(next_check=timezone.now() - timedelta(seconds=1))
         check(row.pk)
         self.assertEqual(row.observations.get().status, "verified")
+
+
+@override_settings(RELAY_HUBSPOT_SOURCE="hs", RELAY_HUBSPOT_TOKEN="fixture")
+class HubSpotTests(TestCase):
+    def deal(self, pk):
+        return {
+            "id": pk,
+            "properties": {
+                "relay_branch": "east",
+                "relay_enquiry_id": "Q1",
+                "hubspot_owner_id": None,
+            },
+        }
+
+    @patch("httpx.Client.post")
+    def test_deals(self, post):
+        post.return_value.json.side_effect = [
+            {"total": 2, "results": [self.deal("1")], "paging": {"next": {"after": "1"}}},
+            {"total": 2, "results": [self.deal("2")]},
+        ]
+        self.assertFalse(lookup("other", "Q1")["complete"])
+        post.assert_not_called()
+        result = lookup("hs", "Q1")
+        self.assertTrue(result["fresh"])
+        self.assertEqual([j["job_id"] for j in result["jobs"]], ["1", "2"])
+        self.assertEqual(post.call_args.kwargs["json"]["after"], 1)
+        self.assertEqual(
+            post.call_args.args[0], "https://api.hubapi.com/crm/v3/objects/deals/search"
+        )
+        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer fixture")
+
+    @patch("httpx.Client.post")
+    def test_uncertain_results(self, post):
+        for page in [
+            {"total": 1, "results": []},
+            {"total": 0},
+            {"total": 1, "results": [{}]},
+            {"total": 2, "results": [self.deal("1")] * 2},
+        ]:
+            post.return_value.json.return_value = page
+            self.assertFalse(lookup("hs", "Q1")["complete"])
+        post.return_value.json.return_value = {"total": 0, "results": []}
+        self.assertTrue(lookup("hs", "Q1")["complete"])
+        with self.settings(RELAY_HUBSPOT_TOKEN=""):
+            self.assertFalse(lookup("hs", "Q1")["complete"])

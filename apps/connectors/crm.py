@@ -7,6 +7,8 @@ from django.conf import settings
 from django.utils import timezone
 from rest_framework import serializers
 
+from .hubspot import deals
+
 
 class Job(serializers.Serializer):
     job_id = serializers.CharField(max_length=100)
@@ -18,10 +20,16 @@ class Job(serializers.Serializer):
 def lookup(source, key):
     unknown = {"jobs": [], "fresh": False, "complete": False}
     base = settings.RELAY_CRM_URLS.get(source)
-    if not base:
+    hubspot = bool(source and source == settings.RELAY_HUBSPOT_SOURCE)
+    if not base and not hubspot:
         return unknown
     try:
         with httpx.Client(timeout=5, follow_redirects=False, trust_env=False) as client:
+            if hubspot:
+                rows = Job(data=deals(client, key), many=True)
+                if not rows.is_valid():
+                    return unknown
+                return dict(jobs=rows.validated_data, fresh=True, complete=True)
             jobs = []
             cursor = ""
             for _ in range(10):

@@ -102,3 +102,6 @@ CELERY_TASK_IGNORE_RESULT = True
 INSTALLED_APPS += ["apps.recovery", "apps.investigations", "apps.console"]
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/"
+
+RELAY_HUBSPOT_SOURCE = os.getenv("RELAY_HUBSPOT_SOURCE", "")
+RELAY_HUBSPOT_TOKEN = os.getenv("RELAY_HUBSPOT_TOKEN", "")
