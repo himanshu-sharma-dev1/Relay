@@ -26,7 +26,20 @@ try {
   await button("Preview change").waitFor();
   await page.evaluate(() => document.fonts.ready);
   await shot("inbox");
+  const simulate = page.getByLabel("Simulate a handoff");
+  for (const [scenario, result] of [
+    ["lost-response", "verified"],
+    ["disconnected", "unknown"],
+    ["duplicate-jobs", "duplicate"],
+    ["unassigned", "mismatch"],
+  ]) {
+    await simulate.selectOption(scenario);
+    await page.locator(".case .tag." + result).waitFor();
+  }
   await button("Investigate").click();
+  await page.getByText(/Confirm the intended desk/).waitFor();
+  await page.reload();
+  await button("Investigation").click();
   await page.getByText(/Confirm the intended desk/).waitFor();
   await button("Preview change").click();
   await page.getByLabel("Review reason").fill("Confirmed expected desk");

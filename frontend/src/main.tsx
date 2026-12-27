@@ -90,6 +90,7 @@ function App() {
   }, []);
   useEffect(() => {
     if (!box) return;
+    if (row && selected !== row.id) select(row.id);
     const p = new URLSearchParams();
     if (row) p.set("id", String(row.id));
     if (filter) p.set("filter", filters[filter][0]);

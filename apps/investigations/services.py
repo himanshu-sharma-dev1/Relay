@@ -2,10 +2,13 @@
 
 import json
 import os
+from time import monotonic
 
 import httpx
 
 from apps.incidents.models import Activity
+
+from .models import Report
 
 CHECKS = {
     "verified": {
@@ -45,7 +48,11 @@ def default_check(row, obs):
         return "branch" if "branch" in obs.reason else "owner"
     if obs.status == "unknown" and obs.complete and obs.fresh:
         return "key"
-    if obs.status == "verified" and row.deliveries.filter(attempt="timeout").exists():
+    if (
+        obs.status == "verified"
+        and row.deliveries.last()
+        and row.deliveries.last().attempt == "timeout"
+    ):
         return "review"
     return next(iter(CHECKS[obs.status]))
 
@@ -77,32 +84,48 @@ def recommend(context, choices):
 
 
 def investigate(row, actor):
+    started = monotonic()
     obs = row.observations.last()
     facts = evidence(row, obs)
     choice = default_check(row, obs)
     mode = "Rules"
+    citations = list(facts)
+    # Keep suggested actions within the current evidence and status.
+    choices = {choice: CHECKS[obs.status][choice]}
+    if obs.status in ("verified", "missing"):
+        choices = CHECKS[obs.status]
     # Only pass synthetic cases to a configured external provider.
     if row.workspace.sandbox:
         try:
-            suggestion = recommend(facts, CHECKS[obs.status])
+            suggestion = recommend(facts, choices)
             if suggestion is not None:
                 refs = suggestion["citations"]
                 if (
                     not isinstance(refs, list)
                     or "crm" not in refs
                     or not set(refs) <= set(facts)
-                    or suggestion["check"] != choice
+                    or suggestion["check"] not in choices
                 ):
                     raise ValueError("Unsupported recommendation")
+                choice = suggestion["check"]
+                citations = list(dict.fromkeys(refs))
                 mode = "Model + rules"
         except (ValueError, KeyError, TypeError, IndexError, httpx.HTTPError):
             mode = "Rules · provider fallback"
     Activity.objects.create(
         enquiry=row, actor=actor, action=f"Investigated revision {obs.revision} · {mode}"
     )
-    return {
+    payload = {
+        "citations": citations,
         "mode": mode,
         "facts": facts,
         "next": CHECKS[obs.status][choice],
         "revision": obs.revision,
     }
+    Report.objects.create(
+        observation=obs,
+        actor=actor,
+        payload=payload,
+        duration_ms=int((monotonic() - started) * 1000),
+    )
+    return payload

@@ -84,3 +84,15 @@ class ConsoleTests(TestCase):
         self.assertEqual(self.client.post("/api/v1/demo/runs").status_code, 403)
         self.assertEqual(self.client.get(self.path).status_code, 404)
         self.assertEqual(self.client.get("/api/v1/outcomes").json()["rows"], [])
+
+    def test_inject_recover(self):
+        self.act("preview")
+        self.assertEqual(self.act("simulate", scenario="disconnected").status_code, 200)
+        self.assertEqual(self.row.observations.last().status, "unknown")
+        self.assertIsNone(self.client.get(self.path).json()["plan"])
+        self.assertEqual(
+            self.act("simulate", scenario="lost-response", revision=2).status_code, 200
+        )
+        self.assertEqual(self.row.observations.last().status, "verified")
+        self.act("investigate", revision=3)
+        self.assertEqual(self.client.get(self.path).json()["report"]["revision"], 3)

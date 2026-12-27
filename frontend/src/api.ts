@@ -19,6 +19,7 @@ export type Inbox = {
   initialize?: boolean;
 };
 export type Detail = {
+  report: Report | null;
   id: number;
   revision: number;
   complete: boolean;
@@ -36,6 +37,7 @@ export type Detail = {
   plan: null | { id: number; owner: string; expires: string; target: string };
 };
 export type Report = {
+  citations: string[];
   mode: string;
   revision: number;
   facts: Record<string, string>;

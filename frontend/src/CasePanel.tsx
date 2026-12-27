@@ -68,18 +68,20 @@ export default function CasePanel({
   const attempt = d.attempts.at(-1);
   const demo = role === "demo";
   useEffect(() => {
-    setReport(undefined);
+    setReport(d.report ?? undefined);
     setReason("");
-  }, [d.revision]);
-  async function act(name: string) {
+  }, [d.revision, d.report]);
+  async function act(name: string, scenario?: string) {
     setBusy(name);
     setError("");
     try {
       const answer = await api<Report>("incidents/" + row.id + "/" + name, {
         revision: d.revision,
+        scenario,
         plan: d.plan?.id,
         reason,
       });
+      if (name === "simulate") setTab("Evidence");
       if (name === "investigate") {
         setReport(answer);
         setTab("Investigation");
@@ -246,6 +248,7 @@ export default function CasePanel({
                 {report.mode} · Revision {report.revision}
               </small>
               <h3>{report.next}</h3>
+              <small>Based on {report.citations.join(", ")}</small>
               {Object.entries(report.facts).map(([key, val]) => (
                 <p key={key}>
                   <code>{key}</code> {val}
@@ -259,6 +262,27 @@ export default function CasePanel({
             </p>
           )}
         </section>
+      )}
+      {demo && (
+        <div className="simulation">
+          <label htmlFor="scenario">Simulate a handoff</label>
+          <select
+            disabled={!!busy}
+            id="scenario"
+            value=""
+            onChange={(e) => act("simulate", e.target.value)}
+          >
+            <option disabled value="">
+              Choose a scenario…
+            </option>
+            <option value="lost-response">Response lost after save</option>
+            <option value="disconnected">CRM offline</option>
+            <option value="dropped-trigger">Dropped trigger</option>
+            <option value="unassigned">Owner missing</option>
+            <option value="duplicate-jobs">Duplicate jobs</option>
+            <option value="reconnected">Restore healthy handoff</option>
+          </select>
+        </div>
       )}
       {d.plan && (
         <section className="plan">

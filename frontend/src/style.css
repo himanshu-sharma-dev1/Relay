@@ -560,3 +560,24 @@ footer {
     margin-bottom: 12px;
   }
 }
+.simulation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  gap: 8px;
+  color: var(--sub);
+  font-size: 13px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+}
+.simulation select {
+  font: inherit;
+  color: var(--ink);
+  padding: 8px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: #fff;
+  max-width: 100%;
+}

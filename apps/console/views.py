@@ -21,6 +21,7 @@ from apps.recovery.services import Stale, eligible, preview, review
 from apps.verification.models import Observation
 from apps.verification.scenarios import seed
 from apps.verification.services import inspect_snapshot
+from apps.verification.simulation import simulate
 from apps.workspaces.models import Membership, Workspace
 
 
@@ -130,6 +131,9 @@ def detail(request, pk):
             "observations": list(
                 row.observations.values("revision", "status", "reason", "captured_at")[:100]
             ),
+            "report": obs.reports.order_by("-pk").values_list("payload", flat=True).first()
+            if obs
+            else None,
             "canFix": eligible(row, obs),
             "plan": {
                 "id": plan.pk,
@@ -152,8 +156,15 @@ def action(request, pk, operation):
     if role == "viewer":
         raise PermissionDenied()
     obs = row.observations.last()
-    if not obs or obs.revision != request.data.get("revision"):
+    if (
+        not isinstance(request.data, dict)
+        or not obs
+        or obs.revision != request.data.get("revision")
+    ):
         raise Stale()
+    if operation == "simulate":
+        simulate(row, request.data.get("scenario"), obs.revision)
+        return Response({"ok": True})
     if operation == "investigate":
         return Response(investigate(row, actor))
     if operation == "assign":
