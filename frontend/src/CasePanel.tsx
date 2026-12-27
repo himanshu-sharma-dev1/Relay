@@ -1,357 +1,420 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
-  ArrowRight,
-  Check,
+  UserPlus,
+  UserMinus,
   ClipboardCheck,
   Download,
-  FileSearch,
-  GitBranch,
-  History,
   RefreshCw,
-  UserPlus,
-  Database,
-  Inbox,
+  Check,
+  FileSearch,
+  FlaskConical,
+  Clock3,
+  Link,
+  ArrowRight,
+  TriangleAlert,
+  LoaderCircle,
+  X,
 } from "lucide-react";
 import {
   api,
   clock,
-  title,
+  heading,
+  stamp,
   review,
-  type Row,
+  download,
   type Detail,
+  type Inbox,
   type Report,
+  type Row,
 } from "./api";
+import { Tag } from "./Identity";
+import { Route, Evidence, Investigation, Timeline } from "./Evidence";
 
-function exportCase(row: Row, detail: Detail, report?: Report) {
-  const file = new Blob(
-    [
-      JSON.stringify(
-        {
-          reference: row.key,
-          status: row.status,
-          revision: detail.revision,
-          verification: detail.observations,
-          investigation: report?.next,
-        },
-        null,
-        2,
-      ),
-    ],
-    { type: "application/json" },
-  );
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(file);
-  a.download = "relay-" + row.key + ".json";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
-
-export default function CasePanel({
-  row,
-  d,
-  role,
-  refresh,
-  back,
-}: {
+type Stage = "source" | "attempt" | "crm";
+type Props = {
   row: Row;
+  box: Inbox;
   d: Detail;
-  role: string;
   refresh: () => Promise<void>;
   back: () => void;
-}) {
+};
+type Action =
+  | "assign"
+  | "release"
+  | "simulate"
+  | "investigate"
+  | "recheck"
+  | "note"
+  | "preview"
+  | "approve"
+  | "cancel";
+
+export default function CasePanel({ row, box, d, refresh, back }: Props) {
+  const demo = box.role === "demo",
+    snapshot = box.role === "snapshot",
+    write = box.role !== "viewer" && !snapshot;
   const [tab, setTab] = useState("Evidence"),
-    [report, setReport] = useState<Report>(),
+    [stage, setStage] = useState<Stage>();
+  const [report, setReport] = useState<Report | null>(d.report);
+  const [error, setError] = useState(""),
     [busy, setBusy] = useState(""),
-    [error, setError] = useState(""),
-    [reason, setReason] = useState("");
-  const attempt = d.attempts.at(-1);
-  const demo = role === "demo";
+    [message, setMessage] = useState("");
+  const [reason, setReason] = useState(""),
+    [expired, setExpired] = useState(false);
+  const plan = useRef<HTMLDialogElement>(null),
+    [openPlan, setOpenPlan] = useState(false);
   useEffect(() => {
-    setReport(d.report ?? undefined);
+    setReport(d.report);
+  }, [d.report]);
+  useEffect(() => {
     setReason("");
-  }, [d.revision, d.report]);
-  async function act(name: string, scenario?: string) {
+    setExpired(false);
+    if (!d.plan) {
+      plan.current?.close();
+      return;
+    }
+    const timer = setTimeout(
+      () => setExpired(true),
+      Math.max(0, Date.parse(d.plan.expires) - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [d.plan?.id]);
+  useEffect(() => {
+    if (openPlan && d.plan && !plan.current?.open) plan.current?.showModal();
+  }, [openPlan, d.plan]);
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(""), 4000);
+    return () => clearTimeout(timer);
+  }, [message]);
+  function select(stage?: Stage) {
+    setStage(stage);
+    setTab("Evidence");
+  }
+  async function act(name: Action, extra: Record<string, string> = {}) {
+    if (busy) return false;
     setBusy(name);
     setError("");
+    setMessage("");
     try {
       const answer = await api<Report>("incidents/" + row.id + "/" + name, {
         revision: d.revision,
-        scenario,
-        plan: d.plan?.id,
         reason,
+        plan: d.plan?.id,
+        ...extra,
       });
-      if (name === "simulate") setTab("Evidence");
+      if (name === "simulate" || name === "recheck") select();
       if (name === "investigate") {
         setReport(answer);
         setTab("Investigation");
       }
-      if (name === "approve" || name === "cancel") setTab("Timeline");
+      if (name === "preview") setOpenPlan(true);
+      if (name === "approve" || name === "cancel") {
+        plan.current?.close();
+        setTab("Timeline");
+        setMessage(
+          name === "approve"
+            ? "Read-back completed. Check the latest outcome."
+            : "Plan cancelled.",
+        );
+      }
+      if (name === "assign" || name === "release")
+        setMessage(
+          name === "assign" ? "Assigned to you." : "Returned to the queue.",
+        );
       await refresh();
+      return true;
     } catch (e) {
-      setError(String(e));
-      await refresh();
+      setError(e instanceof Error ? e.message : String(e));
+      if (name !== "approve" && name !== "cancel") await refresh();
+      return false;
     } finally {
       setBusy("");
     }
   }
-  const jobs = [...new Map(d.jobs.map((j) => [j.job_id, j])).values()];
-  const canAct = role !== "viewer" && !!d.revision;
+  function exportReport() {
+    const scoped =
+      report?.revision === d.revision
+        ? {
+            mode: report.mode,
+            next: report.next,
+            citations: report.citations,
+            question: report.question,
+          }
+        : undefined;
+    download("relay-case-" + row.id + ".json", {
+      case: row.id,
+      outcome: row.status,
+      revision: d.revision,
+      submitted: row.submitted,
+      rule: d.rule,
+      verification: d.observations,
+      investigation: scoped,
+      snapshotAt: box.snapshotAt,
+    });
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setMessage("Case link copied. Workspace access is required.");
+    } catch {
+      setError("Copy this page’s address to share the case link.");
+    }
+  }
+  const canClaim =
+    write &&
+    (review(row) || row.status === "unknown") &&
+    (!row.owner || row.owner === box.actor);
   return (
     <article className="case">
-      <button className="back" onClick={back}>
-        <ArrowLeft /> All enquiries
-      </button>
-      <div className="between">
-        <div className="inline">
-          <code>{row.key}</code>
-          <span className={"tag " + row.status}>{title(row.status)}</span>
-        </div>
-        <button
-          className="icon"
-          aria-label="Export report"
-          title="Export report"
-          onClick={() => exportCase(row, d, report)}
-        >
-          <Download />
-        </button>
-      </div>
-      <h2>
-        {row.scenario ? title(row.scenario) : title(row.branch) + " enquiry"}
-      </h2>
-      <p className="reason">{row.reason}</p>
-      <section className="flow">
-        {[
-          [Inbox, "Source", title(row.branch)],
-          [GitBranch, "Automation", title(attempt?.attempt || "Unknown")],
-          [
-            Database,
-            "CRM",
-            d.complete && d.fresh
-              ? jobs.length + " job" + (jobs.length === 1 ? "" : "s")
-              : "Unknown",
-          ],
-        ].map(([Icon, label, value]: any, i) => (
-          <div key={label}>
-            <i
-              className={
-                i === 2
-                  ? row.status
-                  : i === 1 && attempt?.attempt === "timeout"
-                    ? "mismatch"
-                    : ""
-              }
-            >
-              <Icon />
-            </i>
-            <strong>{label}</strong>
-            <small>{value}</small>
-            {i < 2 && <ArrowRight className="arrow" />}
-          </div>
-        ))}
-      </section>
-      <nav className="tabs">
-        {["Evidence", "Timeline", "Investigation"].map((t) => (
-          <button
-            key={t}
-            className={tab === t ? "chosen" : ""}
-            onClick={() => setTab(t)}
-          >
-            {t}
-          </button>
-        ))}
-      </nav>
-      {tab === "Evidence" && (
-        <section>
-          <div className="between sub">
-            <strong>Destination check</strong>
-            <code>REV {d.revision}</code>
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Field</th>
-                <th>Expected</th>
-                <th>Observed</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                ["Jobs", "1", String(jobs.length)],
-                ["Branch", row.branch, jobs.map((j) => j.branch).join(", ")],
-                [
-                  "Owner",
-                  "Assigned",
-                  jobs.map((j) => j.owner || "Unassigned").join(", "),
-                ],
-              ].map(([field, expected, value], i) => (
-                <tr key={field}>
-                  <td>{field}</td>
-                  <td>{title(expected)}</td>
-                  <td
-                    className={
-                      d.complete &&
-                      d.fresh &&
-                      (i === 0
-                        ? jobs.length !== 1
-                        : i === 1
-                          ? jobs.some((j) => j.branch !== row.branch)
-                          : jobs.some((j) => !j.owner))
-                        ? "diff"
-                        : ""
-                    }
-                  >
-                    {!d.complete || !d.fresh ? "Unknown" : title(value) || "—"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="tiny">
-            Source · {clock(row.submitted)} /{" "}
-            {d.complete && d.fresh
-              ? "Complete CRM read"
-              : "Evidence unavailable or stale"}
-            {row.owner ? "  /  Assigned to " + row.owner : ""}
-          </p>
-        </section>
-      )}
-      {tab === "Timeline" && (
-        <section className="events">
-          {[
-            ...d.attempts.map((a) => ({
-              created_at: a.received_at,
-              actor: "Delivery",
-              action: title(a.attempt),
-            })),
-            ...d.history,
-          ]
-            .sort((a, b) => b.created_at.localeCompare(a.created_at))
-            .map((x, i) => (
-              <div key={i}>
-                <History />
-                <div>
-                  <strong>{x.action}</strong>
-                  <small>
-                    {x.actor} · {clock(x.created_at)}
-                  </small>
-                </div>
-              </div>
-            ))}
-        </section>
-      )}
-      {tab === "Investigation" && (
-        <section className="investigation">
-          {report && report.revision === d.revision ? (
-            <>
-              <small>
-                {report.mode} · Revision {report.revision}
-              </small>
-              <h3>{report.next}</h3>
-              <small>Based on {report.citations.join(", ")}</small>
-              {Object.entries(report.facts).map(([key, val]) => (
-                <p key={key}>
-                  <code>{key}</code> {val}
-                </p>
-              ))}
-            </>
-          ) : (
-            <p>
-              Investigate this revision to compare the source, delivery attempts
-              and CRM evidence.
-            </p>
-          )}
-        </section>
-      )}
-      {demo && (
-        <div className="simulation">
-          <label htmlFor="scenario">Simulate a handoff</label>
-          <select
-            disabled={!!busy}
-            id="scenario"
-            value=""
-            onChange={(e) => act("simulate", e.target.value)}
-          >
-            <option disabled value="">
-              Choose a scenario…
-            </option>
-            <option value="lost-response">Response lost after save</option>
-            <option value="disconnected">CRM offline</option>
-            <option value="dropped-trigger">Dropped trigger</option>
-            <option value="unassigned">Owner missing</option>
-            <option value="duplicate-jobs">Duplicate jobs</option>
-            <option value="reconnected">Restore healthy handoff</option>
-          </select>
-        </div>
-      )}
-      {d.plan && (
-        <section className="plan">
-          <strong>Review sandbox change · {d.plan.target}</strong>
-          <p>Unassigned → {d.plan.owner}</p>
-          <small>
-            Demo reviewer · Expires {clock(d.plan.expires)} · No external writes
-          </small>
-          <input
-            aria-label="Review reason"
-            value={reason}
-            maxLength={200}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Why approve or cancel?"
-          />
+      <div className="case-scroll">
+        <div className="case-top between">
           <div className="inline">
             <button
-              disabled={!reason.trim() || !!busy}
-              onClick={() => act("cancel")}
+              className="plain back"
+              aria-label="All enquiries"
+              onClick={back}
             >
-              Cancel
+              <ArrowLeft />
+            </button>
+            <code>{row.key}</code>
+            <Tag status={row.status} />
+          </div>
+          <div className="inline">
+            {write && (
+              <button
+                className="plain"
+                disabled={!!busy}
+                aria-label={demo ? "Recheck fixture" : "Read CRM again"}
+                title="Read destination again"
+                onClick={() => act("recheck")}
+              >
+                <RefreshCw className={busy === "recheck" ? "spin" : ""} />
+              </button>
+            )}
+            <button
+              className="plain"
+              onClick={copy}
+              title="Copy case link"
+              aria-label="Copy case link"
+            >
+              <Link />
             </button>
             <button
-              className="primary"
-              disabled={!reason.trim() || !!busy}
-              onClick={() => act("approve")}
+              className="plain"
+              title="Export redacted report"
+              aria-label="Export report"
+              onClick={exportReport}
             >
-              <Check />
-              Approve & verify
+              <Download />
             </button>
           </div>
-        </section>
+        </div>
+        <h2>{heading(row)}</h2>
+        <p className="reason">{row.reason}</p>
+        <div className="factline">
+          <Clock3 />
+          Submitted {stamp(row.submitted)}
+          {row.owner && (
+            <>
+              <span>·</span>
+              {row.owner}
+            </>
+          )}
+        </div>
+        {row.status === "verified" &&
+          ["timeout", "error"].includes(row.attempt || "") && (
+            <div className="warning">
+              <TriangleAlert />
+              The attempt reported a problem, but the job exists. Do not send it
+              again.
+            </div>
+          )}
+        {snapshot && (
+          <div className="warning">
+            <Clock3 />
+            Historical comparison as of{" "}
+            {new Date(box.snapshotAt!).toLocaleString()}. No live rechecks.
+          </div>
+        )}
+        <Route
+          row={row}
+          d={d}
+          stage={tab === "Evidence" ? stage : undefined}
+          select={(s) =>
+            select(stage === s && tab === "Evidence" ? undefined : s)
+          }
+        />
+        <nav aria-label="Case details" className="tabs">
+          {["Evidence", "Timeline", "Investigation"].map((t) => (
+            <button
+              key={t}
+              aria-pressed={tab === t}
+              onClick={() => {
+                setStage(undefined);
+                setTab(t);
+              }}
+            >
+              {t}
+              {t === "Investigation" && d.report && <i />}
+            </button>
+          ))}
+        </nav>
+        {tab === "Evidence" ? (
+          <Evidence row={row} d={d} stage={stage} />
+        ) : tab === "Timeline" ? (
+          <Timeline
+            row={row}
+            d={d}
+            busy={!!busy}
+            note={write ? (text) => act("note", { text }) : undefined}
+          />
+        ) : (
+          <Investigation d={d} report={report} onCite={select} />
+        )}
+        {demo && (
+          <div className="simulation between">
+            <label htmlFor="scenario">
+              <FlaskConical />
+              Simulate a handoff
+            </label>
+            <select
+              id="scenario"
+              value=""
+              disabled={!!busy}
+              onChange={(e) => act("simulate", { scenario: e.target.value })}
+            >
+              <option disabled value="">
+                Choose scenario
+              </option>
+              <option value="lost-response">Response lost after save</option>
+              <option value="disconnected">CRM offline</option>
+              <option value="dropped-trigger">Dropped trigger</option>
+              <option value="unassigned">Owner missing</option>
+              <option value="duplicate-jobs">Duplicate jobs</option>
+              <option value="wrong-branch">Wrong branch</option>
+              <option value="delayed">Delayed handoff</option>
+              <option value="stale-read">Stale CRM data</option>
+              <option value="reconnected">Restore healthy handoff</option>
+            </select>
+          </div>
+        )}
+      </div>
+      {error && !plan.current?.open && <p role="alert">{error}</p>}
+      {message && (
+        <p className="notice" role="status">
+          {message}
+        </p>
       )}
-      {error && <p role="alert">{error}</p>}
-      {canAct && (
+      {box.role !== "viewer" && !!d.revision && (
         <footer>
           <button
             className="primary"
             disabled={!!busy}
             onClick={() => act("investigate")}
           >
-            <FileSearch />
+            {busy === "investigate" ? (
+              <LoaderCircle className="spin" />
+            ) : (
+              <FileSearch />
+            )}
             {busy === "investigate" ? "Investigating…" : "Investigate"}
           </button>
-          {d.canFix && !d.plan && (
-            <button disabled={!!busy} onClick={() => act("preview")}>
-              <ClipboardCheck />
-              Preview change
-            </button>
-          )}
-          {review(row) && !row.owner && (
-            <button disabled={!!busy} onClick={() => act("assign")}>
-              <UserPlus />
-              Assign to me
-            </button>
-          )}
-          {demo && !d.plan && (
+          {d.canFix && (
             <button
-              className="icon"
               disabled={!!busy}
-              title="Recheck fixture"
-              aria-label="Recheck fixture"
-              onClick={() => act("recheck")}
+              onClick={() =>
+                d.plan && !expired ? setOpenPlan(true) : act("preview")
+              }
             >
-              <RefreshCw />
+              <ClipboardCheck />
+              {d.plan && !expired ? "Review plan" : "Preview change"}
+            </button>
+          )}
+          {canClaim && (
+            <button
+              disabled={!!busy}
+              className="claim"
+              onClick={() => act(row.owner ? "release" : "assign")}
+            >
+              {row.owner ? <UserMinus /> : <UserPlus />}
+              {row.owner ? "Release" : "Assign to me"}
             </button>
           )}
         </footer>
       )}
+      <dialog
+        ref={plan}
+        aria-labelledby="plan-title"
+        onClose={() => {
+          setOpenPlan(false);
+          setError("");
+        }}
+        onCancel={(e) => {
+          if (busy) e.preventDefault();
+        }}
+      >
+        {d.plan && (
+          <>
+            <div className="between">
+              <h2 id="plan-title">Review assignment</h2>
+              <button
+                className="plain"
+                aria-label="Close review"
+                onClick={() => plan.current?.close()}
+              >
+                <X />
+              </button>
+            </div>
+            <p>
+              Sandbox job <code>{d.plan.target}</code> · Revision {d.revision} ·
+              Expires {clock(d.plan.expires)}
+            </p>
+            <div className="plan-diff">
+              <span>Unassigned</span>
+              <ArrowRight />
+              <strong>{d.plan.owner}</strong>
+            </div>
+            <p>
+              Approval assigns this sandbox job and rechecks it. Cancelling
+              leaves the job unchanged. No external records or messages are
+              affected.
+            </p>
+            <label>
+              Review reason
+              <input
+                value={reason}
+                maxLength={200}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="What did you confirm?"
+              />
+            </label>
+            {expired && (
+              <p role="alert">
+                This plan expired. Close it and preview a new change.
+              </p>
+            )}
+            {error && <p role="alert">{error}</p>}
+            <div className="dialog-actions">
+              <button
+                disabled={!reason.trim() || !!busy}
+                onClick={() => act("cancel")}
+              >
+                Cancel
+              </button>
+              <button
+                className="primary"
+                disabled={!reason.trim() || !!busy || expired}
+                onClick={() => act("approve")}
+              >
+                <Check />
+                Approve &amp; verify
+              </button>
+            </div>
+          </>
+        )}
+      </dialog>
     </article>
   );
 }

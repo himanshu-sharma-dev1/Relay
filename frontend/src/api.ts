@@ -1,5 +1,26 @@
-export type Status =
-  "pending" | "verified" | "unknown" | "duplicate" | "missing" | "mismatch";
+export const outcomes = [
+  "verified",
+  "mismatch",
+  "missing",
+  "duplicate",
+  "pending",
+  "unknown",
+] as const;
+export type Status = (typeof outcomes)[number];
+export type Filter = Status | "all" | "review" | "mine";
+export type Screen = "inbox" | "insights" | "connections";
+export type Criteria = {
+  status: Filter;
+  branch: string;
+  period: string;
+  q: string;
+};
+export const defaults: Criteria = {
+  status: "all",
+  branch: "",
+  period: "all",
+  q: "",
+};
 export type Row = {
   revision: number;
   id: number;
@@ -10,14 +31,48 @@ export type Row = {
   reason: string;
   submitted: string;
   owner: string;
+  attempt: string | null;
+  checked: string | null;
+  nextCheck: string | null;
 };
-export type Inbox = {
-  rows: Row[];
+export type Context = {
   workspace: string;
   actor: string;
   role: string;
+  connection: string;
+  intelligence: string;
+  importEnabled: boolean;
+  snapshotAt: string | null;
+  checkedAt: string;
+};
+export type Inbox = Context & {
+  rows: Row[];
   total: number;
+  counts: Record<Filter, number>;
+  branches: string[];
+  next: number | null;
   initialize?: boolean;
+};
+export type Workspace = Context & {
+  counts: Record<Status | "all" | "review", number>;
+  enquiries: number;
+  review: number;
+  branches: (Record<Status, number> & { name: string; total: number })[];
+  due: { size: number; oldest: string | null };
+  deliveries: { size: number; last: string | null };
+  source: string | null;
+  intakeConfigured: boolean;
+  conflicts: number;
+  lastCheck: string | null;
+  lastSuccess: string | null;
+  lastIssue: string | null;
+  readMs: number | null;
+  checks: number;
+  recoveries: number;
+  reports: number;
+  warnings: number;
+  firstSubmission: string | null;
+  lastSubmission: string | null;
 };
 export type Detail = {
   report: Report | null;
@@ -26,6 +81,13 @@ export type Detail = {
   complete: boolean;
   fresh: boolean;
   canFix: boolean;
+  rule: number | null;
+  adapter: string;
+  issue: string;
+  durationMs: number | null;
+  received: string;
+  captured: string | null;
+  previousRead: string | null;
   attempts: { event_id: string; attempt: string; received_at: string }[];
   jobs: { job_id: string; owner: string | null; branch: string }[];
   history: { actor: string; action: string; created_at: string }[];
@@ -34,37 +96,70 @@ export type Detail = {
     reason: string;
     status: string;
     captured_at: string;
+    issue: string;
   }[];
   plan: null | { id: number; owner: string; expires: string; target: string };
 };
 export type Report = {
   citations: string[];
   mode: string;
+  question?: string;
+  durationMs?: number;
+  model?: string;
   revision: number;
   facts: Record<string, string>;
   next: string;
+  fallback?: string;
+  references?: Record<string, string>;
 };
-export async function api<T>(path: string, body?: object): Promise<T> {
-  const token =
+
+export function csrf() {
+  return (
     document.cookie
       .split("; ")
       .find((x) => x.startsWith("csrftoken="))
-      ?.split("=")[1] ?? "";
-  const res = await fetch(
-    "/api/v1/" + path,
-    body
+      ?.split("=")[1] ?? ""
+  );
+}
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
+export async function api<T>(
+  path: string,
+  body?: object,
+  signal?: AbortSignal,
+): Promise<T> {
+  const res = await fetch("/api/v1/" + path, {
+    cache: "no-store",
+    signal,
+    ...(body
       ? {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-CSRFToken": token },
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": csrf(),
+          },
           body: JSON.stringify(body),
         }
-      : { cache: "no-store" },
-  );
+      : {}),
+  });
   const data = await res.json().catch(() => ({}));
   if (!res.ok)
-    throw new Error(
+    throw new ApiError(
       data.detail ||
-        "Request failed (" + res.status + "). Refresh the page to retry.",
+        (res.status === 403
+          ? "Access expired or denied. Refresh the workspace or sign in again."
+          : res.status === 413
+            ? "These files are too large. Use a smaller export."
+            : "Could not complete this request (" +
+              res.status +
+              "). Please refresh and try again."),
+      res.status,
     );
   return data;
 }
@@ -76,5 +171,57 @@ export const clock = (s: string) =>
     minute: "2-digit",
     second: "2-digit",
   });
+export function stamp(s?: string | null) {
+  return s
+    ? new Date(s).toLocaleString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "No record";
+}
 export const review = (r: Row) =>
   ["mismatch", "missing", "duplicate"].includes(r.status);
+export const heading = (r: Row) =>
+  r.scenario
+    ? title(r.scenario)
+    : r.status === "mismatch"
+      ? r.reason.includes("branch")
+        ? "Wrong branch"
+        : "No owner"
+      : title(r.branch) + " enquiry";
+export const issues: Record<string, string> = {
+  configuration: "No destination is configured.",
+  credentials: "The provider needs a valid credential.",
+  permissions: "The connector does not have read access.",
+  rate_limited: "The provider has limited requests.",
+  timeout: "The destination timed out.",
+  unreachable: "The destination is unreachable.",
+  provider: "The provider rejected the read.",
+  invalid: "The provider returned unusable data.",
+  incomplete: "The lookup did not cover all records.",
+  stale: "The latest read is too old or has an invalid clock.",
+  missing_key: "The correlation ID is missing.",
+};
+export const labels: Record<Filter, string> = {
+  all: "All enquiries",
+  review: "Needs review",
+  mine: "Assigned to me",
+  verified: "Verified",
+  pending: "Pending",
+  unknown: "Unknown",
+  missing: "Missing",
+  mismatch: "Mismatch",
+  duplicate: "Duplicate",
+};
+export function download(filename: string, content: object) {
+  const file = new Blob([JSON.stringify(content, null, 2)], {
+    type: "application/json",
+  });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}

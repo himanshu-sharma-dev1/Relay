@@ -1,0 +1,336 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  Inbox,
+  UserRound,
+  CircleDotDashed,
+  CircleCheck,
+  CircleHelp,
+  Clock3,
+  ChartNoAxesCombined,
+  Cable,
+  ChevronsUpDown,
+  Sun,
+  Moon,
+  Keyboard,
+  X,
+  Menu,
+  RefreshCw,
+  RotateCcw,
+  Beaker,
+  LogOut,
+  LockKeyhole,
+  FileSpreadsheet,
+  PanelsTopLeft,
+} from "lucide-react";
+import { csrf, labels, type Filter } from "./api";
+import { Brand } from "./Identity";
+import Compare from "./Compare";
+import type { Desk } from "./useInbox";
+
+const folders = [
+  ["all", Inbox],
+  ["mine", UserRound],
+  ["review", CircleDotDashed],
+  ["verified", CircleCheck],
+  ["pending", Clock3],
+  ["unknown", CircleHelp],
+] as const;
+const commands = [
+  ["/", "Search enquiries"],
+  ["J", "Next enquiry"],
+  ["K", "Previous enquiry"],
+  ["Esc", "Return to inbox"],
+  ["?", "Show shortcuts"],
+];
+export function Navigation({ desk }: { desk: Desk }) {
+  const { box, view, criteria, go, load, switchData, loading } = desk;
+  const [light, toggle] = useState(
+    () => localStorage.getItem("relay-theme") === "light",
+  );
+  const shortcuts = useRef<HTMLDialogElement>(null),
+    drawer = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    document.documentElement.dataset.theme = light ? "light" : "dark";
+    localStorage.setItem("relay-theme", light ? "light" : "dark");
+  }, [light]);
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        document.querySelector("dialog[open]") ||
+        (e.target instanceof Element &&
+          e.target.closest("input,textarea,select,[contenteditable]"))
+      )
+        return;
+      if (e.key === "?") {
+        shortcuts.current?.showModal();
+        return;
+      }
+      if (view !== "inbox" || !box) return;
+      if (e.key === "/") {
+        e.preventDefault();
+        desk.back();
+        requestAnimationFrame(() =>
+          document.querySelector<HTMLInputElement>(".search input")?.focus(),
+        );
+      }
+      if (e.key === "Escape") desk.back();
+      if (["j", "k"].includes(e.key)) {
+        const idx = box.rows.findIndex((r) => r.id === desk.row?.id);
+        const to = box.rows[idx + (e.key === "j" ? 1 : -1)];
+        if (to) {
+          desk.open(to.id);
+          requestAnimationFrame(() =>
+            document
+              .querySelector('.list [aria-current="true"]')
+              ?.scrollIntoView({ block: "nearest" }),
+          );
+        }
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [desk, view, box]);
+  const demo = box?.role === "demo",
+    snapshot = box?.role === "snapshot";
+  const choose = (status: Filter) => {
+    go("inbox", { status });
+    drawer.current?.close();
+  };
+  const nav = (
+    <>
+      <div className="side-brand">
+        <Brand />
+        <button
+          className="plain close"
+          aria-label="Close navigation"
+          onClick={() => drawer.current?.close()}
+        >
+          <X />
+        </button>
+      </div>
+      <button
+        className="workspace"
+        onClick={() => {
+          go("connections");
+          drawer.current?.close();
+        }}
+      >
+        <span className="work-icon">
+          {demo ? (
+            <Beaker />
+          ) : snapshot ? (
+            <FileSpreadsheet />
+          ) : (
+            <PanelsTopLeft />
+          )}
+        </span>
+        <span>
+          <b>{box?.workspace || "Workspace"}</b>
+          <small>
+            {demo ? "Sandbox" : snapshot ? "Read-only audit" : "Integration"}
+          </small>
+        </span>
+        <ChevronsUpDown />
+      </button>
+      <nav aria-label="Primary" className="rail">
+        <h3>Inbox</h3>
+        {folders.map(([status, Icon]) => (
+          <button
+            key={status}
+            aria-pressed={view === "inbox" && criteria.status === status}
+            onClick={() => choose(status)}
+          >
+            <Icon />
+            {labels[status]}
+            <code>{box?.counts[status] ?? "–"}</code>
+          </button>
+        ))}
+        <h3>Workspace</h3>
+        <button
+          aria-pressed={view === "insights"}
+          onClick={() => {
+            go("insights");
+            drawer.current?.close();
+          }}
+        >
+          <ChartNoAxesCombined />
+          Insights
+        </button>
+        <button
+          aria-pressed={view === "connections"}
+          onClick={() => {
+            go("connections");
+            drawer.current?.close();
+          }}
+        >
+          <Cable />
+          Connections
+        </button>
+      </nav>
+      <div className="side-foot">
+        {box && (
+          <button
+            className="monitor"
+            onClick={() => {
+              go("connections");
+              drawer.current?.close();
+            }}
+          >
+            <span className="between">
+              <strong>{box.connection}</strong>
+              <span className="dot" />
+            </span>
+            <span className="mini-route" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+            <small>
+              {box.intelligence} ·{" "}
+              {demo ? "Fixtures" : snapshot ? "Snapshot" : "Read only"}
+            </small>
+          </button>
+        )}
+        <div className="profile">
+          <span className="avatar">
+            {box?.actor
+              .split(" ")
+              .map((p) => p[0])
+              .join("")
+              .slice(0, 2)
+              .toUpperCase()}
+          </span>
+          <span>
+            <strong>{box?.actor}</strong>
+            <small>
+              {demo ? "Demo session" : snapshot ? "Local session" : box?.role}
+            </small>
+          </span>
+          {box && !demo && !snapshot ? (
+            <form action="/accounts/logout/" method="post">
+              <input type="hidden" name="csrfmiddlewaretoken" value={csrf()} />
+              <button className="plain" title="Sign out" aria-label="Sign out">
+                <LogOut />
+              </button>
+            </form>
+          ) : (
+            <LockKeyhole />
+          )}
+        </div>
+      </div>
+    </>
+  );
+  return (
+    <>
+      <aside className="sidebar">{nav}</aside>
+      <dialog className="drawer" ref={drawer}>
+        {nav}
+      </dialog>
+      <dialog ref={shortcuts}>
+        <div className="between">
+          <h2>Keyboard shortcuts</h2>
+          <button
+            className="plain"
+            aria-label="Close shortcuts"
+            onClick={() => shortcuts.current?.close()}
+          >
+            <X />
+          </button>
+        </div>
+        {commands.map(([key, label]) => (
+          <div key={key} className="shortcut between">
+            <span>{label}</span>
+            <kbd>{key}</kbd>
+          </div>
+        ))}
+      </dialog>
+      <header className="top">
+        <div className="inline">
+          <button
+            className="plain menu"
+            aria-label="Open navigation"
+            onClick={() => drawer.current?.showModal()}
+          >
+            <Menu />
+          </button>
+          <span className="phone-brand">
+            <Brand />
+          </span>
+          <h1>
+            {view === "inbox"
+              ? labels[criteria.status]
+              : view === "insights"
+                ? "Insights"
+                : "Connections"}
+          </h1>
+          {view === "inbox" && box && (
+            <code className="count">{box.total}</code>
+          )}
+        </div>
+        <div className="inline utilities">
+          <button
+            className="plain keys"
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts (?)"
+            onClick={() => shortcuts.current?.showModal()}
+          >
+            <Keyboard />
+          </button>
+          <button
+            className="plain"
+            aria-label={light ? "Dark theme" : "Light theme"}
+            title="Change theme"
+            onClick={() => toggle(!light)}
+          >
+            {light ? <Moon /> : <Sun />}
+          </button>
+          <button
+            className="plain"
+            aria-label="Refresh"
+            title="Refresh"
+            disabled={loading}
+            onClick={() => load()}
+          >
+            <RefreshCw className={loading ? "spin" : ""} />
+          </button>
+          {demo && (
+            <button
+              className="reset"
+              disabled={loading}
+              aria-label="Reset demo"
+              title="Reset demo"
+              onClick={() => {
+                if (confirm("Reset this sandbox and its review history?"))
+                  switchData(true);
+              }}
+            >
+              <RotateCcw />
+              <span>Reset demo</span>
+            </button>
+          )}
+          {box?.importEnabled && (
+            <Compare
+              key={box.role}
+              snapshot={snapshot}
+              changed={() => switchData()}
+            />
+          )}
+        </div>
+      </header>
+    </>
+  );
+}

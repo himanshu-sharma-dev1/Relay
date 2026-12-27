@@ -1,0 +1,195 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  api,
+  ApiError,
+  defaults,
+  labels,
+  type Criteria,
+  type Detail,
+  type Filter,
+  type Inbox,
+  type Screen,
+} from "./api";
+
+const url = new URLSearchParams(location.search);
+const initial = {
+  status: (Object.keys(labels).find((k) => k === url.get("status")) ||
+    "all") as Filter,
+  branch: url.get("branch") || "",
+  period: ["24h", "7d", "30d"].find((p) => p === url.get("period")) || "all",
+  q: url.get("q") || "",
+};
+const firstScreen =
+  url.get("view") === "connections"
+    ? "connections"
+    : url.get("view") === "insights"
+      ? "insights"
+      : "inbox";
+type LoadMode = "replace" | "poll" | "append";
+export function useInbox() {
+  const [box, setBox] = useState<Inbox>(),
+    [detail, setDetail] = useState<Detail>(),
+    [criteria, setCriteria] = useState<Criteria>(initial);
+  const [view, setView] = useState<Screen>(firstScreen),
+    [selected, setSelected] = useState(Number(url.get("id")) || 0);
+  const [mobile, setMobile] = useState(false),
+    [loading, setLoading] = useState(false),
+    [error, setError] = useState("");
+  const [pending, setPending] = useState(false),
+    [version, setVersion] = useState(0);
+  const controller = useRef<AbortController | undefined>(undefined),
+    switching = useRef(false);
+  const row =
+    box?.rows.find((r) => r.id === selected) ||
+    box?.rows.find((r) => r.scenario === "no-owner") ||
+    box?.rows[0];
+  const change = (patch: Partial<Criteria>) => {
+    setCriteria((current) => ({ ...current, ...patch }));
+    setMobile(false);
+  };
+  const open = (id: number) => {
+    setSelected(id);
+    setMobile(true);
+  };
+  const go = (page: Screen, filter?: Partial<Criteria>) => {
+    setView(page);
+    setMobile(false);
+    if (filter) {
+      setCriteria({ ...defaults, ...filter });
+      setSelected(0);
+    }
+  };
+  function failure(e: unknown) {
+    if (e instanceof DOMException && e.name === "AbortError") return;
+    if (e instanceof ApiError && e.status === 403) {
+      setBox(undefined);
+      setDetail(undefined);
+    }
+    setError(e instanceof Error ? e.message : String(e));
+  }
+  async function load(mode: LoadMode = "replace", params = criteria) {
+    if (mode === "poll" && (controller.current || switching.current)) return;
+    controller.current?.abort();
+    const task = new AbortController();
+    controller.current = task;
+    if (mode !== "poll") setLoading(true);
+    try {
+      const query = new URLSearchParams(params);
+      if (mode === "append" && box?.next) query.set("before", String(box.next));
+      const get = () => api<Inbox>("outcomes?" + query, undefined, task.signal);
+      let data = await get();
+      if (data.initialize) {
+        if (mode === "poll") {
+          setPending(true);
+          return;
+        }
+        await api("demo/runs", {}, task.signal);
+        data = await get();
+      }
+      if (task.signal.aborted) return;
+      if (mode === "poll") {
+        const changed =
+          data.total !== box?.total ||
+          data.rows.some((next, i) => {
+            const old = box?.rows[i];
+            return (
+              old?.id !== next.id ||
+              old?.revision !== next.revision ||
+              old?.owner !== next.owner
+            );
+          });
+        if (changed) setPending(true);
+        return;
+      }
+      if (mode === "append" && box) data.rows = [...box.rows, ...data.rows];
+      setBox(data);
+      setPending(false);
+      setError("");
+      setVersion((v) => v + 1);
+    } catch (err) {
+      if (!task.signal.aborted) failure(err);
+    } finally {
+      if (controller.current === task) {
+        controller.current = undefined;
+        setLoading(false);
+      }
+    }
+  }
+  async function switchData(reset = false) {
+    switching.current = true;
+    controller.current?.abort();
+    setLoading(true);
+    try {
+      if (reset) await api("demo/runs", {});
+      setBox(undefined);
+      setDetail(undefined);
+      setSelected(0);
+      setMobile(false);
+      setView("inbox");
+      setCriteria({ ...defaults });
+      setError("");
+    } catch (e) {
+      failure(e);
+      setLoading(false);
+    } finally {
+      switching.current = false;
+    }
+  }
+  useEffect(() => {
+    const timer = setTimeout(() => load(), criteria.q ? 175 : 0);
+    return () => clearTimeout(timer);
+  }, [criteria]);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!document.hidden && box) load("poll");
+    }, 20000);
+    return () => clearInterval(timer);
+  }, [criteria, box]);
+  useEffect(() => {
+    if (!box) return;
+    const p = new URLSearchParams();
+    if (row) {
+      p.set("id", String(row.id));
+      if (row.id !== selected) setSelected(row.id);
+    }
+    for (const key of Object.keys(defaults) as (keyof Criteria)[]) {
+      if (criteria[key] !== defaults[key]) p.set(key, criteria[key]);
+    }
+    if (view !== "inbox") p.set("view", view);
+    history.replaceState({}, "", location.pathname + (p.size ? "?" + p : ""));
+  }, [view, criteria, row, box]);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    if (row && view === "inbox")
+      api<Detail>("incidents/" + row.id, undefined, ctrl.signal)
+        .then((d) => {
+          if (!ctrl.signal.aborted) {
+            if (d.revision !== row.revision) setPending(true);
+            else setDetail(d);
+          }
+        })
+        .catch((e) => {
+          if (!ctrl.signal.aborted) failure(e);
+        });
+    return () => ctrl.abort();
+  }, [row?.id, row?.revision, view, version]);
+  return {
+    box,
+    detail,
+    row,
+    criteria,
+    view,
+    mobile,
+    loading,
+    error,
+    pending,
+    version,
+    change,
+    open,
+    go,
+    load,
+    switchData,
+    back: () => setMobile(false),
+  };
+}
+export type Desk = ReturnType<typeof useInbox>;
