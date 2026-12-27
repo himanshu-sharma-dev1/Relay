@@ -80,9 +80,7 @@ def compare(data):
         if job["enquiry_id"] not in enquiries:
             invalid("Every CRM row must reference an enquiry in this export.")
         grouped[job["enquiry_id"]].append(job)
-    ws = Workspace.objects.create(
-        source="csv-" + uuid4().hex, name="CSV audit · " + cutoff.isoformat()
-    )
+    ws = Workspace.objects.create(source="csv-" + uuid4().hex, name="CSV audit", snapshot_at=cutoff)
     for item in enquiries.values():
         key = item["enquiry_id"]
         submitted = timestamp(item["submitted_at"])
@@ -93,12 +91,12 @@ def compare(data):
         )
         record(
             row,
+            adapter="CSV snapshot",
             jobs=grouped[key],
             fresh=True,
             complete=True,
             age_seconds=(cutoff - submitted).total_seconds(),
         )
-    Enquiry.objects.filter(workspace=ws).update(next_check=None)
     return ws
 
 

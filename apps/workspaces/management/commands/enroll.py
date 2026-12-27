@@ -20,7 +20,11 @@ class Command(BaseCommand):
         if not user:
             raise CommandError("Create a Django user first.")
         ws, _ = Workspace.objects.get_or_create(source=source, defaults={"name": name})
-        if ws.sandbox or Membership.objects.filter(user=user).exclude(workspace=ws).exists():
+        if (
+            ws.sandbox
+            or ws.snapshot_at
+            or Membership.objects.filter(user=user).exclude(workspace=ws).exists()
+        ):
             raise CommandError("Use a dedicated integration workspace and user.")
         Membership.objects.update_or_create(workspace=ws, user=user, defaults={"role": role})
         self.stdout.write(f"{username} enrolled in {ws.name} as {role}")

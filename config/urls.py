@@ -18,6 +18,7 @@ urlpatterns += [
     path("accounts/logout/", LogoutView.as_view()),
     path("api/v1/demo/runs", views.start),
     path("api/v1/import", imports.upload),
+    path("api/v1/workspace", views.workspace),
     path("api/v1/outcomes", views.inbox),
     path("api/v1/incidents/<int:pk>", views.detail),
     path("api/v1/incidents/<int:pk>/<slug:operation>", views.action),

@@ -5,6 +5,7 @@ from django.db import models
 class Workspace(models.Model):
     name = models.CharField(max_length=100)
     sandbox = models.BooleanField(default=False)
+    snapshot_at = models.DateTimeField(null=True, blank=True)
     source = models.CharField(max_length=64, unique=True)
 
     def __str__(self):

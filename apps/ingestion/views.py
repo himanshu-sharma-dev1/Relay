@@ -50,7 +50,9 @@ class Receive(APIView):
             expected.encode(), request.headers.get("X-Relay-Signature", "").encode()
         ):
             return Response(status=403)
-        workspace = Workspace.objects.filter(source=source, sandbox=False).first()
+        workspace = Workspace.objects.filter(
+            source=source, sandbox=False, snapshot_at__isnull=True
+        ).first()
         if not workspace:
             return Response(status=403)
         event = Envelope(data=request.data)

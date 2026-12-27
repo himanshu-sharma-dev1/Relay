@@ -28,6 +28,12 @@ def simulate(row, scenario, revision):
         "lost-response": ([job], "timeout"),
         "disconnected": ([], "error"),
         "dropped-trigger": ([], "no_trigger"),
+        "wrong-branch": (
+            [{**job, "branch": "west" if row.branch != "west" else "east"}],
+            "success",
+        ),
+        "delayed": ([], "submitted"),
+        "stale-read": ([], "success"),
         "unassigned": ([{**job, "owner": None}], "success"),
         "duplicate-jobs": ([job, {**job, "job_id": "J-2"}], "success"),
         "reconnected": ([job], "success"),
@@ -35,9 +41,10 @@ def simulate(row, scenario, revision):
     if not isinstance(scenario, str) or scenario not in states:
         raise ValidationError({"detail": "Select a known scenario."})
     state.jobs, attempt = states[scenario]
-    state.complete = state.fresh = scenario != "disconnected"
+    state.complete = scenario != "disconnected"
+    state.fresh = state.complete and scenario != "stale-read"
     state.missing_key = False
-    state.age_seconds = 360
+    state.age_seconds = 60 if scenario == "delayed" else 360
     state.save()
     row.scenario = scenario
     row.save(update_fields=["scenario"])

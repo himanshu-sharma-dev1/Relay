@@ -11,7 +11,18 @@ from .rules import DEADLINE, decide
 
 
 @transaction.atomic
-def record(enquiry, *, jobs, complete, fresh, age_seconds=None, missing_key=False):
+def record(
+    enquiry,
+    *,
+    jobs,
+    complete,
+    fresh,
+    age_seconds=None,
+    missing_key=False,
+    adapter="",
+    issue="",
+    duration_ms=None,
+):
     row = Enquiry.objects.select_for_update().get(pk=enquiry.pk)
     previous = row.observations.last()
     now = timezone.now()
@@ -27,6 +38,9 @@ def record(enquiry, *, jobs, complete, fresh, age_seconds=None, missing_key=Fals
     obs = Observation.objects.create(
         enquiry=row,
         jobs=jobs,
+        adapter=adapter,
+        issue=issue,
+        duration_ms=duration_ms,
         complete=complete,
         fresh=fresh,
         status=result.status,
@@ -43,7 +57,7 @@ def record(enquiry, *, jobs, complete, fresh, age_seconds=None, missing_key=Fals
             enquiry=row, actor="Relay", action=f"{result.status.title()} · {result.reason}"
         )
     row.next_check = None
-    if not row.workspace.sandbox:
+    if not row.workspace.sandbox and not row.workspace.snapshot_at:
         if result.status == "pending":
             row.next_check = row.submitted_at + timedelta(seconds=DEADLINE)
         elif result.status != "verified":
@@ -61,4 +75,12 @@ def inspect_snapshot(enquiry):
         fresh=state.fresh,
         age_seconds=state.age_seconds,
         missing_key=state.missing_key,
+        adapter="Simulator",
+        issue="missing_key"
+        if state.missing_key
+        else "incomplete"
+        if not state.complete
+        else "stale"
+        if not state.fresh
+        else "",
     )
