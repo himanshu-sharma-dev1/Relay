@@ -128,3 +128,9 @@ if RELAY_AI_PROVIDER == "gemini" and not RELAY_GEMINI_KEY:
 RELAY_GEMINI_MODEL = os.getenv("RELAY_GEMINI_MODEL", "gemini-3.5-flash-lite")
 RELAY_AI_DAILY_LIMIT = int(os.getenv("RELAY_AI_DAILY_LIMIT", "40"))
 RELAY_AI_REDACTED = os.getenv("RELAY_AI_REDACTED") == "1"
+
+RELAY_SHEETS_SOURCE = os.getenv("RELAY_SHEETS_SOURCE", "")
+RELAY_SHEETS_ID = os.getenv("RELAY_SHEETS_ID", "")
+RELAY_SHEETS_CREDENTIALS_FILE = os.getenv("RELAY_SHEETS_CREDENTIALS_FILE", "")
+if RELAY_SHEETS_SOURCE and RELAY_SHEETS_SOURCE == RELAY_HUBSPOT_SOURCE:
+    raise ImproperlyConfigured("Choose a single destination per Relay source.")

@@ -8,6 +8,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from .hubspot import deals
+from .sheets import MissingCredential, read_sheet
 
 
 class Job(serializers.Serializer):
@@ -20,6 +21,8 @@ class Job(serializers.Serializer):
 def adapter_name(source):
     if source and source == settings.RELAY_HUBSPOT_SOURCE:
         return "HubSpot"
+    if source and source == settings.RELAY_SHEETS_SOURCE:
+        return "Google Sheets"
     if settings.RELAY_CRM_URLS.get(source):
         return "HTTP CRM"
     return "No CRM configured"
@@ -65,16 +68,19 @@ def lookup(source, key):
     adapter = adapter_name(source)
     try:
         with httpx.Client(timeout=5, follow_redirects=False, trust_env=False) as client:
-            if adapter == "HubSpot":
-                if not settings.RELAY_HUBSPOT_TOKEN:
+            if adapter in ("HubSpot", "Google Sheets"):
+                if adapter == "HubSpot" and not settings.RELAY_HUBSPOT_TOKEN:
                     return unknown("credentials")
-                rows = Job(data=deals(client, key), many=True)
+                reader = deals if adapter == "HubSpot" else read_sheet
+                rows = Job(data=reader(client, key), many=True)
                 if not rows.is_valid():
                     return unknown("invalid")
                 return dict(jobs=rows.validated_data, fresh=True, complete=True)
             if adapter == "HTTP CRM":
                 return read_http(client, settings.RELAY_CRM_URLS[source], key)
             return unknown("configuration")
+    except MissingCredential:
+        return unknown("credentials")
     except httpx.HTTPStatusError as exc:
         return unknown(
             {401: "credentials", 403: "permissions", 429: "rate_limited"}.get(

@@ -343,7 +343,17 @@ function Connections({ data: d, desk }: Props) {
           </p>
         </details>
         <details>
-          <summary>4 · Enable Gemini investigations</summary>
+          <summary>4 · Use a Google Sheets job register</summary>
+          <p>
+            Give a dedicated service account read access to a Jobs tab with the
+            same four columns as the CRM template. Set the source, spreadsheet
+            ID and credential file on the server. Run{" "}
+            <code>python manage.py probe form TEST-ID</code> for a known enquiry
+            before relying on the result.
+          </p>
+        </details>
+        <details>
+          <summary>5 · Enable Gemini investigations</summary>
           <p>
             From your checkout, run{" "}
             <code>python manage.py configure_gemini --save</code> with the
