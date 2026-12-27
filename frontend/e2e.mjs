@@ -58,6 +58,7 @@ try {
   await shot("light");
   await button("Dark theme").click();
   await page.keyboard.press("/");
+  await page.locator(".search input:focus").waitFor({ timeout: 2500 });
   assert.ok(
     await page
       .getByLabel("Search enquiries")
@@ -77,6 +78,18 @@ try {
   await button("Connections").click();
   await page.getByText("Destination reads").waitFor();
   await shot("connections");
+  if (process.env.RELAY_TEST_LAB) {
+    await button("Run handoff").click();
+    await page.locator(".case h2").getByText("N8n unassigned").waitFor();
+    await page.locator(".case .tag.mismatch").waitFor();
+    await shot("n8n");
+    await button("Preview change").click();
+    await page.getByLabel("Review reason").fill("Confirm lab ownership");
+    await button("Approve & verify").click();
+    await page.locator(".case .tag.verified").waitFor();
+    await page.getByText(/verified by read-back/).waitFor();
+    await shot("readback");
+  }
   await page.getByRole("button", { name: /All enquiries/ }).click();
   await page.locator(".list .unknown").first().waitFor();
   await page.locator(".list .item").filter({ hasText: "No owner" }).click();

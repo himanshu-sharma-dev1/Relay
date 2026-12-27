@@ -13,12 +13,14 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from apps.connectors import lab
 from apps.connectors.tasks import recheck
 from apps.console.imports import enabled
 from apps.console.selectors import inbox_data, workspace_data
 from apps.incidents.services import triage
 from apps.ingestion.models import Enquiry
 from apps.investigations.services import investigate
+from apps.recovery import lab as recovery_lab
 from apps.recovery.services import Stale, eligible, preview, review
 from apps.verification.scenarios import seed
 from apps.verification.services import inspect_snapshot
@@ -91,6 +93,16 @@ def inbox(request):
     return Response(inbox_data(ws, role, actor, request.query_params))
 
 
+@api_view(["POST"])
+@permission_classes([AllowAny])
+@csrf_protect
+def handoff(request):
+    ws, role, _ = scope(request)
+    if role != "demo" or not isinstance(request.data, dict):
+        raise PermissionDenied()
+    return Response(lab.launch(ws, request.data.get("scenario")), status=201)
+
+
 @api
 def workspace(request):
     return Response(workspace_data(*scope(request)))
@@ -132,6 +144,7 @@ def detail(request, pk):
             if obs
             else None,
             "canFix": eligible(row, obs),
+            "lab": row.run == lab.RUN,
             "plan": {
                 "id": plan.pk,
                 "owner": plan.new_owner,
@@ -159,6 +172,12 @@ def action(request, pk, operation):
         or (obs.revision if obs else 0) != request.data.get("revision")
     ):
         raise Stale()
+    if row.run == lab.RUN:
+        if operation == "simulate":
+            raise PermissionDenied()
+        if operation == "recheck":
+            recovery_lab.reconcile(row, request.data["revision"])
+            return Response({"ok": True})
     if operation == "recheck" and not ws.sandbox:
         recheck(row, request.data["revision"])
         return Response({"ok": True})
@@ -184,7 +203,8 @@ def action(request, pk, operation):
             or type(plan_id) is not int
         ):
             raise ValidationError({"detail": "Enter a review reason and select a valid plan."})
-        review(row, plan_id, "Demo reviewer", reason.strip(), operation == "approve")
+        reviewer = recovery_lab.review if row.run == lab.RUN else review
+        reviewer(row, plan_id, "Demo reviewer", reason.strip(), operation == "approve")
     elif operation == "recheck" and ws.sandbox:
         inspect_snapshot(row)
     else:

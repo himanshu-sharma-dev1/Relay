@@ -16,6 +16,7 @@ urlpatterns += [
     path("", views.index),
     path("accounts/login/", LoginView.as_view(template_name="registration/login.html")),
     path("accounts/logout/", LogoutView.as_view()),
+    path("api/v1/demo/handoff", views.handoff),
     path("api/v1/demo/runs", views.start),
     path("api/v1/import", imports.upload),
     path("api/v1/workspace", views.workspace),

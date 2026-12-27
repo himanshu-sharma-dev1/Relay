@@ -186,7 +186,9 @@ export default function CasePanel({ row, box, d, refresh, back }: Props) {
               <button
                 className="plain"
                 disabled={!!busy}
-                aria-label={demo ? "Recheck fixture" : "Read CRM again"}
+                aria-label={
+                  demo && !d.lab ? "Recheck fixture" : "Read CRM again"
+                }
                 title="Read destination again"
                 onClick={() => act("recheck")}
               >
@@ -212,6 +214,12 @@ export default function CasePanel({ row, box, d, refresh, back }: Props) {
           </div>
         </div>
         <h2>{heading(row)}</h2>
+        {d.lab && (
+          <div className="warning">
+            <FlaskConical />
+            Local n8n run · Synthetic records in the CRM simulator
+          </div>
+        )}
         <p className="reason">{row.reason}</p>
         <div className="factline">
           <Clock3 />
@@ -273,7 +281,7 @@ export default function CasePanel({ row, box, d, refresh, back }: Props) {
         ) : (
           <Investigation d={d} report={report} onCite={select} />
         )}
-        {demo && (
+        {demo && !d.lab && (
           <div className="simulation between">
             <label htmlFor="scenario">
               <FlaskConical />
@@ -378,8 +386,10 @@ export default function CasePanel({ row, box, d, refresh, back }: Props) {
             </div>
             <p>
               Approval assigns this sandbox job and rechecks it. Cancelling
-              leaves the job unchanged. No external records or messages are
-              affected.
+              leaves the job unchanged.{" "}
+              {d.lab
+                ? "Only the loopback CRM simulator receives this change."
+                : "No external records or messages are affected."}
             </p>
             <label>
               Review reason

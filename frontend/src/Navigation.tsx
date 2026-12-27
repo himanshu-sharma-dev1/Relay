@@ -72,9 +72,10 @@ export function Navigation({ desk }: { desk: Desk }) {
       if (e.key === "/") {
         e.preventDefault();
         desk.back();
-        requestAnimationFrame(() =>
-          document.querySelector<HTMLInputElement>(".search input")?.focus(),
-        );
+        const search =
+          document.querySelector<HTMLInputElement>(".search input");
+        if (search?.getClientRects().length) search.focus();
+        else requestAnimationFrame(() => search?.focus());
       }
       if (e.key === "Escape") desk.back();
       if (["j", "k"].includes(e.key)) {

@@ -1,3 +1,4 @@
+import WorkflowLab from "./WorkflowLab";
 import { useEffect, useState } from "react";
 import {
   Cable,
@@ -196,6 +197,7 @@ function Connections({ data: d, desk }: Props) {
           <small>{d.checks} reads</small>
         </div>
       </section>
+      {d.labEnabled && <WorkflowLab desk={desk} />}
       <div className="panels">
         <section>
           <h3>

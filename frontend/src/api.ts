@@ -42,6 +42,7 @@ export type Context = {
   connection: string;
   intelligence: string;
   importEnabled: boolean;
+  labEnabled: boolean;
   snapshotAt: string | null;
   checkedAt: string;
 };
@@ -81,6 +82,7 @@ export type Detail = {
   complete: boolean;
   fresh: boolean;
   canFix: boolean;
+  lab: boolean;
   rule: number | null;
   adapter: string;
   issue: string;

@@ -102,6 +102,24 @@ export function useInbox() {
         return;
       }
       if (mode === "append" && box) data.rows = [...box.rows, ...data.rows];
+      // Update the row and its evidence together. A split update unmounts the
+      // active review and loses the timeline exactly when approval completes.
+      const changed = data.rows.find(
+        (item) => item.id === detail?.id && item.revision !== detail.revision,
+      );
+      if (changed && row?.id === changed.id) {
+        const latest = await api<Detail>(
+          "incidents/" + changed.id,
+          undefined,
+          task.signal,
+        );
+        if (task.signal.aborted) return;
+        if (latest.revision !== changed.revision) {
+          setPending(true);
+          return;
+        }
+        setDetail(latest);
+      }
       setBox(data);
       setPending(false);
       setError("");

@@ -296,3 +296,35 @@
     grid-column: span 3;
   }
 }
+.lab {
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: space-between;
+  border: 1px solid var(--accent-line);
+  border-radius: 12px;
+  background: var(--accent-soft);
+}
+.lab svg {
+  color: var(--lime);
+}
+.lab .primary svg {
+  color: var(--contrast);
+}
+.lab p {
+  margin-top: 8px;
+  max-width: 58ch;
+}
+.lab button {
+  flex: none;
+}
+@media (max-width: 930px) {
+  .lab {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .lab .inline {
+    flex-wrap: wrap;
+  }
+}

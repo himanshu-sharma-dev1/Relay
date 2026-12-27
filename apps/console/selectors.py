@@ -43,6 +43,7 @@ def base(ws, role, actor):
         if ws.sandbox
         else adapter_name(ws.source),
         "importEnabled": enabled(),
+        "labEnabled": role == "demo" and settings.RELAY_N8N_LAB,
         "checkedAt": timezone.now(),
     }
 

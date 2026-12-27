@@ -22,6 +22,13 @@ class Stale(APIException):
 def eligible(row, obs):
     if not settings.DEMO or not row.workspace.sandbox or not obs or obs.status != "mismatch":
         return False
+    if row.run == "n8n-lab" and (
+        not settings.RELAY_N8N_LAB
+        or Plan.objects.filter(
+            observation__enquiry=row, state__in=["dispatching", "review"]
+        ).exists()
+    ):
+        return False
     return len(obs.jobs) == 1 and obs.jobs[0]["branch"] == row.branch and not obs.jobs[0]["owner"]
 
 
