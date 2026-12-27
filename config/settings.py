@@ -93,3 +93,4 @@ AUTH_PASSWORD_VALIDATORS = [
         "NumericPasswordValidator",
     ]
 ]
+INSTALLED_APPS += ["apps.verification", "apps.incidents"]
