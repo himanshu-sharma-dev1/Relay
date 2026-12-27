@@ -27,3 +27,4 @@ secrets/
 .local-key
 celerybeat-schedule*
 *.sqlite3-*
+.relay-lab/
