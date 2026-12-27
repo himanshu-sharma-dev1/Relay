@@ -1,7 +1,123 @@
 import { useRef, useState, type FormEvent } from "react";
-import { FileSpreadsheet, X, Trash2 } from "lucide-react";
-import { api } from "./api";
+import {
+  Check,
+  FileSpreadsheet,
+  X,
+  Trash2,
+  ArrowRight,
+  UploadCloud,
+  ShieldCheck,
+} from "lucide-react";
+import { api, title } from "./api";
+import { parse, prepare, ready, type Sheet, type Source } from "./csv";
 
+function FileInput({
+  kind,
+  sheet,
+  change,
+  error,
+}: {
+  kind: Source;
+  sheet?: Sheet;
+  change: (sheet?: Sheet) => void;
+  error: (v: string) => void;
+}) {
+  const request = useRef(0);
+  const source = kind === "source";
+  const label = source ? "Enquiries" : "CRM jobs";
+  const valid = ready(sheet);
+  async function read(file?: File) {
+    const id = ++request.current;
+    error("");
+    change();
+    if (!file) return;
+    try {
+      if (file.size > 2 * 1024 * 1024) throw Error("Choose a CSV under 2 MB.");
+      const content = new TextDecoder("utf-8", { fatal: true }).decode(
+        await file.arrayBuffer(),
+      );
+      if (request.current === id) change(parse(kind, file.name, content));
+    } catch (e) {
+      if (request.current === id)
+        error(e instanceof TypeError ? "Use UTF-8 CSV files." : String(e));
+    }
+  }
+  return (
+    <section className="file-block">
+      <div className="between">
+        <h3>{label}</h3>
+        <a
+          href={"/static/" + (source ? "enquiries" : "jobs") + ".csv"}
+          download
+        >
+          Template ↓
+        </a>
+      </div>
+      <label className="pick">
+        {valid ? <Check /> : <UploadCloud />}
+        <span>
+          {sheet ? sheet.name : "Choose CSV"}
+          <small>
+            {sheet
+              ? sheet.rows.length +
+                " rows · " +
+                sheet.headers.length +
+                " columns"
+              : "Up to " + (source ? 200 : 500) + " rows"}
+          </small>
+        </span>
+        <input
+          aria-label={label + " CSV"}
+          type="file"
+          accept=".csv,text/csv"
+          name={kind}
+          onChange={(e) => read(e.target.files?.[0])}
+        />
+      </label>
+      {sheet && (
+        <details open={!valid || undefined}>
+          <summary>
+            {valid ? "Review column mapping" : "Map required columns"}
+          </summary>
+          {sheet.fields.map((field, j) => (
+            <label key={field} className="mapping">
+              {title(field)}
+              <ArrowRight />
+              <select
+                aria-label={label + " " + field}
+                value={sheet.mapping[j]}
+                onChange={(e) =>
+                  change({
+                    ...sheet,
+                    mapping: sheet.mapping.map((n, i) =>
+                      i === j ? Number(e.target.value) : n,
+                    ),
+                  })
+                }
+              >
+                <option value="-1">Select column</option>
+                {sheet.headers.map((h, i) => (
+                  <option key={i} value={i}>
+                    {i + 1} · {h || "Unnamed"}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </details>
+      )}
+    </section>
+  );
+}
+
+function analyze(source?: Sheet, crm?: Sheet) {
+  if (!ready(source) || !ready(crm)) return {};
+  try {
+    return { preview: prepare(source, crm) };
+  } catch (e) {
+    return { problem: String(e) };
+  }
+}
 export default function Compare({
   snapshot,
   changed,
@@ -10,24 +126,24 @@ export default function Compare({
   changed: () => Promise<void>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [source, setSource] = useState<Sheet>(),
+    [crm, setCRM] = useState<Sheet>();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const { preview, problem } = analyze(source, crm);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const values = new FormData(e.currentTarget);
     setBusy(true);
     setError("");
     try {
-      const read = async (key: string) => {
-        const file = values.get(key) as File;
-        if (file.size > 60000) throw Error("Use files under 60 KB each.");
-        return file.text();
-      };
+      if (!snapshot && !preview)
+        throw Error("Check both exports and select all required columns.");
       const body = snapshot
         ? { discard: true }
         : {
-            source: await read("source"),
-            crm: await read("crm"),
+            source: preview?.source,
+            crm: preview?.crm,
             asOf: new Date(String(values.get("asOf"))).toISOString(),
             complete: values.has("complete"),
           };
@@ -37,7 +153,9 @@ export default function Compare({
       dialog.current?.close();
       await changed();
     } catch (err) {
-      setError(String(err));
+      setError(
+        err instanceof Error ? err.message : "Unable to compare these exports.",
+      );
     } finally {
       setBusy(false);
     }
@@ -63,6 +181,7 @@ export default function Compare({
         )}
       </button>
       <dialog
+        className={snapshot ? "" : "compare"}
         ref={dialog}
         aria-labelledby="compare-title"
         onCancel={(e) => {
@@ -92,36 +211,64 @@ export default function Compare({
           ) : (
             <>
               <p>
-                Match enquiries to CRM jobs by ID at a single point in time.
-                Relay stores the comparison in its local database until you
-                remove it. Use IDs in place of names.
+                Match enquiries to CRM jobs by ID. Check the column mapping
+                before you compare.
               </p>
-              <label>
-                Enquiries · up to 200 rows
-                <input type="file" accept=".csv" required name="source" />
-              </label>
-              <a href="/static/enquiries.csv" download>
-                Download enquiry template
-              </a>
-              <label>
-                CRM jobs · up to 500 rows
-                <input type="file" accept=".csv" required name="crm" />
-              </label>
-              <a href="/static/jobs.csv" download>
-                Download jobs template
-              </a>
+              <div className="file-grid">
+                <FileInput
+                  kind="source"
+                  sheet={source}
+                  change={(v) => {
+                    setSource(v);
+                    setError("");
+                  }}
+                  error={setError}
+                />
+                <FileInput
+                  kind="crm"
+                  sheet={crm}
+                  change={(v) => {
+                    setCRM(v);
+                    setError("");
+                  }}
+                  error={setError}
+                />
+              </div>
+              <p className="privacy">
+                <ShieldCheck />
+                Only mapped fields reach Relay. Owner names become assignment
+                flags. The comparison stays in the local database until removed.
+              </p>
+              {preview && (
+                <div className="preview">
+                  <strong>
+                    {preview.matched} of {source?.rows.length} enquiries have
+                    matching jobs
+                  </strong>
+                  {!!preview.unrelated && (
+                    <label className="inline">
+                      <input type="checkbox" required />
+                      Exclude {preview.unrelated} CRM rows outside these
+                      enquiries.
+                    </label>
+                  )}
+                </div>
+              )}
               <label>
                 CRM export time · local time
                 <input type="datetime-local" required name="asOf" />
               </label>
-              <label className="inline">
+              <label key={source?.name + "|" + crm?.name} className="inline">
                 <input type="checkbox" name="complete" required />
                 The CRM export covers all listed enquiries at this time.
               </label>
             </>
           )}
-          {error && <p role="alert">{error}</p>}
-          <button className="primary" disabled={busy}>
+          {(problem || error) && <p role="alert">{problem || error}</p>}
+          <button
+            className="primary"
+            disabled={busy || (!snapshot && !preview)}
+          >
             {busy
               ? "Working…"
               : snapshot

@@ -161,6 +161,7 @@ try {
     await page.locator("input[name=crm]").setInputFiles("public/jobs.csv");
     await page.locator("input[name=asOf]").fill("2025-02-04T12:00");
     await page.locator("input[name=complete]").check();
+    await page.getByText("3 of 4 enquiries have matching jobs").waitFor();
     await button("Run comparison").click();
     await page.locator(".list button").filter({ hasText: "REQ-102" }).click();
     await page.locator(".case .tag.mismatch").waitFor();
@@ -168,6 +169,46 @@ try {
     await button("Investigate").click();
     await page.getByText(/Confirm the intended desk/).waitFor();
     if (process.env.RELAY_TEST_AI) await page.locator(".draft").waitFor();
+    await button("Remove import").click();
+    await button("Delete and return to demo").click();
+    await button("Reset demo").waitFor();
+    await page.setViewportSize({ width: 1440, height: 950 });
+    await button("Compare CSVs").click();
+    const csv = (name, body) => ({
+      name,
+      mimeType: "text/csv",
+      buffer: Buffer.from(body),
+    });
+    await page
+      .locator("input[name=source]")
+      .setInputFiles(
+        csv(
+          "form.csv",
+          "Timestamp,Region,Inquiry ID,Email\n2025-02-01T12:00Z,East,K99,private@example.invalid",
+        ),
+      );
+    await page
+      .locator("input[name=crm]")
+      .setInputFiles(
+        csv(
+          "deals.csv",
+          "Deal ID,Team,Request ID,Deal owner\nD9,East,K99,NameHidden",
+        ),
+      );
+    await page.getByLabel("Enquiries branch").selectOption("1");
+    await page.locator("input[name=asOf]").fill("2025-02-04T12:00");
+    await page.locator("input[name=complete]").check();
+    await page.getByText("1 of 1 enquiries have matching jobs").waitFor();
+    await shot("mapping");
+    const request = page.waitForRequest((r) =>
+      r.url().endsWith("/api/v1/import"),
+    );
+    await button("Run comparison").click();
+    const body = (await request).postData();
+    assert.ok(
+      !body.includes("NameHidden") && !body.includes("private@example"),
+    );
+    await page.locator(".case .tag.verified").waitFor();
     await button("Remove import").click();
     await button("Delete and return to demo").click();
     await button("Reset demo").waitFor();
