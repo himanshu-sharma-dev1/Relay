@@ -1,5 +1,7 @@
 # Technology decisions
 
+> Design reference. See the [release notes](RELEASE.md) for implemented behavior and the [runbook](RUNBOOK.md) for commands.
+
 [Home](../README.md) · [Architecture](ARCHITECTURE.md) · [Console](OPERATOR_CONSOLE.md)
 
 **Proposed baseline.** Favor tools that reduce the number of components one engineer must operate. Pin maintained patch releases and commit lockfiles when each runtime is introduced.

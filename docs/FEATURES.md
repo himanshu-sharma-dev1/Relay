@@ -1,5 +1,7 @@
 # Product scope and features
 
+> Design reference. See the [release notes](RELEASE.md) for implemented behavior and the [runbook](RUNBOOK.md) for commands.
+
 [Home](../README.md) · [Console](OPERATOR_CONSOLE.md) · [Delivery plan](IMPLEMENTATION_PLAN.md)
 
 ## The customer and the promise

@@ -1,5 +1,7 @@
 # System architecture
 
+> Design reference. See the [release notes](RELEASE.md) for implemented behavior and the [runbook](RUNBOOK.md) for commands.
+
 [Home](../README.md) · [Stack decisions](TECH_STACK.md) · [Verification rules](VERIFICATION.md)
 
 **Design target.** A modular Django application with a web process, background worker and scheduler. A deployment can run on one host. Domain boundaries follow responsibility and data ownership. The first milestone requires no separate inference service.

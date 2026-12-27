@@ -1,5 +1,7 @@
 # Operator console
 
+> Design reference. See the [release notes](RELEASE.md) for implemented behavior and the [runbook](RUNBOOK.md) for commands.
+
 [Home](../README.md) · [Feature scope](FEATURES.md) · [Architecture](ARCHITECTURE.md)
 
 ## Design brief

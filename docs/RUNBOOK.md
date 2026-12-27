@@ -1,0 +1,111 @@
+# Relay operator runbook
+
+[Home](../README.md) · [Release checks](RELEASE.md) · [Synthetic fixtures](../examples/lead_cases.json)
+
+## Local preview
+
+Run `bash scripts/start.sh` from the repository root. The preview listens on loopback. A browser session owns one synthetic workspace. Resetting it removes only that session's synthetic records. The fixtures use a frozen clock, so a pending fixture remains pending until you change its scenario. The self-contained preview uses SQLite and requires no workers.
+
+Use a separate browser profile for simultaneous demonstrations. The first page load creates a workspace. Avoid exposing this local demo to the internet. Expired sessions do not automatically purge workspaces.
+
+### Run checks
+
+```sh
+npm --prefix frontend ci
+bash scripts/check.sh
+# In a separate shell while the local console is running
+npm --prefix frontend test
+.venv/bin/python scripts/benchmark.py
+```
+
+The browser test uses installed Chrome. To use bundled Chromium, install it from the frontend directory with `npx playwright install chromium` and set `RELAY_BROWSER=chromium`. The benchmark launches a new synthetic session and times 100 sequential inbox reads after five warmups. It does not measure video, model inference or maximum concurrency.
+
+## Integration workspace
+
+Use a separate, disposable PostgreSQL database and Redis instance. Keep the demo in a different browser profile. The integration mode accepts signed source events and reads the independent CRM simulator. All correction actions remain disabled there.
+
+### Environment
+
+Run the following once in a shell. Keep the generated secrets private and consistent across the server, workers and submitter. Export your database password separately if your local database requires it. The example assumes an existing local database and role named relay. Choose a dedicated Redis database.
+
+```sh
+uv sync --frozen
+source .venv/bin/activate
+export PGHOST=127.0.0.1 PGPORT=5432 PGUSER=relay PGDATABASE=relay
+export REDIS_URL=redis://127.0.0.1:6379/0
+export DJANGO_SECRET_KEY="$(openssl rand -hex 40)"
+export RELAY_SOURCE_KEYS="$(python -c 'import secrets,json; print(json.dumps({"form":secrets.token_hex(32)}))')"
+export RELAY_CRM_URLS='{"form":"http://127.0.0.1:8766"}'
+export RELAY_DEMO=0
+python manage.py migrate
+python manage.py createsuperuser --username relayadmin
+python manage.py enroll relayadmin --source form --name "Integration lab"
+```
+
+The superuser is for local setup. For scoped access create an ordinary user through Django Admin and enroll that account with `--role viewer` or `--role operator`. Use one membership per user. The workspace source must match the signing key and CRM URL map. The signing key protects the intake endpoint. The HTTP simulator itself is loopback-only and unauthenticated.
+
+### Start the local integration in that same shell
+
+Build and collect assets once with the preview launcher first. The following commands reuse the current environment and keep each process ID available for shutdown.
+
+```sh
+python scripts/crm_sandbox.py & CRM_PID=$!
+celery -A config worker -P solo -l INFO & WORKER_PID=$!
+celery -A config beat -l INFO & BEAT_PID=$!
+gunicorn --bind 127.0.0.1:8767 config.wsgi & WEB_PID=$!
+```
+
+Open [integration mode](http://127.0.0.1:8767) in a separate browser profile and sign in. Use a single scheduler per environment. A scan runs every 15 seconds. The CRM simulator stores only synthetic records in memory.
+
+### Send an enquiry
+
+1. In a local n8n instance on the same host, import [this workflow](../examples/n8n.json). Inspect its HTTP destination and activate it. Use a dedicated local n8n instance without production credentials.
+2. Use the production webhook URL shown by your instance. In the example, n8n is on port 5679. The script first persists the expectation in Relay and then posts a copy to n8n.
+3. Compare the printed enquiry ID with the console after a scan. The source attempt reports submission, not a separate n8n run callback. The worker verifies the job by reading the CRM.
+
+```sh
+python scripts/submit.py --relay http://127.0.0.1:8767 --workflow http://127.0.0.1:5679/webhook/relay-demo
+# Bypass n8n and write directly to the local CRM
+python scripts/submit.py --relay http://127.0.0.1:8767 --direct
+# Simulate a dropped trigger by storing only the expectation
+python scripts/submit.py --relay http://127.0.0.1:8767
+```
+
+Without a worker, run `python manage.py check_due` to process one batch. An unmatched complete lookup becomes missing after five minutes. A failed lookup remains unknown. After an interrupted read, wait for its two-minute lease to expire. New delivery attempts can invalidate an older lease. Verified jobs are rechecked only on new deliveries.
+
+Stop only the processes started in this shell with `kill "$WEB_PID" "$BEAT_PID" "$WORKER_PID" "$CRM_PID"`. Stop your separate n8n instance independently.
+
+## Adapter contracts
+
+- **Intake:** POST a JSON object to `/api/v1/events/form` with schema_version 1, event_id, enquiry_id, submitted_at (UTC ISO timestamp), branch and attempt. Set X-Relay-Time to UNIX seconds and X-Relay-Signature to the hexadecimal HMAC-SHA256 of the timestamp, a period and the exact body bytes. Use a distinct signing key per source and a clock within five minutes. See [the example sender](../scripts/submit.py).
+- **Retry:** Preserve the event ID and identical body bytes when resending a delivery. Refresh only the signed timestamp. Reusing an event ID with different content returns 409. A subsequent attempt uses a new delivery ID and the original enquiry ID, branch and submission time.
+- **Destination:** GET /jobs with enquiry_id and cursor. Return as_of, complete, jobs and optional next_cursor. Each job has job_id, enquiry_id, branch and nullable owner. Lookups must be fresh within 60 seconds and complete in ten pages. Serve this adapter from a controlled service. It is a generic read contract, not a native HubSpot integration.
+- **History:** The console shows the 200 most recent enquiries, filtered locally. JSON export omits raw CRM payloads. The demo and integration workspace are intentionally separated.
+
+## Optional model
+
+Only enable this on a trusted local demonstration with a test budget. Set RELAY_AI_KEY, RELAY_AI_URL (full chat-completions endpoint) and RELAY_AI_MODEL before starting the server. The client sends a synthetic source reference, attempt and verification reason with a limited set of allowed recommendations. The provider must return a JSON object with check and citations, including the crm reference. An invalid choice, unsupported reference or provider failure falls back to deterministic checks. There is no model authority to mutate records. Remove RELAY_AI_KEY and restart to disable calls.
+
+## Compose preview
+
+```sh
+export PGPASSWORD="$(openssl rand -hex 24)"
+export DJANGO_SECRET_KEY="$(openssl rand -hex 40)"
+docker compose config --quiet
+docker compose up --build
+```
+
+Keep the same passwords when reusing the PostgreSQL volume. The Compose file starts PostgreSQL, Redis, migrations, the web service, a worker and a scheduler. It does not include n8n or the separate HTTP simulator. Loopback inside a container is private to that container. Use reachable service URLs for a containerized integration. Stop with `docker compose down` to retain the named database volume.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| Blank page or old assets | Rebuild React, collect static files and restart the web workers |
+| Missing or stale evidence | Check CRM reachability, timestamp, pagination and worker queue before retrying |
+| 403 on demo action | Refresh for a session cookie and CSRF token. Check demo mode and allowed hosts |
+| 409 on approval | Reload the evidence and review a new preview. Do not force an outdated change |
+| No incoming records | Verify the active workspace, source mapping, scheduler and signed submission response |
+| Provider failure | Inspect the deterministic report. Disable optional AI while diagnosing the model adapter |
+
+Before any public deployment add account provisioning, HTTPS and appropriate cookie settings, quotas, retention and purge policies, scoped provider credentials, backups, alerting and an independently reviewed data protection plan.

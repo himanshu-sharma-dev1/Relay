@@ -1,5 +1,7 @@
 # Verification contract and evaluation plan
 
+> Design reference. See the [release notes](RELEASE.md) for implemented behavior and the [runbook](RUNBOOK.md) for commands.
+
 [Home](../README.md) · [Architecture](ARCHITECTURE.md) · [Synthetic cases](../examples/lead_cases.json)
 
 ## Contract version 1
@@ -50,7 +52,3 @@ Reject malformed reports and out-of-scope citations. Treat incoming customer tex
 Include commit, fixture revision, environment, source coverage, sample count, decision confusion matrix, false alerts, missed discrepancies, unknown rate, p50 and p95 verification delay, model spend and failed trials. Record the median time for reviewers to choose the correct action with and without the AI summary. Publish denominators and separate offline fixtures from real sandbox runs.
 
 **Block release** on cross-workspace disclosure, a speculative external write, accepted stale approval, unknown-to-missing misclassification or a failing mandatory fixture. Mark incomplete experiments inconclusive. Report model failures independently so verified deterministic behavior remains usable.
-
-## Current check
-
-The repository check validates fixture shape, labels and links. It does not yet run a production verifier, external API, model or browser. Week 2 adds executable behavioral assertions. Keep expected outcomes independently reviewed rather than regenerating them from the implementation.

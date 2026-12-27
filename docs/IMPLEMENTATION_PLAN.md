@@ -1,5 +1,7 @@
 # Eight-week implementation plan
 
+> Design reference. See the [release notes](RELEASE.md) for implemented behavior and the [runbook](RUNBOOK.md) for commands.
+
 [Home](../README.md) · [Architecture](ARCHITECTURE.md) · [Verification cases](VERIFICATION.md)
 
 **Budget:** one engineer, 10–12 hours per week, 88 planned hours across eight weeks. This is a time-boxed portfolio release with one sandbox integration. Vendor access, real customer onboarding and production support are outside the estimate. Start the clock with the first implementation change.

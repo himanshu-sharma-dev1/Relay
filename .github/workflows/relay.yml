@@ -38,3 +38,26 @@ jobs:
           .venv/bin/gunicorn -b 127.0.0.1:8765 config.wsgi &
           curl --fail --retry 8 --retry-connrefused http://127.0.0.1:8765/health/
           npm --prefix frontend test
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PGPASSWORD: local-ci-only
+      DJANGO_SECRET_KEY: ephemeral-ci-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and smoke test the complete Compose stack
+        run: |
+          docker compose config --quiet
+          docker compose up -d --build
+          curl --fail --retry 6 --retry-connrefused http://127.0.0.1:8765/health/
+          curl --fail http://127.0.0.1:8765/static/relay.svg
+          docker compose exec -T web python scripts/benchmark.py --runs 20
+          docker compose exec -T worker celery -A config inspect ping --timeout=8
+          docker compose ps --services --status running | grep -x beat
+      - if: failure()
+        run: docker compose logs --tail=50
+      - if: always()
+        run: docker compose down

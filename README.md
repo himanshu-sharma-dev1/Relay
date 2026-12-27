@@ -1,35 +1,49 @@
 # Relay
 
-**Did the enquiry reach the right person?** Relay is a proposed operations console for teams that use automation to move customer enquiries into a CRM. It compares the source record with the destination, explains discrepancies and lets an operator review a safe next step.
+**Did the enquiry reach the right person?** Relay checks the handoff from a source form through an automation to a CRM. Operators can compare the intended outcome with independent evidence, investigate a discrepancy and approve a correction in an isolated sandbox.
 
-**Status — design and fixtures.** This repository contains the product specification, architecture decisions, delivery plan and synthetic acceptance cases. The Django application, React console and live integrations are planned.
+## Try it locally
 
-## The first demonstration
+Install Python 3.12, uv, Node.js 22.17+ and npm. From the repository root on macOS or Linux run
 
-A customer requests an air-conditioning repair. An automation sends the job to a CRM. The CRM saves it, but the response times out. A blind retry could create another job.
+```sh
+bash scripts/start.sh
+```
 
-1. Replay the enquiry and watch the transport timeout appear on the timeline.
-2. Look up the independent CRM record by its external enquiry ID.
-3. Compare the requested service, branch and owner with the stored values.
-4. Show why a second create would be wrong. Repeat with a genuinely missing record and preview a controlled repair.
-5. Disconnect the CRM. The outcome must stay **unknown** until fresh evidence arrives.
+Open [the console](http://127.0.0.1:8765). The first launch installs locked dependencies, builds React, migrates SQLite and starts Django through Gunicorn. Stop it with Ctrl+C. Use `PORT=8768 bash scripts/start.sh` to change the port. The local demo requires no AI key, customer data, Docker or external workflow service.
 
-This is the same workflow in three conditions. It lets a reviewer distinguish an automation error from a customer outcome.
+## Two-minute demo
 
-## Read the plan
+1. Open **No owner**. The automation succeeded, but the destination job has no assigned desk.
+2. Choose **Investigate** to see the recommendation and supporting facts. Reopen the case to retrieve the saved report.
+3. Choose **Preview change**, enter a review reason and select **Approve & verify**. Relay writes to a synthetic record and reads it back. Open **Timeline** for the audit events.
+4. Under **Simulate a handoff**, choose **Response lost after save**. A transport timeout can coexist with a verified job. No second create is offered.
+5. Choose **CRM offline**. Check that Relay reports unknown instead of missing. Reset the demo to restore the 15 original cases in this browser session.
 
-| Document | What it answers |
+## What runs today
+
+| Capability | Boundary |
 | --- | --- |
-| [Features and scope](docs/FEATURES.md) | Who uses Relay, what ships first and what can wait? |
-| [Architecture](docs/ARCHITECTURE.md) | Who owns the data, how are failures handled and what can the AI do? |
-| [Technology decisions](docs/TECH_STACK.md) | Why Django, when React earns its place and when to add infrastructure |
-| [Operator console](docs/OPERATOR_CONSOLE.md) | How an operator moves from an alert to a verified resolution |
-| [Eight-week plan](docs/IMPLEMENTATION_PLAN.md) | Weekly deliverables, effort, acceptance tests and scope cuts |
-| [Verification and evaluations](docs/VERIFICATION.md) | Matching rules, failure fixtures, AI evaluations and release gates |
-| [Contributing](CONTRIBUTING.md) | How to change one capability safely |
+| Django, DRF and PostgreSQL or SQLite | Signed intake, deduplication, quarantined conflicts, scoped reads and revision history |
+| React and TypeScript | Inbox, status filters, search, evidence, investigation, assignment, simulation and JSON export |
+| Redis and Celery | Periodic independent reads, retry scheduling and lease recovery for integration workspaces |
+| n8n | Importable webhook workflow and an HTTP CRM simulator. No vendor account required |
+| Investigation | Deterministic recommendations by default. Optional model selects a permitted check for synthetic evidence |
+| Recovery | One sandbox-only owner assignment with expiry, version checks and read-back. The demo simulates both roles |
+| CI | PostgreSQL tests, replay, lint, frontend build and Chrome interaction checks |
 
-## Try the repository checks
+This is an engineering preview. Use synthetic records. No production CRM mutations, actual client communications, automatic incident resolution by a model or public multi-tenant hosting are enabled.
 
-With Python 3.11 or newer, run `python3 scripts/check_docs.py` from the repository root. No installation, API keys or external calls are required. This checks documentation links and fixture consistency. It does not execute the proposed application.
+## Engineering guides
 
-The [synthetic fixture set](examples/lead_cases.json) is the first implementation contract. The first milestone is a deterministic verifier that produces the expected decisions without using a language model.
+- [Runbook and integration setup](docs/RUNBOOK.md)
+- [Test results and scope](docs/RELEASE.md)
+- [Features and future scope](docs/FEATURES.md)
+- [System design](docs/ARCHITECTURE.md)
+- [Technology decisions](docs/TECH_STACK.md)
+- [Operator console](docs/OPERATOR_CONSOLE.md)
+- [Eight-week delivery plan](docs/IMPLEMENTATION_PLAN.md)
+- [Verification contract](docs/VERIFICATION.md)
+- [Contributing](CONTRIBUTING.md)
+
+The original design documents describe targets. The runbook and release notes describe what is implemented and how to verify it.
