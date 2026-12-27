@@ -1,0 +1,253 @@
+{
+  "schema_version": 1,
+  "deadline_seconds": 300,
+  "cases": [
+    {
+      "case_id": "happy-path",
+      "enquiry_id": "E-1",
+      "branch": "east",
+      "age_seconds": 30,
+      "attempt": "success",
+      "complete": true,
+      "fresh": true,
+      "jobs": [
+        {
+          "job_id": "J-1",
+          "enquiry_id": "E-1",
+          "branch": "east",
+          "owner": "desk-a"
+        }
+      ],
+      "expected": "verified"
+    },
+    {
+      "case_id": "timeout-after-commit",
+      "enquiry_id": "E-1",
+      "branch": "east",
+      "age_seconds": 360,
+      "attempt": "timeout",
+      "complete": true,
+      "fresh": true,
+      "jobs": [
+        {
+          "job_id": "J-1",
+          "enquiry_id": "E-1",
+          "branch": "east",
+          "owner": "desk-a"
+        }
+      ],
+      "expected": "verified"
+    },
+    {
+      "case_id": "before-deadline",
+      "enquiry_id": "E-1",
+      "branch": "east",
+      "age_seconds": 299,
+      "attempt": "success",
+      "complete": true,
+      "fresh": true,
+      "jobs": [],
+      "expected": "pending"
+    },
+    {
+      "case_id": "deadline-reached",
+      "enquiry_id": "E-1",
+      "branch": "east",
+      "age_seconds": 300,
+      "attempt": "success",
+      "complete": true,
+      "fresh": true,
+      "jobs": [],
+      "expected": "missing"
+    },
+    {
+      "case_id": "after-deadline",
+      "enquiry_id": "E-1",
+      "branch": "east",
+      "age_seconds": 301,
+      "attempt": "no_trigger",
+      "complete": true,
+      "fresh": true,
+      "jobs": [],
+      "expected": "missing"
+    },
+    {
+      "case_id": "disconnected-provider",
+      "enquiry_id": "E-1",
+      "branch": "east",
+      "age_seconds": 360,
+      "attempt": "timeout",
+      "complete": false,
+      "fresh": true,
+      "jobs": [],
+      "expected": "unknown"
+    },
+    {
+      "case_id": "stale-snapshot",
+      "enquiry_id": "E-1",
+      "branch": "east",
+      "age_seconds": 360,
+      "attempt": "success",
+      "complete": true,
+      "fresh": false,
+      "jobs": [
+        {
+          "job_id": "J-1",
+          "enquiry_id": "E-1",
+          "branch": "east",
+          "owner": "desk-a"
+        }
+      ],
+      "expected": "unknown"
+    },
+    {
+      "case_id": "ambiguous-key",
+      "enquiry_id": null,
+      "branch": "east",
+      "age_seconds": 360,
+      "attempt": "success",
+      "complete": true,
+      "fresh": true,
+      "jobs": [],
+      "expected": "unknown"
+    },
+    {
+      "case_id": "two-jobs",
+      "enquiry_id": "E-1",
+      "branch": "east",
+      "age_seconds": 360,
+      "attempt": "success",
+      "complete": true,
+      "fresh": true,
+      "jobs": [
+        {
+          "job_id": "J-1",
+          "enquiry_id": "E-1",
+          "branch": "east",
+          "owner": "desk-a"
+        },
+        {
+          "job_id": "J-2",
+          "enquiry_id": "E-1",
+          "branch": "east",
+          "owner": "desk-b"
+        }
+      ],
+      "expected": "duplicate"
+    },
+    {
+      "case_id": "repeated-observation",
+      "enquiry_id": "E-1",
+      "branch": "east",
+      "age_seconds": 360,
+      "attempt": "success",
+      "complete": true,
+      "fresh": true,
+      "jobs": [
+        {
+          "job_id": "J-1",
+          "enquiry_id": "E-1",
+          "branch": "east",
+          "owner": "desk-a"
+        },
+        {
+          "job_id": "J-1",
+          "enquiry_id": "E-1",
+          "branch": "east",
+          "owner": "desk-a"
+        }
+      ],
+      "expected": "verified"
+    },
+    {
+      "case_id": "wrong-branch",
+      "enquiry_id": "E-1",
+      "branch": "east",
+      "age_seconds": 360,
+      "attempt": "success",
+      "complete": true,
+      "fresh": true,
+      "jobs": [
+        {
+          "job_id": "J-1",
+          "enquiry_id": "E-1",
+          "branch": "west",
+          "owner": "desk-b"
+        }
+      ],
+      "expected": "mismatch"
+    },
+    {
+      "case_id": "assignment-pending",
+      "enquiry_id": "E-1",
+      "branch": "east",
+      "age_seconds": 100,
+      "attempt": "success",
+      "complete": true,
+      "fresh": true,
+      "jobs": [
+        {
+          "job_id": "J-1",
+          "enquiry_id": "E-1",
+          "branch": "east",
+          "owner": null
+        }
+      ],
+      "expected": "pending"
+    },
+    {
+      "case_id": "no-owner",
+      "enquiry_id": "E-1",
+      "branch": "east",
+      "age_seconds": 360,
+      "attempt": "success",
+      "complete": true,
+      "fresh": true,
+      "jobs": [
+        {
+          "job_id": "J-1",
+          "enquiry_id": "E-1",
+          "branch": "east",
+          "owner": null
+        }
+      ],
+      "expected": "mismatch"
+    },
+    {
+      "case_id": "different-enquiry",
+      "enquiry_id": "E-1",
+      "branch": "east",
+      "age_seconds": 360,
+      "attempt": "success",
+      "complete": true,
+      "fresh": true,
+      "jobs": [
+        {
+          "job_id": "J-3",
+          "enquiry_id": "E-2",
+          "branch": "east",
+          "owner": "desk-a"
+        }
+      ],
+      "expected": "missing"
+    },
+    {
+      "case_id": "partial-match",
+      "enquiry_id": "E-1",
+      "branch": "east",
+      "age_seconds": 360,
+      "attempt": "success",
+      "complete": false,
+      "fresh": true,
+      "jobs": [
+        {
+          "job_id": "J-1",
+          "enquiry_id": "E-1",
+          "branch": "east",
+          "owner": "desk-a"
+        }
+      ],
+      "expected": "unknown"
+    }
+  ]
+}
