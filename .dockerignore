@@ -1,0 +1,14 @@
+**
+!pyproject.toml
+!uv.lock
+!manage.py
+!apps/**
+!config/**
+!frontend/**
+!examples/**
+!scripts/**
+**/node_modules
+**/dist
+**/__pycache__
+**/.env*
+**/*.sqlite3

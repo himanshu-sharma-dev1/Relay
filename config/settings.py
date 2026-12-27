@@ -80,7 +80,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
 }
 DATA_UPLOAD_MAX_MEMORY_SIZE = 131072
-RELAY_SOURCE_KEYS = json.loads(os.getenv("RELAY_SOURCE_KEYS", "{}"))
+RELAY_SOURCE_KEYS = json.loads(os.getenv("RELAY_SOURCE_KEYS") or "{}")
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = os.getenv("RELAY_HTTPS") == "1"
 SECURE_CONTENT_TYPE_NOSNIFF = True
@@ -95,7 +95,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 INSTALLED_APPS += ["apps.verification", "apps.incidents"]
 INSTALLED_APPS += ["apps.connectors"]
-RELAY_CRM_URLS = json.loads(os.getenv("RELAY_CRM_URLS", "{}"))
+RELAY_CRM_URLS = json.loads(os.getenv("RELAY_CRM_URLS") or "{}")
 CELERY_BROKER_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 CELERY_BEAT_SCHEDULE = {"scan-due": {"task": "apps.connectors.tasks.scan", "schedule": 15.0}}
 CELERY_TASK_IGNORE_RESULT = True

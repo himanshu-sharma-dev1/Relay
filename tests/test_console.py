@@ -96,3 +96,18 @@ class ConsoleTests(TestCase):
         self.assertEqual(self.row.observations.last().status, "verified")
         self.act("investigate", revision=3)
         self.assertEqual(self.client.get(self.path).json()["report"]["revision"], 3)
+
+    @override_settings(DEMO=False)
+    def test_sign_in(self):
+        user = get_user_model().objects.create_user("agent", password="fixture-password")
+        workspace = Workspace.objects.create(name="East", source="desk")
+        Membership.objects.create(user=user, workspace=workspace, role="operator")
+        self.assertEqual(self.client.get("/").status_code, 302)
+        self.assertContains(self.client.get("/accounts/login/"), "Sign in")
+        self.assertEqual(
+            self.client.post(
+                "/accounts/login/", {"username": "agent", "password": "fixture-password"}
+            ).status_code,
+            302,
+        )
+        self.assertEqual(self.client.get("/api/v1/outcomes").json()["workspace"], "East")

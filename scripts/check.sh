@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+uv sync --frozen
+source .venv/bin/activate
+python scripts/check_docs.py
+ruff check --config pyproject.toml apps tests config scripts/*.py manage.py
+ruff format --config pyproject.toml --check apps tests config scripts/*.py manage.py
+python manage.py check
+python manage.py makemigrations --check --dry-run
+RELAY_DEMO=1 RELAY_AI_KEY='' python manage.py test
+python manage.py replay
+npm --prefix frontend run build

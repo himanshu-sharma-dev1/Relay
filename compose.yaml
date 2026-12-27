@@ -1,0 +1,49 @@
+x-app: &app
+  build: .
+  environment:
+    PGHOST: db
+    PGDATABASE: relay
+    PGUSER: relay
+    PGPASSWORD: ${PGPASSWORD:?Set PGPASSWORD}
+    REDIS_URL: redis://redis:6379/0
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY}
+    RELAY_DEMO: ${RELAY_DEMO:-1}
+    RELAY_SOURCE_KEYS: ${RELAY_SOURCE_KEYS:-}
+    RELAY_CRM_URLS: ${RELAY_CRM_URLS:-}
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_started
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: relay
+      POSTGRES_DB: relay
+      POSTGRES_PASSWORD: ${PGPASSWORD:?Set PGPASSWORD}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U relay"]
+      interval: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+  migrate:
+    <<: *app
+    depends_on:
+      db:
+        condition: service_healthy
+    command: python manage.py migrate --noinput
+  web:
+    <<: *app
+    ports: ["127.0.0.1:8765:8765"]
+  worker:
+    <<: *app
+    command: celery -A config worker --concurrency 2 --loglevel INFO
+  beat:
+    <<: *app
+    command: celery -A config beat --schedule /tmp/schedule --loglevel INFO
+volumes:
+  pgdata:

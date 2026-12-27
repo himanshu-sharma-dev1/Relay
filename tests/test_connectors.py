@@ -38,3 +38,29 @@ class ConnectorTests(TestCase):
         check(row.pk)
         check(row.pk)
         self.assertEqual(row.observations.get().status, "unknown")
+
+    @patch("apps.connectors.tasks.lookup")
+    def test_expired_lease_after_interrupted_read(self, read):
+        from datetime import timedelta
+
+        ws = Workspace.objects.create(source="form", name="Form")
+        row = Enquiry.objects.create(
+            workspace=ws,
+            external_id="e",
+            branch="east",
+            submitted_at=timezone.now(),
+            next_check=timezone.now(),
+        )
+        read.side_effect = RuntimeError("worker stopped")
+        with self.assertRaises(RuntimeError):
+            check(row.pk)
+        self.assertFalse(row.observations.exists())
+        read.side_effect = None
+        read.return_value = {
+            "jobs": [dict(job_id="j", enquiry_id="e", branch="east", owner="a")],
+            "complete": True,
+            "fresh": True,
+        }
+        Enquiry.objects.filter(pk=row.pk).update(next_check=timezone.now() - timedelta(seconds=1))
+        check(row.pk)
+        self.assertEqual(row.observations.get().status, "verified")
