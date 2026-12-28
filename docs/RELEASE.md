@@ -1,6 +1,12 @@
-# Engineering preview 0.1
+# Relay engineering preview
 
 [Runbook](RUNBOOK.md) · [Roadmap](IMPLEMENTATION_PLAN.md)
+
+## Connected AI workspace
+
+The [project walkthrough](PROJECTS.md) covers the private profile. A local smoke run used hosted Gemini on one failed GitHub Actions job set, two synthetic support requests and two invoice texts. A sixth run varied the shipping instruction. Generation and optional scoring made 12 calls in total. The provider reported 1,898 input tokens and 560 output tokens across those calls. The standard-rate estimate was $0.0019694, excluding setup validation and other agent activity. See [cost assumptions](OBSERVE.md). This sample demonstrates the integration and does not estimate population accuracy or actual billing.
+
+The independent parser rejected an invoice with a $275 printed total against $215 subtotal and $10 tax even though the extraction judge gave it 5/5. Two support drafts and one correctly balanced invoice were returned to the standalone client and read back. No external customer was contacted. Browser coverage uses synthetic data and controlled provider responses in CI.
 
 ## What was exercised
 
@@ -14,7 +20,7 @@
 
 ## Known limits
 
-The model adapter was exercised with controlled responses. Live model quality and spend have not been measured. The fallback is available without an account. The CRM used in integration testing is a simulator. Vendor authentication, real deliveries, live external recovery and deployment on customer infrastructure are separate work. The demo reviewer is a simulated persona, not a second authenticated person.
+Automated provider tests use controlled responses. A held-out quality benchmark and billing reconciliation remain open. The fallback is available without an account. The CRM used in integration testing is a simulator. Vendor authentication, real deliveries, live external recovery and deployment on customer infrastructure are separate work. The demo reviewer is a simulated persona, not a second authenticated person.
 
 The Compose file was parsed locally, but the development Mac had no Docker engine. The running integration used native processes. The current release does not provide a public hosted service. The design documents include future items such as multi-client administration, additional providers, dashboards for long-term metrics, automated retention and external production write approvals.
 

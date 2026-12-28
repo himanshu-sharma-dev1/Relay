@@ -2,7 +2,9 @@
 
 ## Product promise
 
-Relay answers a dispatcher's question. Did the enquiry reach the intended team, and what can I safely do next? Start from an independent expectation, follow the automation attempts, then verify the destination. An HTTP 200 or an AI response cannot establish business success. Optimize the time it takes an operator to reach the right decision.
+Relay helps engineers run, inspect, evaluate and verify AI-assisted work. Read [Relay One](docs/RELAY_ONE.md) and [the three connected examples](docs/PROJECTS.md) before extending the product. Preserve a complete path from source to checked outcome. When adding a project, define its input, model boundary, deterministic checks, trace, failure case and independently observable result. Clearly label planned capabilities.
+
+The automation foundation answers a dispatcher's question. Did the enquiry reach the intended team, and what can I safely do next? Start from an independent expectation, follow the automation attempts, then verify the destination. An HTTP 200 or an AI response cannot establish business success. Optimize the time it takes an operator to reach the right decision.
 
 Use [the release guide](docs/RELEASE.md) and [the runbook](docs/RUNBOOK.md) for shipped behavior. Read [the product brief](docs/FEATURES.md), [console contract](docs/OPERATOR_CONSOLE.md), [architecture](docs/ARCHITECTURE.md) and [eight-week plan](docs/IMPLEMENTATION_PLAN.md) for intent. Keep documented limitations until a reproducible check replaces them.
 
@@ -19,6 +21,12 @@ Use [the release guide](docs/RELEASE.md) and [the runbook](docs/RUNBOOK.md) for 
 - A stale, partial, conflicting or failed read is unknown. A missing record requires a complete lookup after the deadline. Never convert an uncertain write into a second create. Preserve revisions and distinguish workflow warnings from the outcome.
 - Keep credentials on the server. Minimize evidence, validate outside input and treat all text as data. AI may ask a question or suggest an allowed check. Always preserve evidence and the rules path. A model cannot approve, resolve or change data.
 - Recovery stays inside an explicitly supported sandbox. Bind a plan to a target, revision, exact change, expiry and reviewer. Re-read before acting, handle duplicate approvals and prove the outcome after a change. No real messages, merges, deletions or speculative writes.
+
+## AI project boundaries
+
+- Keep personal inputs and Gemini credentials isolated from the anonymous lab. Use only hosted Gemini for these projects. CI runs with controlled responses and no personal files. Never run local inference.
+- Check explicit input inspection, same-input comparison, stale source rejection, missing token usage, provider failure and conflicting returns. Judge scores are advisory. Keep the intentionally inconsistent invoice blocked even when extraction is perfect.
+- Preserve the four project stages and avoid adding a new destination until it has an independent verification path. Prefer an end-to-end example with a proven receipt to a disconnected settings panel.
 
 ## Design and accessibility
 

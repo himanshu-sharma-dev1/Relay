@@ -1,5 +1,7 @@
 # Product scope and features
 
+> This document describes the original automation foundation. See [Relay One](RELAY_ONE.md) for the current AI engineering direction and [AI Projects](PROJECTS.md) for runnable examples.
+
 > Design reference. See the [release notes](RELEASE.md) for implemented behavior and the [runbook](RUNBOOK.md) for commands.
 
 [Home](../README.md) · [Console](OPERATOR_CONSOLE.md) · [Delivery plan](IMPLEMENTATION_PLAN.md)

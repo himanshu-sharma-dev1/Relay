@@ -1,5 +1,7 @@
 # Eight-week implementation plan
 
+> This document describes the original automation foundation. See [Relay One](RELAY_ONE.md) for the current AI engineering direction and [AI Projects](PROJECTS.md) for runnable examples.
+
 > Design reference. See the [release notes](RELEASE.md) for implemented behavior and the [runbook](RUNBOOK.md) for commands.
 
 [Home](../README.md) · [Architecture](ARCHITECTURE.md) · [Verification cases](VERIFICATION.md)

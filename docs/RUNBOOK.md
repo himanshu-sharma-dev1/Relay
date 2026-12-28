@@ -84,9 +84,11 @@ Stop only the processes started in this shell with `kill "$WEB_PID" "$BEAT_PID" 
 - **Destination:** GET /jobs with enquiry_id and cursor. Return as_of, complete, jobs and optional next_cursor. Each job has job_id, enquiry_id, branch and nullable owner. Lookups must be fresh within 60 seconds and complete in ten pages. Serve this adapter from a controlled service. It is a generic read contract, not a native HubSpot integration.
 - **History:** The console shows the 200 most recent enquiries, filtered locally. JSON export omits raw CRM payloads. The demo and integration workspace are intentionally separated.
 
-## Optional model
+## Hosted Gemini and private projects
 
-Only enable this on a trusted local demonstration with a test budget. Set RELAY_AI_KEY, RELAY_AI_URL (full chat-completions endpoint) and RELAY_AI_MODEL before starting the server. The client sends a synthetic source reference, attempt and verification reason with a limited set of allowed recommendations. The provider must return a JSON object with check and citations, including the crm reference. An invalid choice, unsupported reference or provider failure falls back to deterministic checks. There is no model authority to mutate records. Remove RELAY_AI_KEY and restart to disable calls.
+Use [the project walkthrough](PROJECTS.md) for the separate, loopback-only personal profile. Start the private server with an approved repository and open **Agent lab → Set up Gemini** to validate one key. Keep it out of the shell command line, source control, screenshots and logs. Project instructions and inspected text go to Google when Run is pressed. Optional scoring sends another request. For the distinct redacted planning path and non-personal configuration, see [Agent lab](AGENT_LAB.md).
+
+The sandbox and private database are isolated. The n8n demo runs via `python3 scripts/lab.py --install` on first use. This starts Relay, a disposable n8n instance and a simulated destination. Stop a plain server on port 8765 first. See [the integration boundaries](OPERATE.md).
 
 ## Compose preview
 
