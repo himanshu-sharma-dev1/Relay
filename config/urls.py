@@ -24,6 +24,7 @@ urlpatterns += [
     path("api/v1/studio", studio.studio),
     path("api/v1/plugins", plugins.plugins),
     path("api/v1/plugins/examples/<slug:name>", plugins.example),
+    path("api/v1/team", operations.team),
     path("api/v1/board", operations.incidents),
     path("api/v1/rules", operations.routing),
     path("api/v1/activity", operations.activity),

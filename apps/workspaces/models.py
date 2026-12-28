@@ -14,12 +14,15 @@ class Workspace(models.Model):
 
 class Membership(models.Model):
     class Role(models.TextChoices):
+        MANAGER = "manager"
         VIEWER = "viewer"
         OPERATOR = "operator"
         REVIEWER = "reviewer"
 
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    active = models.BooleanField(default=True)
+    version = models.PositiveIntegerField(default=1)
     role = models.CharField(max_length=16, choices=Role.choices)
 
     class Meta:

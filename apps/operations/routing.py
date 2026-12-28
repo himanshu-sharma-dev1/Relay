@@ -21,7 +21,7 @@ def operators(ws):
     if ws.sandbox:
         return ["Demo operator", "Demo reviewer"]
     return list(
-        Membership.objects.filter(workspace=ws, user__is_active=True)
+        Membership.objects.filter(workspace=ws, active=True, user__is_active=True)
         .exclude(role="viewer")
         .order_by("user__username")
         .values_list("user__username", flat=True)

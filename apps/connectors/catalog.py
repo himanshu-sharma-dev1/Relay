@@ -97,7 +97,7 @@ def catalog(ws, role):
     live = not ws.sandbox and not ws.snapshot_at
     lab = role == "demo" and settings.RELAY_N8N_LAB
     custom = binding(ws.source) if live else None
-    allowed = role in ("operator", "reviewer")
+    allowed = role in ("operator", "reviewer", "manager")
     entries = []
     action = "lab" if lab else ""
     for key, name in [*((r.key, r.name) for r in (*READERS, HTTP)), ("plugin", "Python SDK")]:

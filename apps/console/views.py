@@ -25,7 +25,8 @@ from apps.recovery.services import Stale, eligible, preview, review
 from apps.verification.scenarios import seed
 from apps.verification.services import inspect_snapshot
 from apps.verification.simulation import simulate
-from apps.workspaces.models import Membership, Workspace
+from apps.workspaces.access import membership, options
+from apps.workspaces.models import Workspace
 
 
 @ensure_csrf_cookie
@@ -63,18 +64,7 @@ def scope(request):
     if settings.DEMO:
         ws = get_object_or_404(Workspace, pk=request.session.get("sandbox"), sandbox=True)
         return ws, "demo", "Demo operator"
-    if not request.user.is_authenticated:
-        raise PermissionDenied()
-    membership = (
-        Membership.objects.filter(
-            user=request.user, workspace__sandbox=False, workspace__snapshot_at__isnull=True
-        )
-        .select_related("workspace")
-        .first()
-    )
-    if not membership:
-        raise PermissionDenied()
-    return membership.workspace, membership.role, request.user.username
+    return membership(request)
 
 
 def api(view):
@@ -90,7 +80,14 @@ def inbox(request):
     ):
         return Response({"initialize": True})
     ws, role, actor = scope(request)
-    return Response(inbox_data(ws, role, actor, request.query_params))
+    live = not ws.sandbox and not ws.snapshot_at
+    return Response(
+        {
+            **inbox_data(ws, role, actor, request.query_params),
+            "workspaceId": ws.pk if live else None,
+            "workspaces": options(request.user) if live else [],
+        }
+    )
 
 
 @api_view(["POST"])

@@ -28,7 +28,7 @@ def studio(request):
         suite = get_object_or_404(ws.suites, pk=suite_id(data))
         return Response({**describe(suite), "pack": suite.pack})
     if op == "save-suite":
-        if role not in ("demo", "operator", "reviewer"):
+        if role not in ("demo", "operator", "reviewer", "manager"):
             raise PermissionDenied()
         return Response(store_suite(ws, actor, data))
     if op == "run":

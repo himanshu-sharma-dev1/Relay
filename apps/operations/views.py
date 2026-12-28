@@ -111,3 +111,12 @@ def approvals(request):
             }
         )
     return Response({"items": items, "total": plans.count()})
+
+
+@endpoint
+def team(ws, role, actor, request):
+    from apps.workspaces.team import manage, roster
+
+    if request.method == "POST":
+        return manage(ws, role, actor, request.data)
+    return roster(ws, role)
