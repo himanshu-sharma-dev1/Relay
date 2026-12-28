@@ -1097,3 +1097,9 @@ dialog .pick input[type="file"] {
     display: none;
   }
 }
+.rail.private-rail h3 {
+  padding: 18px 12px 5px;
+}
+.rail.private-rail button {
+  min-height: 34px;
+}

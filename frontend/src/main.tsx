@@ -25,6 +25,8 @@ import WorkspacePage from "./WorkspacePage";
 
 const sections = {
   control: Room,
+  agents: lazy(() => import("./workbench/Agents")),
+  knowledge: lazy(() => import("./workbench/Knowledge")),
   projects: lazy(() => import("./projects/Projects")),
   assistant: AgentPage,
   flows: lazy(() => import("./flows/Builder")),

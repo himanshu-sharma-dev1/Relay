@@ -106,16 +106,27 @@ class TeamBrowserTest(StaticLiveServerTestCase):
             ),
             ({"score": 5, "reason": "Correct route."}, usage),
         ]
+
+        def model(provider, prompt, body, *args):
+            if "references" in body:
+                return {
+                    "answer": "Report damage within five days.",
+                    "citation": body["references"][0]["ref"],
+                    "team": "Dispatch",
+                }, usage
+            return answers.pop(0)
+
         provider = Provider("Gemini", "test", "https://example.invalid", "fixture")
         with (
             TemporaryDirectory() as root,
             patch("apps.projects.sources.folder", return_value=Path(root)),
             patch("apps.projects.runtime.configured", return_value=provider),
             patch("apps.projects.views.configured", return_value=provider),
-            patch("apps.projects.runtime.structured", side_effect=answers),
+            patch("apps.projects.runtime.structured", side_effect=model),
         ):
             self.exercise("projects", RELAY_TEST_PAIR=ticket(user))
-        self.assertTrue(ws.project_runs.get().report["passed"])
+        self.assertEqual(ws.project_runs.count(), 2)
+        self.assertTrue(all(r.report["passed"] for r in ws.project_runs.all()))
 
     def exercise(self, script, **values):
         env = {

@@ -12,6 +12,8 @@ export const screens = {
   inbox: "Enquiries",
   control: "Control room",
   projects: "AI projects",
+  agents: "Agent studio",
+  knowledge: "Knowledge base",
   assistant: "Agent lab",
   flows: "Flow builder",
   builds: "Build monitor",

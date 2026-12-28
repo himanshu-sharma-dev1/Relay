@@ -37,7 +37,9 @@ export type Step = {
 export type Run = {
   id: number;
   source: string;
-  project: Id;
+  project: Id | "assistant";
+  agent?: { id: number; agent: number; version: number; name: string };
+  references?: { ref: string; title: string; text: string }[];
   model: string;
   prompt: string;
   group: string;

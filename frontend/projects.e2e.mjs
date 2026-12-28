@@ -1,3 +1,4 @@
+import { testWorkbench } from "./workbench.e2e.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -44,6 +45,7 @@ try {
       );
     }
   }
+  await testWorkbench({ page, button });
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

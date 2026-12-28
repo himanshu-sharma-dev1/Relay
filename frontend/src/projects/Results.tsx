@@ -25,6 +25,14 @@ export function Output({ run }: { run: Run }) {
           before use.
         </p>
       )}
+      {run.references?.map((s) => (
+        <details key={s.ref} open={s.ref === run.output.citation}>
+          <summary>
+            {s.ref} · {s.title}
+          </summary>
+          <p>{s.text}</p>
+        </details>
+      ))}
       {run.policy && (
         <p>
           Policy · {run.policy.id} — {run.policy.text}

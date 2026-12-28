@@ -2,6 +2,14 @@
 
 [Product direction](RELAY_ONE.md) · [Run a project](PROJECTS.md) · [Observe](OBSERVE.md)
 
+## Agent studio and knowledge base
+
+Open the [private workspace](http://127.0.0.1:1654) with Relay Live.command. In **Knowledge base**, index non-sensitive text or drop a Markdown, CSV, JSON or text file. Local lexical ranking splits the source into overlapping passages with stable references. Search before running. This works without embeddings or a local model.
+
+In **Agent studio**, choose a recipe or start a custom assistant. Add instructions, optional JSON text fields, and read tools for attached sources, recent GitHub result counts or pending Fielddesk counts. Save a version. **Try agent** shows the exact context including optional previous output. Inspect it before invoking Gemini. A custom answer needs a valid reference when documents are attached. Validation checks reference membership. Read the cited text to check meaning.
+
+Save a new version after an edit. Publication pins a local version. Use Versions to republish an earlier version or reopen it as a draft. The version includes the prompt, tool list, document selection, output schema and judge flag. Archiving a document removes it from searches and prevents attached agents using it until restored. Already recorded passages remain in local traces. The private API exposes `/api/v1/registry`, `/api/v1/knowledge` and `/api/v1/projects`.
+
 ## What runs today
 
 | Surface | What the author controls | Execution boundary |

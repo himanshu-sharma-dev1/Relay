@@ -19,6 +19,8 @@ import {
   ChartNoAxesCombined,
   Cable,
   Blocks,
+  Bot,
+  Library,
   FlaskConical,
   ChevronsUpDown,
   Sun,
@@ -173,16 +175,44 @@ export function Navigation({ desk }: { desk: Desk }) {
         </span>
         <ChevronsUpDown />
       </button>
-      <nav aria-label="Primary" className="rail">
-        {box?.personal && links([["projects", Blocks]])}
-        {links([
-          ["control", RadioTower],
-          ["builds", GitPullRequestArrow],
-          ["assistant", Orbit],
-          ["flows", Workflow],
-          ["overview", Waypoints],
-          ["insights", ChartNoAxesCombined],
-        ])}
+      <nav
+        aria-label="Primary"
+        className={"rail" + (box?.personal ? " private-rail" : "")}
+      >
+        {box?.personal && (
+          <>
+            {links([["projects", Blocks]])}
+            <h3>Build</h3>
+            {links([
+              ["agents", Bot],
+              ["knowledge", Library],
+              ["flows", Workflow],
+            ])}
+            <h3>Investigate</h3>
+            {links([
+              ["assistant", Orbit],
+              ["builds", GitPullRequestArrow],
+            ])}
+            <h3>Automation</h3>
+            {links([
+              ["control", RadioTower],
+              ["overview", Waypoints],
+              ["insights", ChartNoAxesCombined],
+            ])}
+          </>
+        )}
+        {!box?.personal && (
+          <>
+            {links([
+              ["control", RadioTower],
+              ["builds", GitPullRequestArrow],
+              ["assistant", Orbit],
+              ["flows", Workflow],
+              ["overview", Waypoints],
+              ["insights", ChartNoAxesCombined],
+            ])}
+          </>
+        )}
         <h3>Inbox</h3>
         {folders.map(([status, Icon]) => (
           <button
