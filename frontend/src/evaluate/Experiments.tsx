@@ -1,0 +1,360 @@
+import { useState, useRef, useEffect } from "react";
+import {
+  FlaskConical,
+  History as Past,
+  Plus,
+  ScanSearch,
+  Play,
+  Database,
+} from "lucide-react";
+import { api, stamp } from "../api";
+import { Frame, kinds, type Registry } from "../workbench/shared";
+import { useData, type PageProps } from "../operations/shared";
+import {
+  versionName,
+  type Trial,
+  type History,
+  type Collection,
+  type Preview,
+} from "./types";
+import Scorecard from "./Scorecard";
+import "./evaluation.css";
+
+export default function Experiments({ desk }: PageProps) {
+  const { data, error } = useData<History>("experiments", desk);
+  const [run, show] = useState<Trial>(),
+    [busy, loading] = useState(false),
+    [message, warn] = useState("");
+  const stop = useRef(false);
+  useEffect(
+    () => () => {
+      stop.current = true;
+    },
+    [],
+  );
+  async function open(id: number) {
+    loading(true);
+    warn("");
+    try {
+      show(await api<Trial>("experiments?id=" + id));
+    } catch (e) {
+      warn((e as Error).message);
+    } finally {
+      loading(false);
+    }
+  }
+  async function execute(fresh: Trial | object) {
+    stop.current = false;
+    loading(true);
+    warn("");
+    try {
+      let result =
+        "cells" in fresh
+          ? (fresh as Trial)
+          : await api<Trial>("experiments", { ...fresh, op: "start" });
+      show(result);
+      while (!stop.current && !result.complete) {
+        result = await api<Trial>("experiments", {
+          op: "advance",
+          id: result.id,
+          step: result.done,
+        });
+        show(result);
+        const issue = result.cells.at(-1)?.run?.trace.find((t) => t.error);
+        if (issue) {
+          warn(issue.error + " Batch stopped after this case.");
+          break;
+        }
+      }
+    } catch (e) {
+      warn((e as Error).message);
+    } finally {
+      loading(false);
+      if (!stop.current || document.visibilityState === "visible")
+        await desk.load();
+    }
+  }
+  return (
+    <Frame
+      title="Experiments"
+      category="Evaluate / Agent comparison"
+      description="Compare two versions on the same inputs or measure one against labeled cases."
+      error={message || error}
+      busy={busy}
+      tools={
+        <>
+          <button disabled={busy} onClick={() => desk.go("datasets")}>
+            <Database />
+            Manage datasets
+          </button>
+          <button
+            disabled={busy}
+            className="primary"
+            onClick={() => {
+              show(undefined);
+              warn("");
+            }}
+          >
+            <Plus />
+            New experiment
+          </button>
+        </>
+      }
+    >
+      <div className="wb-layout">
+        <aside className="wb-card wb-list">
+          <h3>
+            <Past /> History
+          </h3>
+          {data?.history.map((v) => (
+            <button
+              disabled={busy}
+              key={v.id}
+              aria-pressed={v.id === run?.id}
+              onClick={() => open(v.id)}
+            >
+              <span>
+                <b>
+                  #{v.id} · {v.name}
+                </b>
+                <small>
+                  {v.complete
+                    ? v.matched + " / " + v.steps + " matched"
+                    : "Paused · " + v.done + " / " + v.steps}
+                </small>
+                <small>
+                  {stamp(v.created)}
+                  {v.regressions ? " · " + v.regressions + " regressions" : ""}
+                </small>
+              </span>
+            </button>
+          ))}
+          {!data?.history.length && (
+            <p>
+              Each experiment saves its completed runs here. Pick one to reopen
+              or resume it.
+            </p>
+          )}
+        </aside>
+        {run ? (
+          <Scorecard
+            run={run}
+            busy={busy}
+            resume={() => execute(run)}
+            pause={() => {
+              stop.current = true;
+            }}
+          />
+        ) : (
+          <Setup desk={desk} active={busy} start={execute} />
+        )}
+      </div>
+    </Frame>
+  );
+}
+function Setup({
+  desk,
+  active,
+  start,
+}: PageProps & { active: boolean; start: (v: object) => void }) {
+  const sets = useData<Collection>("datasets", desk),
+    registry = useData<Registry>("registry", desk);
+  const { post, busy, error } = useData<History>("experiments", desk);
+  const [selected, pick] = useState<number>(),
+    [left, setLeft] = useState<number>(),
+    [right, setRight] = useState<number>(),
+    [preview, inspect] = useState<Preview>();
+  const d =
+    sets.data?.datasets.find((s) => s.id === selected) ??
+    sets.data?.datasets[0];
+  const choices =
+    registry.data?.agents
+      .filter((a) => a.project === d?.project)
+      .flatMap((a) => a.versions) ?? [];
+  const baseline = left ?? choices[1]?.id ?? choices[0]?.id;
+  const candidate =
+    right ??
+    (choices.length > 1 && choices[0].id !== baseline ? choices[0].id : 0);
+  const body = { dataset: d?.id, baseline, candidate: candidate || null };
+  if (!sets.data || !registry.data)
+    return (
+      <p>{sets.error || registry.error || "Reading datasets and agents…"}</p>
+    );
+  if (!d)
+    return (
+      <div className="wb-card wb-empty">
+        <FlaskConical />
+        <h3>Start with known answers</h3>
+        <p>
+          Create cases for an agent. Choose its versions here to measure
+          quality, latency and estimated cost.
+        </p>
+        <button onClick={() => desk.go("datasets")}>Create a dataset</button>
+      </div>
+    );
+  const remain = preview
+    ? Math.max(0, preview.budget.limit - preview.budget.used)
+    : 0;
+  return (
+    <section className="wb-stack">
+      <section className="wb-card wb-stack">
+        <div className="wb-row">
+          <h3>Choose your test</h3>
+          <code>
+            {d.cases.length} cases · {kinds[d.project]}
+          </code>
+        </div>
+        <label>
+          Dataset
+          <select
+            value={d.id}
+            onChange={(e) => {
+              pick(Number(e.target.value));
+              setLeft(undefined);
+              setRight(undefined);
+              inspect(undefined);
+            }}
+          >
+            {sets.data.datasets.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name} · {kinds[s.project]}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!!choices.length ? (
+          <>
+            <div className="wb-two">
+              <label>
+                A · Baseline
+                <select
+                  aria-label="Baseline"
+                  value={baseline}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    setLeft(v);
+                    if (v === candidate) setRight(0);
+                    inspect(undefined);
+                  }}
+                >
+                  {choices.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {versionName(v)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                B · Candidate
+                <select
+                  aria-label="Candidate"
+                  value={candidate}
+                  onChange={(e) => {
+                    setRight(Number(e.target.value));
+                    inspect(undefined);
+                  }}
+                >
+                  <option value="0">Baseline only</option>
+                  {choices
+                    .filter((v) => v.id !== baseline)
+                    .map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {versionName(v)}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            </div>
+            {choices.length < 2 && (
+              <p>Add another version in Agent studio for an A/B comparison.</p>
+            )}
+            <div className="wb-row">
+              <small>
+                Inspect the cases before sending anything to Gemini.
+              </small>
+              <button
+                disabled={busy || active}
+                onClick={async () =>
+                  inspect(
+                    await post<Preview>({ op: "preview", ...body }, false),
+                  )
+                }
+              >
+                <ScanSearch />
+                Inspect matrix
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="wb-indent">
+            <p>
+              Save an agent with the {kinds[d.project]} task to evaluate these
+              cases.
+            </p>
+            <button onClick={() => desk.go("agents")}>Open Agent studio</button>
+          </div>
+        )}
+        {error && <p role="alert">{error}</p>}
+      </section>
+      {preview && (
+        <section className="wb-card wb-stack">
+          <div className="wb-row">
+            <h3>Review inputs</h3>
+            <code>
+              {preview.contexts.length} runs · up to {preview.calls} calls
+            </code>
+          </div>
+          <p>
+            These contexts and instructions go to Google. Judge calls include
+            the generated answer. No drafts will be delivered.
+          </p>
+          {preview.versions.map((v) => (
+            <details key={v.id}>
+              <summary>
+                {versionName(v)} ·{" "}
+                {v.judge ? "Generation + judge" : "Generation only"}
+              </summary>
+              <p>{v.prompt}</p>
+            </details>
+          ))}
+          {d.cases.map((c, i) => (
+            <details key={i}>
+              <summary>
+                {i + 1}. {c.name}
+              </summary>
+              {preview.versions.map((v, j) => (
+                <div key={v.id}>
+                  <small>{versionName(v)}</small>
+                  <pre>
+                    {JSON.stringify(
+                      preview.contexts[i * preview.versions.length + j],
+                      null,
+                      2,
+                    )}
+                  </pre>
+                </div>
+              ))}
+            </details>
+          ))}
+          {preview.calls > remain && (
+            <p role="alert">
+              This batch exceeds the daily call allowance. Choose fewer cases or
+              one version.
+            </p>
+          )}
+          <div className="wb-row">
+            <small>{remain} calls left today</small>
+            <button
+              disabled={busy || active || preview.calls > remain}
+              className="primary"
+              onClick={() => start({ ...body, signature: preview.signature })}
+            >
+              <Play />
+              Run experiment
+            </button>
+          </div>
+        </section>
+      )}
+    </section>
+  );
+}

@@ -14,6 +14,8 @@ export const screens = {
   projects: "AI projects",
   agents: "Agent studio",
   knowledge: "Knowledge base",
+  datasets: "Datasets",
+  experiments: "Experiments",
   traces: "Trace explorer",
   assistant: "Agent lab",
   flows: "Flow builder",

@@ -32,7 +32,7 @@ export async function testWorkbench({ page, button }) {
   await page
     .getByLabel("Source text")
     .fill(
-      "If a shipment arrives damaged, our dispatch desk collects a photo and the order ID. Report transit damage within five days.",
+      "If a shipment arrives damaged, our dispatch desk collects a photo and the order ID. Report transit damage within five days. Billing reviews duplicate charges with an invoice.",
     );
   await button("Index document").click();
   await button("Archive document").waitFor();
@@ -103,4 +103,29 @@ export async function testWorkbench({ page, button }) {
   await page.getByText("Human review").waitFor();
   await button("Agent lab traces").click();
   await button("Open Agent lab").waitFor();
+  await button("Datasets").click();
+  await button("New dataset").click();
+  await page.getByLabel("Dataset name").fill("Dispatch routing");
+  await button("Load Fielddesk examples").click();
+  await sizes("dataset-editor");
+  await button("Save dataset").click();
+  await button("Edit a copy").waitFor();
+  await page
+    .locator(".sidebar")
+    .getByRole("button", { name: "Experiments", exact: true })
+    .click();
+  await button("Inspect matrix").click();
+  await page.getByText("4 runs · up to 4 calls").waitFor();
+  await sizes("experiment-setup");
+  await button("Run experiment").click();
+  await page.getByText("Complete · 4 / 4").waitFor({ timeout: 20000 });
+  await page.getByText("2 matches").waitFor();
+  await sizes("experiment-results");
+  await page.getByLabel("Mismatches only").check();
+  await page.getByRole("button", { name: /2. Duplicate billing/ }).click();
+  await page.getByText("Field · team").first().waitFor();
+  await sizes("experiment-misses");
+  const download = page.waitForEvent("download");
+  await button("Report JSON").click();
+  assert.match((await download).suggestedFilename(), /relay-experiment-.*json/);
 }

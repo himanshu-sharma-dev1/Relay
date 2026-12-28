@@ -4,6 +4,7 @@ import {
   Inbox,
   Waypoints,
   RadioTower,
+  Database,
   ChartGantt,
   Workflow,
   Orbit,
@@ -194,6 +195,11 @@ export function Navigation({ desk }: { desk: Desk }) {
               ["traces", ChartGantt],
               ["assistant", Orbit],
               ["builds", GitPullRequestArrow],
+            ])}
+            <h3>Evaluate</h3>
+            {links([
+              ["datasets", Database],
+              ["experiments", FlaskConical],
             ])}
             <h3>Automation</h3>
             {links([

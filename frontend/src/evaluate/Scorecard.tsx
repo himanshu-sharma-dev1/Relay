@@ -1,0 +1,243 @@
+import { useState } from "react";
+import { Download, Play, Pause, ChevronDown, FlaskConical } from "lucide-react";
+import { saveFile } from "../workbench/shared";
+import { summary, duration } from "../observe/metrics";
+import { price } from "../projects/types";
+import { versionName, type Trial, type Cell } from "./types";
+import { resultsCSV } from "./files";
+export default function Scorecard({
+  run,
+  busy,
+  resume,
+  pause,
+}: {
+  run: Trial;
+  busy: boolean;
+  resume: () => void;
+  pause: () => void;
+}) {
+  const [focus, set] = useState(0),
+    [failures, filter] = useState(false);
+  const n = run.versions.length;
+  const todo = run.versions.reduce(
+    (s, v, i) =>
+      s +
+      Array.from({ length: run.cases.length }, (_, j) =>
+        i + j * n >= run.done ? 1 + Number(v.judge) : 0,
+      ).reduce((a, b) => a + b, 0),
+    0,
+  );
+  return (
+    <div className="wb-stack">
+      <section className="wb-card wb-stack">
+        <div className="wb-row">
+          <h3>
+            <FlaskConical /> #{run.id} · {run.name}
+          </h3>
+          <code>
+            {run.complete ? "Complete" : busy ? "Running" : "Paused"} ·{" "}
+            {run.done} / {run.steps}
+          </code>
+        </div>
+        <div className="eval-progress">
+          <i style={{ width: (100 * run.done) / run.steps + "%" }} />
+        </div>
+        <div className="wb-row">
+          <div className="wb-row start">
+            <strong>{run.matched} matches</strong>
+            {n === 2 && (
+              <>
+                <span className={run.regressions ? "pj-hold" : "pj-ok"}>
+                  {run.regressions} regressions
+                </span>
+                <span>{run.improvements} improvements</span>
+              </>
+            )}
+          </div>
+          <div className="wb-row">
+            <button onClick={() => saveFile("relay-experiment-" + run.id, run)}>
+              <Download />
+              Report JSON
+            </button>
+            <button disabled={!run.done} onClick={() => resultsCSV(run)}>
+              Results CSV
+            </button>
+          </div>
+        </div>
+        {!run.complete && (
+          <div className="wb-row">
+            <small>
+              Up to {todo} more Gemini calls. Leaving this view pauses after the
+              current step.
+            </small>
+            {busy ? (
+              <button onClick={pause}>
+                <Pause />
+                Pause after step
+              </button>
+            ) : (
+              <button className="primary" onClick={resume}>
+                <Play />
+                Resume experiment
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+      <div className={n === 2 ? "wb-two" : "wb-stack"}>
+        {run.versions.map((v, i) => {
+          const cells = run.cells.filter((_, j) => j % n === i);
+          const stats = summary(cells.flatMap((c) => (c.run ? [c.run] : [])));
+          return (
+            <section key={v.id} className="wb-card wb-stack">
+              <div className="wb-row">
+                <code>{i ? "B · Candidate" : "A · Baseline"}</code>
+                <small>{versionName(v)}</small>
+              </div>
+              <h3 className="eval-rate">
+                {cells.length
+                  ? Math.round(
+                      (100 * cells.filter((c) => c.matched).length) /
+                        cells.length,
+                    ) + "%"
+                  : "—"}{" "}
+                <small>match</small>
+              </h3>
+              <div className="wb-row">
+                <small>
+                  p95 <b>{stats.p95 == null ? "—" : duration(stats.p95)}</b>
+                </small>
+                <small>
+                  Est. <b>{stats.priced ? "$" + stats.cost.toFixed(6) : "—"}</b>
+                </small>
+                <small>
+                  Judge{" "}
+                  <b>
+                    {stats.judged ? stats.average?.toFixed(1) + " / 5" : "—"}
+                  </b>
+                </small>
+              </div>
+              <details>
+                <summary>Instructions and tools</summary>
+                <p>{v.prompt}</p>
+                <code>{v.tools.join(" · ") || "No tools"}</code>
+              </details>
+            </section>
+          );
+        })}
+      </div>
+      <section className="wb-card wb-stack">
+        <div className="wb-row">
+          <h3>Case results</h3>
+          <label className="wb-check">
+            <input
+              type="checkbox"
+              checked={failures}
+              onChange={(e) => filter(e.target.checked)}
+            />
+            Mismatches only
+          </label>
+        </div>
+        <p>
+          A match requires a valid response, the expected verdict, and any field
+          or phrase checks. The judge is advisory. A regression is a baseline
+          match followed by a candidate miss.
+        </p>
+        {failures && run.done === run.matched && (
+          <p>No mismatches in completed runs.</p>
+        )}
+        {run.cases.map((c, i) => {
+          const cells = run.cells.slice(i * n, (i + 1) * n);
+          if (failures && cells.every((cell) => cell.matched)) return null;
+          return (
+            <article className="eval-line" key={i}>
+              <button
+                className="eval-case"
+                aria-expanded={focus === i}
+                onClick={() => set(focus === i ? -1 : i)}
+              >
+                <b>
+                  {i + 1}. {c.name}
+                </b>
+                {run.versions.map((v, j) => (
+                  <span
+                    key={v.id}
+                    className={
+                      cells[j] ? (cells[j].matched ? "pj-ok" : "pj-hold") : ""
+                    }
+                  >
+                    {j ? "B" : "A"} ·{" "}
+                    {cells[j]
+                      ? cells[j].matched
+                        ? "Match"
+                        : "Miss"
+                      : busy && i * n + j === run.done
+                        ? "Running"
+                        : "Pending"}
+                  </span>
+                ))}
+                <ChevronDown />
+              </button>
+              {focus === i && (
+                <div className="wb-stack eval-detail">
+                  <pre>{c.text || "Build " + c.key}</pre>
+                  <div className="wb-row start">
+                    <b>Expect {c.passed ? "pass" : "hold"}</b>
+                    <code>{JSON.stringify(c.expect)}</code>
+                    {c.contains && <small>Includes “{c.contains}”</small>}
+                  </div>
+                  <div className={n === 2 ? "wb-two" : "wb-stack"}>
+                    {cells.map((cell, j) => (
+                      <Answer cell={cell} key={j} />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </section>
+    </div>
+  );
+}
+function Answer({ cell }: { cell: Cell }) {
+  const r = cell.run;
+  if (!r) return <p>Run no longer available in this workspace.</p>;
+  return (
+    <article className="wb-indent">
+      <div className="wb-row">
+        <b>
+          Run #{r.id} · {r.passed ? "Passed" : "Held"}
+        </b>
+        <small>
+          {duration(r.ms)} · {price(r)}
+        </small>
+      </div>
+      <pre>{JSON.stringify(r.output, null, 2)}</pre>
+      {Object.entries(cell.tests).map(([k, v]) => (
+        <div key={k} className="wb-row">
+          <small>{k}</small>
+          <b className={v ? "pj-ok" : "pj-hold"}>{v ? "Match" : "Miss"}</b>
+        </div>
+      ))}
+      {r.trace
+        .filter((s) => s.error)
+        .map((s) => (
+          <p role="alert" key={s.label}>
+            {s.error}
+          </p>
+        ))}
+      {r.judge && (
+        <small>
+          Judge {r.judge.score}/5 · {r.judge.reason}
+        </small>
+      )}
+      <details>
+        <summary>Verification and usage</summary>
+        <pre>
+          {JSON.stringify({ checks: r.checks, trace: r.trace }, null, 2)}
+        </pre>
+      </details>
+    </article>
+  );
+}
