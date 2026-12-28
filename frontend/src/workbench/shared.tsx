@@ -10,9 +10,14 @@ export const kinds: Record<Kind, string> = {
   invoice: "Invoice extraction",
   devops: "GitHub build analysis",
 };
+export type Template = {
+  source: string;
+  values: Record<string, string | number>;
+};
 export type Definition = import("../projects/Profiles").Profile & {
   name: string;
   prompt: string;
+  template?: Template;
   project: Kind;
   fields: string[];
   documents: number[];

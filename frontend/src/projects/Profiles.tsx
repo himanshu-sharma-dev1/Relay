@@ -10,6 +10,20 @@ export function Profiles({
   change: (profile: Profile) => void;
   judge: boolean;
 }) {
+  function options(model?: string) {
+    return (
+      <>
+        {model && models.length > 0 && !models.includes(model) && (
+          <option value={model} disabled>
+            {model} · Historical
+          </option>
+        )}
+        {models.map((m) => (
+          <option key={m}>{m}</option>
+        ))}
+      </>
+    );
+  }
   return (
     <div className="pj-profile">
       <div>
@@ -17,11 +31,18 @@ export function Profiles({
           Generation model
           <select
             value={current.model || models[0] || ""}
-            onChange={(e) => change({ model: e.target.value })}
+            onChange={(e) =>
+              change({
+                model: e.target.value,
+                ...(!judge &&
+                current.judge_model &&
+                !models.includes(current.judge_model)
+                  ? { judge_model: "" }
+                  : {}),
+              })
+            }
           >
-            {models.map((m) => (
-              <option key={m}>{m}</option>
-            ))}
+            {options(current.model)}
           </select>
         </label>
         {judge && (
@@ -32,9 +53,7 @@ export function Profiles({
               onChange={(e) => change({ judge_model: e.target.value })}
             >
               <option value="">Same as generation</option>
-              {models.map((m) => (
-                <option key={m}>{m}</option>
-              ))}
+              {options(current.judge_model)}
             </select>
           </label>
         )}

@@ -75,6 +75,25 @@ try {
     await page.getByLabel("Chat agent").locator("option:checked").innerText(),
     /Fielddesk copilot · v2/,
   );
+  await button("Agent studio").click();
+  await button("Compare").click();
+  await button("Swap sides").click();
+  await button("Test these versions").click();
+  await button("Inspect matrix").waitFor();
+  assert.equal(
+    await page
+      .getByLabel("Baseline", { exact: true })
+      .locator("option:checked")
+      .innerText(),
+    "Fielddesk copilot · v2",
+  );
+  assert.equal(
+    await page
+      .getByLabel("Candidate", { exact: true })
+      .locator("option:checked")
+      .innerText(),
+    "Fielddesk copilot · v1",
+  );
   assert.deepEqual(issues, []);
 } finally {
   await browser.close();

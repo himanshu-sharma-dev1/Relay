@@ -75,8 +75,18 @@ export async function testWorkbench({ page, button }) {
   await page
     .getByLabel("System instructions")
     .fill("Cite the most relevant reference and give one short answer.");
+  await button("Use variables").click();
+  await button("Add tone and length").click();
+  await page.getByLabel("tone value").fill("formal");
+  await page.getByLabel("sentences value").fill("3");
+  await page.getByText(/Use a formal tone in up to 3 sentences/).waitFor();
+  await sizes("prompt-template");
   await button("Save version").click();
   await page.getByText("Dispatch assistant · v2", { exact: true }).waitFor();
+  await button("Compare").click();
+  await page.locator(".prompt-render ins").first().waitFor();
+  await page.getByText("Latest v2 · Published v1").waitFor();
+  await sizes("prompt-diff");
   await button("Versions").click();
   await button("Publish v2").click();
   await button("Publish v1")

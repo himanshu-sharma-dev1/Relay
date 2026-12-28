@@ -1,0 +1,52 @@
+.wb p.prompt-render {
+  white-space: pre-wrap;
+  font-size: 14px;
+  line-height: 1.9;
+  color: var(--ink);
+}
+.prompt-render :is(ins, del) {
+  padding: 1px 0;
+  color: var(--green);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  text-decoration-thickness: 1.3px;
+  text-underline-offset: 4px;
+}
+.prompt-render del {
+  color: var(--red);
+}
+.prompt-variable,
+.prompt-change {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(125px, 1fr) minmax(0, 2fr);
+  align-items: center;
+  gap: 10px;
+}
+.prompt-change {
+  grid-template-columns: minmax(85px, 0.6fr) minmax(0, 1fr) minmax(0, 1fr);
+  font-size: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 12px;
+  line-height: 1.6;
+}
+.prompt-change span:last-child {
+  color: var(--lime);
+}
+.compare-prompts .wb-two {
+  align-items: stretch;
+}
+@media (max-width: 1100px) and (min-width: 876px), (max-width: 620px) {
+  .prompt-variable {
+    grid-template-columns: minmax(0, 1fr) minmax(105px, 1fr);
+  }
+  .prompt-variable > input {
+    grid-column: 1/-1;
+  }
+  .prompt-change,
+  .compare-prompts .wb-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.compare-prompts .wb-two article {
+  align-content: start;
+}

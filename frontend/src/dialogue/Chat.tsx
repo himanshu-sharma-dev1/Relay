@@ -159,7 +159,9 @@ export default function Chat({ desk }: PageProps) {
             >
               <MessageSquare />
               <span>
-                <b>{t.title.slice(0, 52)}</b>
+                <b title={t.title}>
+                  {t.title.length > 52 ? t.title.slice(0, 51) + "…" : t.title}
+                </b>
                 <small>
                   {t.name} · v{t.version} · {t.size} turns
                 </small>

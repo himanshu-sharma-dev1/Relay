@@ -94,6 +94,7 @@ export default function Experiments({ desk }: PageProps) {
             disabled={busy}
             className="primary"
             onClick={() => {
+              desk.go("experiments");
               show(undefined);
               warn("");
             }}
@@ -169,9 +170,17 @@ function Setup({
     [left, setLeft] = useState<number>(),
     [right, setRight] = useState<number>(),
     [preview, inspect] = useState<Preview>();
-  const d =
-    sets.data?.datasets.find((s) => s.id === selected) ??
-    sets.data?.datasets[0];
+  const linked = desk.entry?.match(/^pair-(\d+)-(\d+)$/);
+  const linkedAgent = registry.data?.agents.find(
+    (a) =>
+      linked &&
+      a.versions.some((v) => v.id === Number(linked[1])) &&
+      a.versions.some((v) => v.id === Number(linked[2])),
+  );
+  const available = sets.data?.datasets.filter(
+    (s) => !linkedAgent || s.project === linkedAgent.project,
+  );
+  const d = available?.find((s) => s.id === selected) ?? available?.[0];
   const choices =
     registry.data?.agents
       .filter((a) => a.project === d?.project)
@@ -179,12 +188,18 @@ function Setup({
   const pair = registry.data?.agents.find(
     (a) => a.project === d?.project && a.versions.length > 1,
   )?.versions;
-  const baseline = left ?? pair?.[1]?.id ?? choices[0]?.id;
+  const baseline =
+    left ??
+    (linkedAgent && linked
+      ? Number(linked[1])
+      : (pair?.[1]?.id ?? choices[0]?.id));
   const agent = choices.find((a) => a.id === baseline)?.agent;
   const alternative = choices.find(
     (v) => v.agent === agent && v.id !== baseline,
   );
-  const candidate = right ?? alternative?.id ?? 0;
+  const candidate =
+    right ??
+    (linkedAgent && linked ? Number(linked[2]) : (alternative?.id ?? 0));
   const body = { dataset: d?.id, baseline, candidate: candidate || null };
   if (!sets.data || !registry.data)
     return (
@@ -225,7 +240,7 @@ function Setup({
               inspect(undefined);
             }}
           >
-            {sets.data.datasets.map((s) => (
+            {available?.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name} · {kinds[s.project]}
               </option>

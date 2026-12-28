@@ -29,6 +29,8 @@ import {
   type Knowledge,
 } from "./shared";
 import TryAgent from "./TryAgent";
+import Instructions from "./Instructions";
+import Compare from "./Compare";
 import { Profiles } from "../projects/Profiles";
 
 const blank: Definition = {
@@ -76,7 +78,9 @@ export default function Agents({ desk }: PageProps) {
     [dirty, changed] = useState(false);
   const [selected, select] = useState<Revision>(),
     [isNew, fresh] = useState(false);
-  const [tab, show] = useState<"Compose" | "Try agent" | "Versions">("Compose");
+  const [tab, show] = useState<
+    "Compose" | "Try agent" | "Versions" | "Compare"
+  >("Compose");
   const [q, filter] = useState(""),
     [notice, say] = useState("");
   const [field, write] = useState("");
@@ -164,7 +168,11 @@ export default function Agents({ desk }: PageProps) {
                   <span>
                     <b>{a.name}</b>
                     <small>
-                      v{a.head} · {a.published ? "Published" : "Private draft"}
+                      Latest v{a.head} ·{" "}
+                      {a.published
+                        ? "Published v" +
+                          a.versions.find((v) => v.id === a.published)?.version
+                        : "Private draft"}
                     </small>
                   </span>
                 </button>
@@ -194,7 +202,7 @@ export default function Agents({ desk }: PageProps) {
         <div className="wb-stack">
           <div className="wb-row">
             <Tabs
-              tabs={["Compose", "Try agent", "Versions"] as const}
+              tabs={["Compose", "Try agent", "Versions", "Compare"] as const}
               value={tab}
               onChange={show}
             />
@@ -260,6 +268,7 @@ export default function Agents({ desk }: PageProps) {
                         edit({
                           project,
                           fields: [],
+                          template: undefined,
                           prompt: data?.prompts[project] ?? "",
                         });
                       }}
@@ -272,15 +281,7 @@ export default function Agents({ desk }: PageProps) {
                     </select>
                   </label>
                 </div>
-                <label>
-                  System instructions
-                  <textarea
-                    rows={5}
-                    maxLength={1200}
-                    value={d.prompt}
-                    onChange={(e) => edit({ prompt: e.target.value })}
-                  />
-                </label>
+                <Instructions draft={d} change={edit} />
                 {d.project === "assistant" && (
                   <div className="wb-stack">
                     <div className="wb-row">
@@ -450,6 +451,14 @@ export default function Agents({ desk }: PageProps) {
               <p>A saved version pins its prompt, tools and output fields.</p>
               <button onClick={() => show("Compose")}>Back to editor</button>
             </div>
+          ) : tab === "Compare" && agent ? (
+            <Compare
+              desk={desk}
+              agent={agent}
+              current={rev}
+              docs={refs.data?.documents ?? []}
+              key={agent.id}
+            />
           ) : tab === "Try agent" ? (
             <>
               <div className="wb-row">
