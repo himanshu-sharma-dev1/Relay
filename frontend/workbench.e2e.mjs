@@ -157,8 +157,32 @@ export async function testWorkbench({ page, button }) {
   await sizes("pipeline-checkpoint");
   await button("Approve step").click();
   await button("Continue pipeline").click();
-  await page.getByText("Complete · 2 / 2").waitFor();
+  await page.locator("code").filter({ hasText: "Complete · 2 / 2" }).waitFor();
   await sizes("pipeline-run");
+  await button("Agent chat").click();
+  const ask = async (question, count) => {
+    await page.getByLabel("Message", { exact: true }).fill(question);
+    await button("Preview message").click();
+    await page
+      .getByText(new RegExp("Context · " + count + " prior turn"))
+      .waitFor();
+    if (count) await sizes("chat-preview");
+    await button("Send to Gemini").click();
+    await button("Make test case").nth(count).waitFor();
+  };
+  await ask("My parcel arrived damaged. What now?", 0);
+  await ask("When do I report transit damage?", 1);
+  await sizes("agent-chat");
+  await button("Trace & checks").last().click();
+  await button("Make test case").last().click();
+  await page
+    .getByLabel("Expected fields", { exact: true })
+    .fill('{"team":"Dispatch"}');
+  await button("Save as dataset").click();
+  await button("Compare versions").waitFor();
+  await button("Archive").click();
+  await button("Restore").click();
+  await button("Archive").waitFor();
   await button("AI workspace").click();
   await page.getByText("Build, test and run AI agents").waitFor();
   await sizes("workspace-home");

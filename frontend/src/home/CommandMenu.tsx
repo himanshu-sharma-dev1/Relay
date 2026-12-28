@@ -18,6 +18,7 @@ const catalog: [Screen, string, string?, string?][] = [
     "invoice",
     "Document intelligence",
   ],
+  ["chat", "Chat with a saved assistant, inspect context and make a test case"],
   ["agents", "Create an agent, edit prompts and publish versions"],
   ["pipelines", "Chain agents and pause for approval"],
   ["knowledge", "Upload a handbook, search references"],

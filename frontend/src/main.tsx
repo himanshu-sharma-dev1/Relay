@@ -32,6 +32,7 @@ const sections = {
   fielddesk: lazy(() => import("./fielddesk/Desk")),
   pipelines: lazy(() => import("./pipelines/Pipelines")),
   home: lazy(() => import("./home/Workspace")),
+  chat: lazy(() => import("./dialogue/Chat")),
   traces: lazy(() => import("./observe/Explorer")),
   knowledge: lazy(() => import("./workbench/Knowledge")),
   projects: lazy(() => import("./projects/Projects")),

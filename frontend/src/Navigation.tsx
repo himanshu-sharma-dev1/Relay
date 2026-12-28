@@ -10,6 +10,7 @@ import {
   MailOpen,
   Network,
   LayoutDashboard,
+  MessagesSquare,
   ChartGantt,
   Workflow,
   Orbit,
@@ -194,6 +195,7 @@ export function Navigation({ desk }: { desk: Desk }) {
             {links([["projects", Blocks]])}
             <h3>Build</h3>
             {links([
+              ["chat", MessagesSquare],
               ["agents", Bot],
               ["pipelines", Network],
               ["knowledge", Library],
