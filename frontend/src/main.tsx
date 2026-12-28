@@ -1,5 +1,5 @@
 import Room from "./control/Room";
-import type { ComponentType } from "react";
+import { lazy, Suspense, type ComponentType } from "react";
 import type { PageProps } from "./operations/shared";
 import type { Screen } from "./api";
 import Team from "./operations/Team";
@@ -23,6 +23,7 @@ import WorkspacePage from "./WorkspacePage";
 
 const sections = {
   control: Room,
+  builds: lazy(() => import("./builds/Builds")),
   overview: Overview,
   board: Board,
   approvals: Approvals,
@@ -87,7 +88,18 @@ function App() {
               )}
             </div>
           ) : (
-            Section && <Section desk={desk} key={view} />
+            Section && (
+              <Suspense
+                fallback={
+                  <div className="empty">
+                    <LoaderCircle className="spin" />
+                    Opening…
+                  </div>
+                }
+              >
+                <Section desk={desk} key={view} />
+              </Suspense>
+            )
           ))
         )}
       </main>

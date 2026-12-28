@@ -148,6 +148,8 @@ export function useInbox() {
         }
         setDetail(latest);
       }
+      if (!box && data.personal && !url.size && view === "control")
+        setView("builds");
       bindWorkspace(data.workspaceId);
       setBox(data);
       setPending(false);

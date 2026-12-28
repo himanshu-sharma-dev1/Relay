@@ -11,6 +11,7 @@ export type Filter = Status | "all" | "review" | "mine";
 export const screens = {
   inbox: "Enquiries",
   control: "Control room",
+  builds: "Build monitor",
   overview: "Overview",
   board: "Incidents",
   approvals: "Approvals",
@@ -51,6 +52,7 @@ export type Row = {
 };
 export type Context = {
   training: boolean;
+  personal: boolean;
   workspace: string;
   actor: string;
   role: string;

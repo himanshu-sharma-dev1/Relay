@@ -55,6 +55,31 @@ class TeamBrowserTest(StaticLiveServerTestCase):
         self.assertEqual(plan.reviewer.username, "reviewer")
         self.assertEqual(plan.state, "verified")
 
+    def test_build_monitor(self):
+        from unittest.mock import patch
+
+        import httpx
+
+        from tests.test_builds import JOB, RUN
+
+        login = secrets.token_urlsafe(24)
+        manager = get_user_model().objects.create_user("manager", password=login)
+        office = Workspace.objects.create(name="Testing", source="builds")
+        Membership.objects.create(user=manager, workspace=office, role="manager")
+
+        def exchange(client, request, **kwargs):
+            self.assertEqual(request.url.host, "api.github.com")
+            self.assertNotIn("authorization", request.headers)
+            success = {**RUN, "run_number": 19, "id": 654322, "conclusion": "success"}
+            data = {"total_count": 2, "workflow_runs": [RUN, success]}
+            if request.url.path.endswith("/jobs"):
+                data = {"total_count": 1, "jobs": [JOB]}
+            return httpx.Response(200, request=request, json=data)
+
+        with patch("httpx.Client.send", exchange):
+            self.exercise("builds", RELAY_TEST_LOGIN=manager.username, RELAY_TEST_PASSWORD=login)
+        self.assertEqual(office.watches.get().builds.get(number=18).note, "Check compiler version")
+
     def exercise(self, script, **values):
         env = {
             key: os.environ[key]

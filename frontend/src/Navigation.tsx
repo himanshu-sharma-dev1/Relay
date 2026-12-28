@@ -3,6 +3,7 @@ import {
   Inbox,
   Waypoints,
   RadioTower,
+  GitPullRequestArrow,
   Kanban,
   GitBranch,
   ShieldCheck,
@@ -171,6 +172,7 @@ export function Navigation({ desk }: { desk: Desk }) {
       <nav aria-label="Primary" className="rail">
         {links([
           ["control", RadioTower],
+          ["builds", GitPullRequestArrow],
           ["overview", Waypoints],
           ["insights", ChartNoAxesCombined],
         ])}
@@ -206,12 +208,14 @@ export function Navigation({ desk }: { desk: Desk }) {
           <button
             className="monitor"
             onClick={() => {
-              go("connections");
+              go(box.personal ? "builds" : "connections");
               drawer.current?.close();
             }}
           >
             <span className="between">
-              <strong>{box.connection}</strong>
+              <strong>
+                {box.personal ? "GitHub Actions" : box.connection}
+              </strong>
               <span className="dot" />
             </span>
             <small>
