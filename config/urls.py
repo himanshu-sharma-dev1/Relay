@@ -9,6 +9,8 @@ from apps.agents.views import assistant
 from apps.builds.views import builds
 from apps.console import imports, overview, plugins, pulse, studio, views
 from apps.flows.views import flows
+from apps.gateway.access import developer
+from apps.gateway.views import sdk
 from apps.ingestion.views import Receive
 from apps.operations import views as operations
 from apps.projects.datasets import datasets
@@ -45,6 +47,8 @@ urlpatterns += [
     path("api/v1/projects", projects),
     path("api/v1/registry", registry),
     path("api/v1/traces", traces),
+    path("api/v1/developer", developer),
+    path("api/v1/sdk/<slug:operation>", sdk),
     path("api/v1/datasets", datasets),
     path("api/v1/experiments", experiments),
     path("api/v1/knowledge", knowledge),

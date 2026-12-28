@@ -121,6 +121,7 @@ def deliver(run):
     check(
         run.project in ("support", "invoice")
         and run.source != "Manual input"
+        and not run.source.startswith("Client · ")
         and run.report["passed"],
         "Only checked Fielddesk outputs can be returned.",
     )

@@ -1,0 +1,133 @@
+"""Browser-managed, single-purpose access for local clients."""
+
+import hashlib
+import secrets
+
+from django.conf import settings
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from django.views.decorators.csrf import csrf_protect
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+
+from apps.projects.access import owner
+from apps.projects.registry import get_revision
+from apps.projects.sources import check
+from apps.workspaces.models import Membership
+from apps.workspaces.personal import ACTOR
+
+from .models import Grant
+from .telemetry import recent
+
+
+def fingerprint(key):
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
+def enabled(grant):
+    return not grant.revoked and (
+        grant.kind == "ingest" or grant.revision.agent.published_id == grant.revision_id
+    )
+
+
+def details(grant):
+    v = grant.revision
+    return {
+        "id": grant.id,
+        "name": grant.name,
+        "kind": grant.kind,
+        "enabled": enabled(grant),
+        "agent": v.agent.name if v else None,
+        "version": v.version if v else None,
+        "task": v.agent.project if v else None,
+        "revision": grant.revision_id,
+    }
+
+
+def issue(ws, body):
+    name = body.get("name")
+    check(isinstance(name, str) and 0 < len(name.strip()) <= 70, "Name this client.")
+    kind = body.get("kind")
+    check(kind in ("invoke", "ingest"), "Select one permission.")
+    revision = None
+    if kind == "invoke":
+        revision = get_revision(ws, body.get("revision"))
+        check(
+            revision.agent.published_id == revision.pk and revision.agent.project != "devops",
+            "Publish a text agent before granting access.",
+        )
+    secret = "rly_" + secrets.token_urlsafe(32)
+    grant = ws.grants.create(
+        name=name.strip(), kind=kind, revision=revision, digest=fingerprint(secret)
+    )
+    response = Response({"id": grant.pk, "secret": secret})
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@api_view(["GET", "POST"])
+@permission_classes([AllowAny])
+@csrf_protect
+def developer(request):
+    ws, _ = owner(request)
+    if request.method == "GET":
+        grants = ws.grants.select_related("revision__agent").order_by("-id")
+        return Response(
+            {
+                "clients": [
+                    {**details(g), "created": g.created, "last": g.last_used, "revoked": g.revoked}
+                    for g in grants
+                ],
+                "traces": recent(ws),
+            }
+        )
+    body = request.data
+    check(isinstance(body, dict), "Choose an access operation.")
+    if body.get("op") == "issue":
+        return issue(ws, body)
+    key = body.get("id")
+    check(
+        body.get("op") == "revoke" and type(key) is int and 0 < key < 2**63,
+        "Choose a client to revoke.",
+    )
+    grant = get_object_or_404(ws.grants, pk=key)
+    grant.revoked = timezone.now()
+    grant.save(update_fields=["revoked"])
+    return Response({"revoked": True})
+
+
+def authenticate(request):
+    value = request.headers.get("Authorization", "")
+    if (
+        not settings.RELAY_PERSONAL
+        or settings.DEMO
+        or request.META.get("REMOTE_ADDR") != "127.0.0.1"
+        or request.get_host().split(":")[0] != "127.0.0.1"
+        or not value.startswith("Bearer rly_")
+        or len(value) > 100
+    ):
+        raise PermissionDenied()
+    grant = (
+        Grant.objects.select_related("revision__agent", "workspace")
+        .filter(
+            digest=fingerprint(value[7:]),
+            workspace__source=settings.RELAY_ACTIONS_SOURCE,
+            revoked__isnull=True,
+        )
+        .first()
+    )
+    if (
+        not grant
+        or not enabled(grant)
+        or not Membership.objects.filter(
+            workspace=grant.workspace,
+            user__username=ACTOR,
+            user__is_active=True,
+            role="manager",
+            active=True,
+        ).exists()
+    ):
+        raise PermissionDenied("Client access is unavailable. Check the key and published version.")
+    return grant
