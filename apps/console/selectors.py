@@ -35,6 +35,7 @@ def base(ws, role, actor):
         "workspace": ws.name,
         "role": role,
         "training": ws.training,
+        "personal": settings.RELAY_PERSONAL,
         "actor": actor,
         "snapshotAt": ws.snapshot_at,
         "intelligence": mode(ws),

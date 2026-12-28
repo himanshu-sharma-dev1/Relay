@@ -1,12 +1,15 @@
+from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.http import JsonResponse
 from django.urls import path
 
+from apps.builds.views import builds
 from apps.console import imports, overview, plugins, pulse, studio, views
 from apps.flows.views import flows
 from apps.ingestion.views import Receive
 from apps.operations import views as operations
+from apps.workspaces.personal import pair
 
 urlpatterns = [
     path("api/v1/events/<slug:source>", Receive.as_view()),
@@ -16,11 +19,19 @@ urlpatterns = [
 
 urlpatterns += [
     path("", views.index),
-    path("accounts/login/", LoginView.as_view(template_name="registration/login.html")),
+    path(
+        "accounts/login/",
+        LoginView.as_view(
+            template_name="registration/login.html",
+            extra_context={"personal": settings.RELAY_PERSONAL},
+        ),
+    ),
     path("accounts/logout/", LogoutView.as_view()),
+    path("accounts/pair/", pair),
     path("api/v1/demo/handoff", views.handoff),
     path("api/v1/demo/runs", views.start),
     path("api/v1/import", imports.upload),
+    path("api/v1/builds", builds),
     path("api/v1/flows", flows),
     path("api/v1/pulse", pulse.pulse),
     path("api/v1/overview", overview.overview),

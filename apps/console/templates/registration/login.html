@@ -25,7 +25,30 @@
   <main>
     <header><img alt="" src="/static/relay.svg" width="35" height="35">Relay</header>
     <h1>Sign in</h1>
-    <small>Open your team's handoff inbox.</small>
+    {% if personal %}
+    <small id="pairing">Launch <strong>Relay Live.command</strong> in your Relay folder to sign in on this Mac. The link works once and expires after 90 seconds.</small>
+    <script>
+      if (location.hash.startsWith("#pair=")) {
+        const code = location.hash.slice(6);
+        history.replaceState({}, "", "/accounts/login/");
+        document.addEventListener("DOMContentLoaded", async () => {
+          const label = document.getElementById("pairing");
+          label.textContent = "Opening your private workspace…";
+          try {
+            const result = await fetch("/accounts/pair/", {
+              method: "POST",
+              body: new URLSearchParams({
+                ticket: code,
+                csrfmiddlewaretoken: document.querySelector("[name=csrfmiddlewaretoken]").value
+              })
+            });
+            if (result.ok) { location.replace("/?view=builds"); return; }
+          } catch {}
+          label.textContent = "Unable to sign in. Launch Relay Live.command for a fresh link.";
+        });
+      }
+    </script>
+    {% else %}<small>Open your team's handoff inbox.</small>{% endif %}
     <form method="post">
       {% csrf_token %}
       {{ form.as_p }}

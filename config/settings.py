@@ -169,4 +169,21 @@ def check_reader_settings():
 
 check_reader_settings()
 
-INSTALLED_APPS += ["apps.operations", "apps.flows"]
+INSTALLED_APPS += ["apps.operations", "apps.flows", "apps.builds"]
+
+# Workflow metadata has a separate, read-only allowlist from GitHub Issues.
+RELAY_ACTIONS_SOURCE = os.getenv("RELAY_ACTIONS_SOURCE", "")
+RELAY_ACTIONS_REPOSITORIES = [
+    s.strip().lower() for s in os.getenv("RELAY_ACTIONS_REPOSITORIES", "").split(",") if s.strip()
+]
+RELAY_ACTIONS_TOKEN = os.getenv("RELAY_ACTIONS_TOKEN", "")
+
+RELAY_PERSONAL = os.getenv("RELAY_PERSONAL") == "1"
+if RELAY_PERSONAL:
+    if DEMO or os.getenv("PGHOST") or RELAY_LOCAL_IMPORT:
+        raise ImproperlyConfigured("Run the isolated personal profile through scripts/live.py.")
+    ALLOWED_HOSTS = ["127.0.0.1"]
+    DATABASES["default"]["NAME"] = BASE_DIR / ".relay-personal" / "state.sqlite3"
+    SESSION_COOKIE_NAME = "relay_operator"
+    SESSION_COOKIE_AGE = 43200
+    SESSION_COOKIE_SAMESITE = "Strict"
