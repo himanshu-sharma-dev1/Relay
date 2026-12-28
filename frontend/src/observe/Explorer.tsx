@@ -32,7 +32,9 @@ const modes = [
 type Mode = (typeof modes)[number];
 const ratingList = Object.entries(ratings);
 export default function Explorer({ desk }: PageProps) {
-  const { data, post, busy, error } = useData<Ledger>("traces", desk);
+  const key =
+    desk.entry && /^\d+$/.test(desk.entry) ? "?focus=" + desk.entry : "";
+  const { data, post, busy, error } = useData<Ledger>("traces" + key, desk);
   const [q, query] = useState(""),
     [task, setTask] = useState(""),
     [status, setStatus] = useState(""),
@@ -45,7 +47,12 @@ export default function Explorer({ desk }: PageProps) {
     ),
     [id, set] = useState<number>(Number(desk.entry) || 0),
     [sort, order] = useState("Newest");
-  const rows = (data?.runs ?? []).filter(
+  const entries = data?.runs ?? [];
+  const runs =
+    data?.focused && !entries.some((r) => r.id === data.focused?.id)
+      ? [data.focused, ...entries]
+      : entries;
+  const rows = runs.filter(
     (r) =>
       (!task || task === r.project) &&
       (!status ||
@@ -94,7 +101,7 @@ export default function Explorer({ desk }: PageProps) {
       description={
         data
           ? "Showing " +
-            data.runs.length +
+            runs.length +
             " of " +
             data.total +
             " project runs and " +

@@ -12,6 +12,7 @@ export type Reviewed = Run & {
 };
 export type Budget = { used: number; limit: number; day: string };
 export type Ledger = {
+  focused?: Reviewed | null;
   runs: Reviewed[];
   budget: Budget;
   total: number;

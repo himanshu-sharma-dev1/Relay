@@ -34,7 +34,26 @@ export type External = {
     usd?: number;
   }[];
 };
-export type Connections = { clients: Access[]; traces: External[] };
+export type Invocation = {
+  id: number;
+  client: string;
+  request_id: string;
+  agent: string;
+  version: number;
+  run: number | null;
+  model: string | null;
+  ms: number | null;
+  passed: boolean | null;
+  created: string;
+  read_at: string | null;
+  reads: number;
+  replays: number;
+};
+export type Connections = {
+  clients: Access[];
+  traces: External[];
+  requests: Invocation[];
+};
 export const paths = ["status", "invoke", "receipt", "traces"] as const;
 export type Op = (typeof paths)[number];
 export const base = location.origin + "/api/v1/sdk/";

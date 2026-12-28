@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { RelayClient } from "../clients/node/index.mjs";
+import { processTicket } from "../examples/fielddesk/connected.mjs";
 export async function testClients({ page, button, sizes }) {
   await button("Developer hub").click();
   await page.getByLabel("Client name").fill("Triage app");
@@ -24,6 +26,8 @@ export async function testClients({ page, button, sizes }) {
   await button("Export spans").waitFor();
   await sizes("client-traces");
   await button("Integration guide").click();
+  await button("Node.js").click();
+  await page.getByText(/node examples\/fielddesk\/connected/).waitFor();
   await button("OpenTelemetry").click();
   await page
     .getByText("python examples/fielddesk/otel.py", { exact: true })
@@ -35,7 +39,47 @@ export async function testClients({ page, button, sizes }) {
   assert.equal((await download).suggestedFilename(), "relay-n8n.json");
   await sizes("n8n-sample");
   await button("Clients").click();
-  page.once("dialog", (dialog) => dialog.accept());
-  await button("Revoke").click();
-  await page.getByText("Revoked", { exact: true }).waitFor();
+  await page.getByLabel("Client name").fill("Dispatch JS");
+  await page
+    .getByRole("combobox", { name: /Permission/ })
+    .selectOption("invoke");
+  await button("Create key").click();
+  const issued = await page.getByLabel("New client key").inputValue();
+  await button("Done").click();
+  const port = Number(new URL(page.url()).port);
+  const client = new RelayClient({ key: issued, port });
+  const trace = new RelayClient({ key: token, port });
+  const question = "Report a damaged parcel";
+  const { result, receipt } = await processTicket(
+    client,
+    trace,
+    question,
+    "node-package-01",
+  );
+  assert.equal(receipt.spans, 4);
+  assert.equal(result.passed, true);
+  assert.deepEqual(await client.invoke(question, "node-package-01"), result);
+  await assert.rejects(
+    client.invoke("A different request", "node-package-01"),
+    { status: 409 },
+  );
+  await button("Refresh clients").click();
+  await button("Client requests").click();
+  await page.getByText("1 receipt read", { exact: true }).waitFor();
+  await page.getByText(/1 replay$/).waitFor();
+  await sizes("client-requests");
+  await button("Trace #" + result.run_id).click();
+  await button("Inspect run " + result.run_id).waitFor();
+  await page.reload();
+  assert.equal(
+    await button("Inspect run " + result.run_id).getAttribute("aria-pressed"),
+    "true",
+  );
+  await button("Developer hub").click();
+  for (let i = 0; i < 2; i++) {
+    page.once("dialog", (dialog) => dialog.accept());
+    await button("Revoke").first().click();
+    await page.getByText("Revoked", { exact: true }).nth(i).waitFor();
+  }
+  await assert.rejects(client.status(), { status: 403 });
 }

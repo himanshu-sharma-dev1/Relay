@@ -16,11 +16,13 @@ import { useData, type PageProps } from "../operations/shared";
 import { call, type Connections } from "./data";
 import Guide from "./Guide";
 import Tester from "./Tester";
+import Requests from "./Requests";
 import ExternalTraces from "./ExternalTraces";
 import "./client.css";
 
 const modes = [
   "Clients",
+  "Client requests",
   "App traces",
   "Request tester",
   "Integration guide",
@@ -28,7 +30,13 @@ const modes = [
 export default function Developer({ desk }: PageProps) {
   const clients = useData<Connections>("developer", desk),
     registry = useData<Registry>("registry", desk);
-  const [mode, change] = useState<(typeof modes)[number]>("Clients");
+  const [mode, change] = useState<(typeof modes)[number]>(
+    desk.entry === "requests"
+      ? "Client requests"
+      : desk.entry === "spans"
+        ? "App traces"
+        : "Clients",
+  );
   const [kind, select] = useState<"invoke" | "ingest">("invoke"),
     [name, type] = useState(""),
     [agent, pick] = useState<number>();
@@ -97,6 +105,12 @@ export default function Developer({ desk }: PageProps) {
           <Guide />
         ) : mode === "Request tester" ? (
           <Tester refresh={() => desk.load()} />
+        ) : mode === "Client requests" ? (
+          <Requests
+            desk={desk}
+            items={clients.data?.requests ?? []}
+            guide={() => change("Integration guide")}
+          />
         ) : mode === "App traces" ? (
           <ExternalTraces
             records={traces}

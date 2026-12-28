@@ -133,7 +133,7 @@ class TeamBrowserTest(StaticLiveServerTestCase):
             patch("apps.projects.runtime.structured", side_effect=model),
         ):
             self.exercise("projects", RELAY_TEST_PAIR=ticket(user))
-        self.assertEqual(ws.project_runs.count(), 11)
+        self.assertEqual(ws.project_runs.count(), 12)
         self.assertTrue(all(r.report["passed"] for r in ws.project_runs.all()))
 
     @override_settings(RELAY_PERSONAL=True, RELAY_ACTIONS_SOURCE="engineering", RELAY_GEMINI_KEY="")

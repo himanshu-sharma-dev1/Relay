@@ -8,6 +8,12 @@ const recipes = {
     command: "python -m pip install ./clients/python",
     code: 'from relay_sdk import Client\n\napp = Client()\nprint(app.status())\nrun = app.invoke("My parcel arrived damaged.", request_id="parcel-0001")\nassert app.receipt("parcel-0001") == run\nprint(run["passed"], run["output"])',
   },
+  "Node.js": {
+    text: "Run this on a Node.js 22 server or in a local script. Set RELAY_CLIENT_KEY for the published agent and RELAY_TRACE_KEY for trace intake. Repeating the same request ID and text reads the saved result. Keep keys out of browser code.",
+    command:
+      'node examples/fielddesk/connected.mjs parcel-0001 "My parcel arrived damaged."',
+    code: 'import { RelayClient } from "./clients/node/index.mjs"\n\nconst app = new RelayClient()\nconst result = await app.invoke("My parcel arrived damaged.", "parcel-0001")\nconst saved = await app.receipt("parcel-0001")\nconsole.log(result.run_id, result.passed, saved.run_id)',
+  },
   Tracing: {
     text: "Use a trace key as RELAY_TRACE_KEY. Instrument your own code with nested Python timers. Arguments and return values stay in the app. Keep span names generic.",
     command: "python -m pip install ./clients/python",

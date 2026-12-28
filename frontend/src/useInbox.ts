@@ -234,8 +234,9 @@ export function useInbox() {
       if (criteria[key] !== defaults[key]) p.set(key, criteria[key]);
     }
     if (view !== "inbox") p.set("view", view);
+    if (entry && box.personal && view !== "inbox") p.set("focus", entry);
     history.replaceState({}, "", location.pathname + (p.size ? "?" + p : ""));
-  }, [view, criteria, row, box]);
+  }, [view, criteria, row, box, entry]);
   useEffect(() => {
     const ctrl = new AbortController();
     if (row && view === "inbox")
