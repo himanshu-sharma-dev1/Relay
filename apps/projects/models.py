@@ -135,3 +135,11 @@ class Exchange(models.Model):
     question = models.TextField()
     run = models.OneToOneField(ProjectRun, on_delete=models.CASCADE, related_name="exchange")
     memory = models.PositiveSmallIntegerField(default=0)
+
+
+class ExperimentRelease(models.Model):
+    experiment = models.ForeignKey(Experiment, on_delete=models.CASCADE, related_name="releases")
+    previous = models.PositiveIntegerField(null=True)
+    limits = models.JSONField()
+    verdict = models.JSONField()
+    created = models.DateTimeField(auto_now_add=True)
