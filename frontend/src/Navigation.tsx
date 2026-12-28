@@ -7,6 +7,9 @@ import {
   ShieldCheck,
   History,
   UserRound,
+  Users,
+  Check,
+  ArrowUpRight,
   CircleDotDashed,
   ChartNoAxesCombined,
   Cable,
@@ -26,7 +29,7 @@ import {
   FileSpreadsheet,
   PanelsTopLeft,
 } from "lucide-react";
-import { csrf, labels, screens, type Filter } from "./api";
+import { csrf, labels, screens, title, type Filter } from "./api";
 import { Brand } from "./Identity";
 import Compare from "./Compare";
 import type { Desk } from "./useInbox";
@@ -49,7 +52,8 @@ export function Navigation({ desk }: { desk: Desk }) {
     () => localStorage.getItem("relay-theme") === "light",
   );
   const shortcuts = useRef<HTMLDialogElement>(null),
-    drawer = useRef<HTMLDialogElement>(null);
+    drawer = useRef<HTMLDialogElement>(null),
+    switcher = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     document.documentElement.dataset.theme = light ? "light" : "dark";
     localStorage.setItem("relay-theme", light ? "light" : "dark");
@@ -115,9 +119,13 @@ export function Navigation({ desk }: { desk: Desk }) {
       </div>
       <button
         className="workspace"
+        aria-label={
+          box?.workspaceId ? "Switch workspace" : "Workspace connections"
+        }
         onClick={() => {
-          go("connections");
           drawer.current?.close();
+          if (box?.workspaceId) switcher.current?.showModal();
+          else go("connections");
         }}
       >
         <span className="work-icon">
@@ -172,6 +180,7 @@ export function Navigation({ desk }: { desk: Desk }) {
             ["connections", Cable],
             ["plugins", Blocks],
             ["studio", FlaskConical],
+            ["team", Users],
           ] as const
         ).map(([name, Icon]) => (
           <button
@@ -199,22 +208,6 @@ export function Navigation({ desk }: { desk: Desk }) {
             <span className="between">
               <strong>{box.connection}</strong>
               <span className="dot" />
-            </span>
-            <span className="mini-route" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
             </span>
             <small>
               {box.intelligence} ·{" "}
@@ -256,6 +249,36 @@ export function Navigation({ desk }: { desk: Desk }) {
       <aside className="sidebar">{nav}</aside>
       <dialog className="drawer" ref={drawer}>
         {nav}
+      </dialog>
+      <dialog ref={switcher} className="switcher">
+        <div className="between">
+          <h2>Switch workspace</h2>
+          <button
+            aria-label="Close switcher"
+            className="plain"
+            onClick={() => switcher.current?.close()}
+          >
+            <X />
+          </button>
+        </div>
+        <p>Your role and available actions follow the selected workspace.</p>
+        {box?.workspaces.map((ws) => (
+          <button
+            className="choice"
+            aria-current={ws.id === box.workspaceId}
+            key={ws.id}
+            onClick={() => {
+              switcher.current?.close();
+              if (ws.id !== box.workspaceId) location.assign("/?ws=" + ws.id);
+            }}
+          >
+            <span>
+              <b>{ws.name}</b>
+              <small>{title(ws.role)}</small>
+            </span>
+            {ws.id === box.workspaceId ? <Check /> : <ArrowUpRight />}
+          </button>
+        ))}
       </dialog>
       <dialog ref={shortcuts}>
         <div className="between">

@@ -26,3 +26,20 @@ A new visit starts with a map of the latest workflow attempt and the latest dest
 **Silent failures** count reported successes with missing, duplicate or mismatched jobs. **Verified after warnings** counts verified records whose latest attempt timed out or returned an error. Unknown and pending reads remain separate. A successful transport alone is insufficient to classify an outcome. CSV records without workflow events appear as **No report**.
 
 The next-response list shows the first five outstanding response targets. The workload panel groups open work by operator, including unassigned cases. Select a finding to see matching reasons. The printable overview and text shift brief use the active period and branch. Treat the brief as sensitive because it includes case references and assignees.
+
+## Client workspaces and roles
+
+In authenticated mode the server administrator enrolls an existing Django user using `python manage.py enroll USER --source form --name "North desk" --role manager`. Repeat with another unique source to grant a different role for a second workspace. Check the source slug before running the command. An absent slug creates a workspace. Enrolling again updates the user's role and restores suspended access.
+
+The top workspace selector lists only the signed-in user's active memberships. Each browser tab binds its requests and case links to one workspace. A user with multiple memberships must supply the `X-Relay-Workspace` header on API writes. GET requests without it select the earliest active membership. The server checks membership on every request.
+
+| Role | Permissions |
+| --- | --- |
+| Viewer | Read the workspace, inspect evidence and run synthetic previews |
+| Operator | Viewer actions plus triage, routing, investigation, destination probes, rechecks and shared test suites |
+| Reviewer | Operator actions in live workspaces |
+| Manager | Operator actions plus granting and suspending access for existing Django users |
+
+Use **Team access** to grant a viewer, operator or reviewer role. No invitation email is sent. Only a server administrator can grant or modify manager roles. Suspending access or switching to viewer releases the member's open assignments, pauses active rules assigned to that user and writes an audit entry. Restoring access preserves the paused state. A disabled Django account needs separate reactivation by the server administrator.
+
+Run `python manage.py test tests.browser_team` after building the frontend to exercise manager controls, tab isolation and sign-out with a disposable database and two workspaces.

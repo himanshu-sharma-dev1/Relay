@@ -19,6 +19,7 @@ export const screens = {
   connections: "Connections",
   plugins: "Plugins",
   studio: "Scenario studio",
+  team: "Team access",
 };
 export type Screen = keyof typeof screens;
 export type Criteria = {
@@ -59,6 +60,8 @@ export type Context = {
   checkedAt: string;
 };
 export type Inbox = Context & {
+  workspaceId: number | null;
+  workspaces: { id: number; name: string; role: string }[];
   rows: Row[];
   folders: Record<"all" | "mine" | "review", number>;
   pinned: Row | null;
@@ -147,24 +150,32 @@ export class ApiError extends Error {
     super(message);
   }
 }
+const selectedWorkspace = new URLSearchParams(location.search).get("ws");
+let workspaceHeader =
+  selectedWorkspace === null
+    ? ""
+    : /^\d{1,19}$/.test(selectedWorkspace)
+      ? selectedWorkspace
+      : "0";
+export function bindWorkspace(id: number | null) {
+  workspaceHeader = id ? String(id) : "";
+}
 export async function api<T>(
   path: string,
   body?: object,
   signal?: AbortSignal,
 ): Promise<T> {
+  const headers = new Headers();
+  if (workspaceHeader) headers.set("X-Relay-Workspace", workspaceHeader);
+  if (body) {
+    headers.set("Content-Type", "application/json");
+    headers.set("X-CSRFToken", csrf());
+  }
   const res = await fetch("/api/v1/" + path, {
     cache: "no-store",
+    headers,
     signal,
-    ...(body
-      ? {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-CSRFToken": csrf(),
-          },
-          body: JSON.stringify(body),
-        }
-      : {}),
+    ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok)

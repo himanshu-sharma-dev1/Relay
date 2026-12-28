@@ -1,3 +1,4 @@
+import Team from "./operations/Team";
 import Overview from "./monitor/Overview";
 import Studio from "./studio/Studio";
 import Plugins from "./plugins/Plugins";
@@ -26,6 +27,9 @@ function App() {
         {error && (
           <div role="alert">
             {error} <button onClick={() => location.reload()}>Reload</button>
+            {!box && (
+              <button onClick={() => location.assign("/")}>Open home</button>
+            )}
           </div>
         )}
         {pending && (
@@ -70,6 +74,8 @@ function App() {
             <Plugins desk={desk} />
           ) : view === "studio" ? (
             <Studio desk={desk} />
+          ) : view === "team" ? (
+            <Team desk={desk} />
           ) : view === "board" ? (
             <Board desk={desk} />
           ) : view === "rules" ? (

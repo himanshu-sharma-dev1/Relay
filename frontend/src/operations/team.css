@@ -1,0 +1,169 @@
+.team-grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1.9fr) minmax(275px, 1fr);
+  align-items: start;
+}
+.team-grid .role-guide.panel {
+  margin-top: 0;
+}
+.team-grid h3,
+.team-grid .person-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.team-grid h3 svg {
+  color: var(--muted);
+}
+.people > .between,
+.person,
+.person > .inline {
+  flex-wrap: wrap;
+}
+.people > .between {
+  margin-bottom: 20px;
+}
+.people .search {
+  max-width: 260px;
+  width: 100%;
+  min-width: 0;
+}
+.people .search input {
+  width: 100%;
+  min-width: 0;
+}
+.person {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 17px 0;
+  gap: 14px;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.person-title {
+  flex: 1 1 142px;
+}
+.person-title > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.person > .inline {
+  color: var(--muted);
+  font-size: 12px;
+  gap: 12px;
+}
+.person .avatar {
+  flex-shrink: 0;
+}
+.person .plain {
+  padding: 0;
+  min-height: 26px;
+  font-size: 12px;
+  color: var(--lime);
+}
+.person .plain:disabled {
+  opacity: 1;
+  color: var(--muted);
+}
+.role-guide dl {
+  margin: 0;
+}
+.role-guide dt {
+  font-size: 13px;
+  font-weight: 720;
+  margin: 22px 0 5px;
+}
+.role-guide dd {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.team-form form {
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.team-form label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.team-form :is(input, select) {
+  width: 100%;
+}
+.access-warning {
+  display: flex;
+  gap: 10px;
+  color: var(--amber);
+}
+.access-warning svg {
+  flex-shrink: 0;
+}
+.switcher h2,
+.team-form h2 {
+  font-size: 22px;
+}
+.switcher p {
+  margin: 12px 0 18px;
+  color: var(--muted);
+}
+.switcher > .choice {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  padding: 12px 14px;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.switcher > .choice[aria-current="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--lime);
+}
+.choice span {
+  display: grid;
+  gap: 4px;
+}
+.choice small {
+  font-weight: 520;
+}
+@media (max-width: 1020px) {
+  .team-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .person {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .person-title {
+    flex-basis: auto;
+  }
+  .people .search {
+    max-width: none;
+  }
+  .person .inline {
+    margin-left: 44px;
+  }
+}
+
+.team-grid .role-guide dl {
+  display: block;
+}
+.role-guide dt {
+  color: var(--ink);
+}
+.role-guide dd {
+  text-align: left;
+  font-weight: 500;
+}
+.person .inline button:not(.plain) {
+  color: var(--body);
+}

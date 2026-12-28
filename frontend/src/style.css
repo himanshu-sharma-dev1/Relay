@@ -400,29 +400,6 @@ kbd {
   border-radius: 50%;
   background: var(--muted);
 }
-.mini-route {
-  display: flex;
-  gap: 4px;
-  width: 100%;
-  height: 20px;
-  align-items: center;
-}
-.mini-route i {
-  height: 8px;
-  width: 100%;
-  transform: skewX(-22deg);
-  background: var(--lime);
-  opacity: 0.6;
-}
-.mini-route i:nth-child(n + 5) {
-  opacity: 0.33;
-}
-.mini-route i:nth-child(n + 9) {
-  opacity: 0.17;
-}
-.mini-route i:nth-child(n + 12) {
-  opacity: 0.06;
-}
 .profile {
   border-top: 1px solid var(--line);
   padding: 16px 6px;
@@ -1064,5 +1041,59 @@ dialog .pick input[type="file"] {
   }
   .rail .overview-link {
     margin-top: 12px;
+  }
+}
+
+.sidebar,
+.drawer[open] {
+  overflow: hidden;
+}
+.rail {
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+  flex: 1;
+  grid-auto-rows: max-content;
+  scrollbar-width: thin;
+  scrollbar-color: var(--strong) transparent;
+}
+.rail button {
+  min-height: 36px;
+}
+.rail h3 {
+  padding-block: 17px 6px;
+}
+.side-foot {
+  padding-top: 8px;
+}
+.monitor {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.monitor strong {
+  font-size: 12px;
+  text-align: left;
+}
+@media (max-height: 850px) {
+  .rail button {
+    min-height: 32px;
+  }
+  .rail {
+    gap: 2px;
+    padding-bottom: 10px;
+  }
+  .rail h3 {
+    padding-top: 12px;
+  }
+  .side-brand {
+    min-height: 55px;
+  }
+  .rail .overview-link {
+    margin-top: 10px;
+  }
+}
+@media (max-height: 775px) {
+  .monitor {
+    display: none;
   }
 }

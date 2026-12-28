@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   api,
   ApiError,
+  bindWorkspace,
   defaults,
   screens,
   labels,
@@ -22,7 +23,9 @@ const initial = {
   q: url.get("q") || "",
 };
 const firstScreen = (Object.keys(screens).find((k) => k === url.get("view")) ||
-  (url.size ? "inbox" : "overview")) as Screen;
+  (Array.from(url.keys()).some((k) => k !== "ws")
+    ? "inbox"
+    : "overview")) as Screen;
 type LoadMode = "replace" | "poll" | "append";
 export function useInbox() {
   const studioDraft = useRef<StudioDraft | undefined>(undefined);
@@ -145,6 +148,7 @@ export function useInbox() {
         }
         setDetail(latest);
       }
+      bindWorkspace(data.workspaceId);
       setBox(data);
       setPending(false);
       setError("");
@@ -192,6 +196,7 @@ export function useInbox() {
   useEffect(() => {
     if (!box) return;
     const p = new URLSearchParams();
+    if (box.workspaceId) p.set("ws", String(box.workspaceId));
     if (row) {
       p.set("id", String(row.id));
       if (row.id !== selected) setSelected(row.id);
