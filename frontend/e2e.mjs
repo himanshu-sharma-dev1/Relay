@@ -1,3 +1,4 @@
+import { testControl } from "./control.e2e.mjs";
 import { testOverview } from "./overview.e2e.mjs";
 import { testStudio } from "./studio.e2e.mjs";
 import { testPlugins } from "./plugins.e2e.mjs";
@@ -42,6 +43,7 @@ try {
       ),
     );
   };
+  await testControl({ page, button, shot, fits });
   await testOverview({ page, button, shot, fits });
   await button("Preview change").waitFor();
   await page.evaluate(() => document.fonts.ready);

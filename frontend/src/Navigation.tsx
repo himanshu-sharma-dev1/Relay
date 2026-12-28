@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Inbox,
   Waypoints,
+  RadioTower,
   Kanban,
   GitBranch,
   ShieldCheck,
@@ -105,6 +106,22 @@ export function Navigation({ desk }: { desk: Desk }) {
     go("inbox", { status });
     drawer.current?.close();
   };
+  const links = (
+    items: [Exclude<keyof typeof screens, "inbox">, typeof Inbox][],
+  ) =>
+    items.map(([name, Icon]) => (
+      <button
+        key={name}
+        aria-pressed={view === name}
+        onClick={() => {
+          go(name);
+          drawer.current?.close();
+        }}
+      >
+        <Icon />
+        {screens[name]}
+      </button>
+    ));
   const nav = (
     <>
       <div className="side-brand">
@@ -152,17 +169,11 @@ export function Navigation({ desk }: { desk: Desk }) {
         <ChevronsUpDown />
       </button>
       <nav aria-label="Primary" className="rail">
-        <button
-          className="overview-link"
-          aria-pressed={view === "overview"}
-          onClick={() => {
-            go("overview");
-            drawer.current?.close();
-          }}
-        >
-          <Waypoints />
-          Overview
-        </button>
+        {links([
+          ["control", RadioTower],
+          ["overview", Waypoints],
+          ["insights", ChartNoAxesCombined],
+        ])}
         <h3>Inbox</h3>
         {folders.map(([status, Icon]) => (
           <button
@@ -176,31 +187,19 @@ export function Navigation({ desk }: { desk: Desk }) {
           </button>
         ))}
         <h3>Operations</h3>
-        {(
-          [
-            ["board", Kanban],
-            ["approvals", ShieldCheck],
-            ["rules", GitBranch],
-            ["activity", History],
-            ["insights", ChartNoAxesCombined],
-            ["connections", Cable],
-            ["plugins", Blocks],
-            ["studio", FlaskConical],
-            ["team", Users],
-          ] as const
-        ).map(([name, Icon]) => (
-          <button
-            key={name}
-            aria-pressed={view === name}
-            onClick={() => {
-              go(name);
-              drawer.current?.close();
-            }}
-          >
-            <Icon />
-            {screens[name]}
-          </button>
-        ))}
+        {links([
+          ["board", Kanban],
+          ["approvals", ShieldCheck],
+          ["rules", GitBranch],
+          ["activity", History],
+        ])}
+        <h3>Workspace</h3>
+        {links([
+          ["studio", FlaskConical],
+          ["plugins", Blocks],
+          ["connections", Cable],
+          ["team", Users],
+        ])}
       </nav>
       <div className="side-foot">
         {box && (

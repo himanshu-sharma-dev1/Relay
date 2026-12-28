@@ -3,7 +3,7 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.http import JsonResponse
 from django.urls import path
 
-from apps.console import imports, overview, plugins, studio, views
+from apps.console import imports, overview, plugins, pulse, studio, views
 from apps.ingestion.views import Receive
 from apps.operations import views as operations
 
@@ -20,6 +20,7 @@ urlpatterns += [
     path("api/v1/demo/handoff", views.handoff),
     path("api/v1/demo/runs", views.start),
     path("api/v1/import", imports.upload),
+    path("api/v1/pulse", pulse.pulse),
     path("api/v1/overview", overview.overview),
     path("api/v1/studio", studio.studio),
     path("api/v1/plugins", plugins.plugins),

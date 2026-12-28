@@ -1,3 +1,7 @@
+import Room from "./control/Room";
+import type { ComponentType } from "react";
+import type { PageProps } from "./operations/shared";
+import type { Screen } from "./api";
 import Team from "./operations/Team";
 import Overview from "./monitor/Overview";
 import Studio from "./studio/Studio";
@@ -17,9 +21,23 @@ import Queue from "./Queue";
 import CasePanel from "./CasePanel";
 import WorkspacePage from "./WorkspacePage";
 
+const sections = {
+  control: Room,
+  overview: Overview,
+  board: Board,
+  approvals: Approvals,
+  rules: Rules,
+  activity: ActivityLog,
+  team: Team,
+  plugins: Plugins,
+  studio: Studio,
+  connections: WorkspacePage,
+  insights: WorkspacePage,
+} satisfies Record<Exclude<Screen, "inbox">, ComponentType<PageProps>>;
 function App() {
   const desk = useInbox();
   const { box, row, detail, view, pending, load, error, loading } = desk;
+  const Section = view === "inbox" ? null : sections[view];
   return (
     <div className="app">
       <Navigation desk={desk} />
@@ -68,24 +86,8 @@ function App() {
                 </div>
               )}
             </div>
-          ) : view === "overview" ? (
-            <Overview desk={desk} />
-          ) : view === "plugins" ? (
-            <Plugins desk={desk} />
-          ) : view === "studio" ? (
-            <Studio desk={desk} />
-          ) : view === "team" ? (
-            <Team desk={desk} />
-          ) : view === "board" ? (
-            <Board desk={desk} />
-          ) : view === "rules" ? (
-            <Rules desk={desk} />
-          ) : view === "activity" ? (
-            <ActivityLog desk={desk} />
-          ) : view === "approvals" ? (
-            <Approvals desk={desk} />
           ) : (
-            <WorkspacePage desk={desk} key={view} />
+            Section && <Section desk={desk} key={view} />
           ))
         )}
       </main>

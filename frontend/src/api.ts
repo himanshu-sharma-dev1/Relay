@@ -10,6 +10,7 @@ export type Status = (typeof outcomes)[number];
 export type Filter = Status | "all" | "review" | "mine";
 export const screens = {
   inbox: "Enquiries",
+  control: "Control room",
   overview: "Overview",
   board: "Incidents",
   approvals: "Approvals",

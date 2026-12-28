@@ -1029,7 +1029,7 @@ dialog .pick input[type="file"] {
     padding: 17px;
   }
 }
-.rail .overview-link {
+.rail > button:first-child {
   margin-top: 18px;
 }
 @media (max-height: 940px) {
@@ -1039,7 +1039,7 @@ dialog .pick input[type="file"] {
   .rail button {
     min-height: 36px;
   }
-  .rail .overview-link {
+  .rail > button:first-child {
     margin-top: 12px;
   }
 }
@@ -1088,7 +1088,7 @@ dialog .pick input[type="file"] {
   .side-brand {
     min-height: 55px;
   }
-  .rail .overview-link {
+  .rail > button:first-child {
     margin-top: 10px;
   }
 }

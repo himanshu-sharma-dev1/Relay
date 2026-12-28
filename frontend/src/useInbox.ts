@@ -25,7 +25,7 @@ const initial = {
 const firstScreen = (Object.keys(screens).find((k) => k === url.get("view")) ||
   (Array.from(url.keys()).some((k) => k !== "ws")
     ? "inbox"
-    : "overview")) as Screen;
+    : "control")) as Screen;
 type LoadMode = "replace" | "poll" | "append";
 export function useInbox() {
   const studioDraft = useRef<StudioDraft | undefined>(undefined);

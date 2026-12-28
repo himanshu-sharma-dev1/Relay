@@ -22,7 +22,7 @@ async function signin(name, password) {
   await page.getByLabel("Username").fill(name);
   await page.getByLabel("Password").fill(password);
   await btn(page, "Sign in").click();
-  await btn(page, "Workflow Success 12").waitFor();
+  await btn(page, "Topology").waitFor();
   return page;
 }
 const shot = async (page, name) => {

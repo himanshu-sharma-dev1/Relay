@@ -1,5 +1,15 @@
 # Working a shift
 
+## Control room
+
+The home screen uses the latest recorded destination read per enquiry. Choose a recent handoff or use the scrubber and arrow buttons. Select a node to open its inspector, then open the case to read the evidence. The two branches of the map show the independent source record and the workflow path converging at verification. Pulses illustrate this path. Playback steps through recorded cases at 1×, 2× or 4×. Its speed is independent of monitoring, which polls every eight seconds while the tab is visible. A snapshot uses its original observation time.
+
+Use **Heatmap** to group by workflow report or branch. Select a nonempty cell to search matching enquiries across the workspace. **Timing** shows age at check or measured adapter latency for up to 48 recent samples. The dashed line marks the five-minute reference. Open a bar to inspect that case. Headline counts cover the workspace, while the feed and heatmap show at most 180 recent enquiries.
+
+**Inject traffic** creates 1–50 synthetic handoffs using healthy, misrouted, outage or mixed fixtures. It applies the active routing rules and writes an activity record. An identical request token cannot add the same batch twice. Only mutable demo and training workspaces support this action. The simulator caps the workspace at 1,500 enquiries. It makes no provider requests. **Reset demo** replaces the current demo workspace, including its review history.
+
+## Incident board
+
 Open **Incidents** and find an enquiry by ID, branch, operator or tag. The four lanes show open, in progress, escalated and snoozed cases. Switch to list view on narrow screens. Use **Export CSV** to take a copy of the filtered cards. The board loads up to 500 open incidents ordered by response deadline. The inbox supports pagination across all enquiries.
 
 - A missing, duplicate, mismatched or unknown outcome opens an incident. A verified read closes it. A later exception starts a new response window. Pending evidence alone cannot close an incident.
