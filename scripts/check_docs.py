@@ -19,7 +19,7 @@ def check_document(path):
     require(body.startswith("# "), f"Missing title in {path.name}")
     require(body.count("```") % 2 == 0, f"Unclosed code block in {path.name}")
     for link in re.findall(r"\]\(([^)]+)\)", body):
-        if link.startswith(("https://", "http://127.0.0.1:", "#")):
+        if link.startswith(("https://", "http://127.0.0.1:", "http://localhost:", "#")):
             continue
         target = (path.parent / link.split("#")[0]).resolve()
         require(target.is_relative_to(ROOT) and target.is_file(), f"{path.name}: {link}")
