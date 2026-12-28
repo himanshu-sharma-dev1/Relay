@@ -1,6 +1,11 @@
+import json
+
+from django.core.serializers.json import DjangoJSONEncoder
+from django.http import StreamingHttpResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_protect
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.exceptions import APIException
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
@@ -8,7 +13,7 @@ from apps.investigations.providers import configured
 
 from .access import history_for, owner
 from .contracts import PROMPTS
-from .execution import inspect, process
+from .execution import inspect, process, process_stages
 from .sources import check, deliver, items
 
 
@@ -55,8 +60,32 @@ def projects(request):
     if body.get("op") == "inspect":
         return Response({"data": task.data, "signature": task.signature})
     check(
-        body.get("op") == "run" and body.get("signature") == task.signature,
+        body.get("op") in ("run", "stream") and body.get("signature") == task.signature,
         "Inspect the current input before sending it to Gemini.",
     )
-    record = process(ws, actor, task, body, guard=lambda: owner(request) == (ws, actor))
-    return Response(serialize(record))
+
+    def guard():
+        return owner(request) == (ws, actor)
+
+    if body["op"] == "stream":
+        events = process_stages(ws, actor, task, body, guard=guard)
+        response = StreamingHttpResponse(lines(events), content_type="application/x-ndjson")
+        response["Cache-Control"] = "no-store"
+        response["X-Accel-Buffering"] = "no"
+        return response
+    return Response(serialize(process(ws, actor, task, body, guard=guard)))
+
+
+def lines(events):
+    while True:
+        try:
+            event = next(events)
+        except StopIteration as done:
+            yield json.dumps({"run": serialize(done.value)}, cls=DjangoJSONEncoder) + "\n"
+            return
+        except APIException as error:
+            detail = error.detail
+            message = detail.get("detail") if isinstance(detail, dict) else detail
+            yield json.dumps({"error": str(message or "Run failed.")}) + "\n"
+            return
+        yield json.dumps(event) + "\n"

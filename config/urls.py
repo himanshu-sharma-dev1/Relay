@@ -12,6 +12,7 @@ from apps.flows.views import flows
 from apps.ingestion.views import Receive
 from apps.operations import views as operations
 from apps.projects.knowledge import knowledge
+from apps.projects.observe import traces
 from apps.projects.registry import registry
 from apps.projects.views import projects
 from apps.workspaces.personal import pair
@@ -41,6 +42,7 @@ urlpatterns += [
     path("api/v1/builds", builds),
     path("api/v1/projects", projects),
     path("api/v1/registry", registry),
+    path("api/v1/traces", traces),
     path("api/v1/knowledge", knowledge),
     path("api/v1/flows", flows),
     path("api/v1/pulse", pulse.pulse),

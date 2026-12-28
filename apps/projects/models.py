@@ -56,3 +56,10 @@ class AgentRevision(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["agent", "version"], name="one_agent_revision")
         ]
+
+
+class Review(models.Model):
+    run = models.OneToOneField(ProjectRun, related_name="review", on_delete=models.CASCADE)
+    rating = models.CharField(max_length=16)
+    note = models.TextField(blank=True)
+    updated = models.DateTimeField(auto_now=True)

@@ -125,7 +125,7 @@ def deliver(run):
         "Only checked Fielddesk outputs can be returned.",
     )
     x = read(run.source)
-    if digest([x["project"], x["text"]]) != run.signature:
+    if digest([x["project"], x["text"]]) != run.report.get("source_digest", run.signature):
         raise Stale("Source changed. Inspect and run again.")
     path = folder() / (run.source + ".result")
     body = {

@@ -15,7 +15,7 @@ from .access import history_for
 from .contracts import PROMPTS
 from .knowledge import retrieve
 from .registry import get_revision
-from .runtime import execute
+from .runtime import stages
 from .sources import check, digest
 
 
@@ -73,7 +73,7 @@ def inspect(ws, actor, body):
     return Task(project, watch, data, label, digest([signature, data]), rev, spans)
 
 
-def process(ws, actor, task, body, guard=None, **options):
+def process_stages(ws, actor, task, body, guard=None, **options):
     rev = task.revision
     prompt = rev.prompt if rev else body.get("prompt", PROMPTS[task.project])
     check(
@@ -82,7 +82,7 @@ def process(ws, actor, task, body, guard=None, **options):
     )
     judge = rev.config["judge"] if rev else body.get("judge") is True
     try:
-        model, report = execute(
+        model, report = yield from stages(
             task.project,
             task.data,
             prompt,
@@ -102,6 +102,8 @@ def process(ws, actor, task, body, guard=None, **options):
             "id": rev.pk,
             "agent": rev.agent_id,
         }
+        if task.project in ("support", "invoice"):
+            report["source_digest"] = digest([task.project, task.data["text"]])
         if "references" in task.data:
             report["references"] = task.data["references"]
     return ws.project_runs.create(
@@ -114,3 +116,12 @@ def process(ws, actor, task, body, guard=None, **options):
         signature=task.signature,
         report=report,
     )
+
+
+def process(*args, **kwargs):
+    stream = process_stages(*args, **kwargs)
+    while True:
+        try:
+            next(stream)
+        except StopIteration as result:
+            return result.value

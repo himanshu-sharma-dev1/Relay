@@ -23,7 +23,7 @@ def metrics(model, usage):
     return {"input": incoming, "output": outgoing, "usd": cost}
 
 
-def execute(project, data, prompt, judge, *, config=None, spans=None):
+def stages(project, data, prompt, judge, *, config=None, spans=None):
     provider = configured()
     if not provider or provider.name != "Gemini" or not provider.key:
         raise Unavailable("Set up Gemini in Agent lab.")
@@ -52,18 +52,21 @@ def execute(project, data, prompt, judge, *, config=None, spans=None):
         except Unavailable as e:
             span(name, at, error=str(e))
             return None
+        except httpx.HTTPStatusError as exc:
+            span(name, at, error=f"Gemini returned HTTP {exc.response.status_code}.")
+            return None
+        except httpx.HTTPError:
+            span(name, at, error="Could not reach Gemini. Check your connection and retry.")
+            return None
         except (
             ValueError,
-            httpx.HTTPError,
             KeyError,
             AttributeError,
             IndexError,
             TypeError,
             RecursionError,
         ):
-            span(
-                name, at, error="No usable Gemini response. Check connectivity and model settings."
-            )
+            span(name, at, error="Gemini did not return a readable JSON object.")
             return None
         span(name, at, **metrics(provider.model, usage))
         return output
@@ -78,7 +81,11 @@ def execute(project, data, prompt, judge, *, config=None, spans=None):
         }[project],
         started,
     )
+    for event in trace:
+        yield {"state": "complete", **event}
+    yield {"state": "started", "label": "Generate"}
     raw = call("Generate", prompt + " " + shape, context)
+    yield {"state": "complete", **trace[-1]}
     report = {"trace": trace, "passed": False, "checks": {}, "output": {}, "judge": None}
     if project == "support":
         report["policy"] = context["policy"]
@@ -97,7 +104,9 @@ def execute(project, data, prompt, judge, *, config=None, spans=None):
         )
         report.update(output=result, checks=checks, passed=all(checks.values()))
         span("Verify fields", at)
+        yield {"state": "complete", **trace[-1]}
         if judge:
+            yield {"state": "started", "label": "Judge"}
             assessment = call(
                 "Judge",
                 "Evaluate the answer against the source. Score accuracy and grounding only. Return score (integer 0 to 5) and reason (one short sentence).",
@@ -115,5 +124,6 @@ def execute(project, data, prompt, judge, *, config=None, spans=None):
                     report["judge"] = {"score": score, "reason": reason}
                 else:
                     trace[-1]["error"] = "Judge did not return a valid assessment."
+            yield {"state": "complete", **trace[-1]}
     report["ms"] = round((monotonic() - started) * 1000 + sum(s["ms"] for s in spans or []), 2)
     return provider.model, report
