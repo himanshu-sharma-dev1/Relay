@@ -11,6 +11,7 @@ from rest_framework.response import Response
 
 from apps.verification.errors import Stale
 
+from . import templates
 from .access import owner
 from .contracts import PROMPTS
 from .knowledge import documents
@@ -91,6 +92,7 @@ def definition(ws, data):
         prompt.strip(),
         {
             **profile(data),
+            **templates.settings(data, prompt),
             "judge": data.get("judge") is True,
             "tools": tools,
             "documents": ids,
