@@ -14,6 +14,7 @@ from . import sources
 from .access import history_for
 from .contracts import PROMPTS
 from .knowledge import retrieve
+from .profiles import profile
 from .registry import get_revision
 from .runtime import stages
 from .sources import check, digest
@@ -87,7 +88,7 @@ def process_stages(ws, actor, task, body, guard=None, **options):
             task.data,
             prompt,
             judge,
-            config=rev.config if rev else None,
+            config=rev.config if rev else profile(body),
             spans=task.spans,
             **options,
         )

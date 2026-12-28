@@ -15,6 +15,7 @@ from .access import owner
 from .contracts import PROMPTS
 from .knowledge import documents
 from .models import AgentRevision
+from .profiles import models, profile
 from .sources import check
 
 TOOLS = {
@@ -89,6 +90,7 @@ def definition(ws, data):
         project,
         prompt.strip(),
         {
+            **profile(data),
             "judge": data.get("judge") is True,
             "tools": tools,
             "documents": ids,
@@ -127,6 +129,7 @@ def registry(request):
         agents = ws.custom_agents.prefetch_related("versions").order_by("-updated")[:80]
         return Response(
             {
+                "models": models(),
                 "tools": TOOLS,
                 "prompts": PROMPTS,
                 "agents": [

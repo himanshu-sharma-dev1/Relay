@@ -14,6 +14,7 @@ from apps.investigations.providers import configured
 from .access import history_for, owner
 from .contracts import PROMPTS, prepare
 from .execution import inspect, process, process_stages
+from .profiles import models
 from .sources import check, deliver, items
 
 
@@ -44,6 +45,7 @@ def projects(request):
                 "items": items(ws),
                 "history": [serialize(r) for r in history[:60]],
                 "model": provider.model,
+                "models": models(),
                 "ready": bool(provider.key),
             }
         )

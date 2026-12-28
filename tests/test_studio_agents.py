@@ -109,3 +109,31 @@ class StudioAgentTests(PersonalCase):
         self.assertFalse(self.post("knowledge", "search", query="billing").json()["matches"])
         self.assertEqual(self.post("knowledge", "restore", id=doc["id"]).status_code, 200)
         self.assertEqual(self.client.get(ROOT + "knowledge").json()["documents"][0]["chunks"], 1)
+
+    @patch("apps.projects.runtime.structured")
+    def test_explicit_generation_and_judge_models(self, model):
+        rev = self.make_agent(
+            model="gemini-3.1-flash-lite",
+            judge=True,
+            judge_model="gemini-2.5-flash-lite",
+            rubric="Check the date.",
+        )
+        source = {"project": "assistant", "revision": rev["id"], "text": "When?"}
+        sig = self.post("projects", "inspect", **source).json()["signature"]
+        usage = {"prompt_tokens": 100, "completion_tokens": 10}
+        model.side_effect = [
+            ({"answer": "Tomorrow", "citation": "", "team": "Support"}, usage),
+            ({"score": 4, "reason": "Clear."}, usage),
+        ]
+        data = self.post("projects", "run", **source, signature=sig, model="bad").json()
+        calls = model.call_args_list
+        self.assertEqual(
+            [c.args[0].model for c in calls], ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite"]
+        )
+        self.assertIn("Check the date.", calls[1].args[1])
+        self.assertEqual(data["trace"][-1]["model"], "gemini-2.5-flash-lite")
+        self.assertAlmostEqual(data["trace"][-1]["usd"], 0.000014)
+        self.assertEqual(data["model"], "gemini-3.1-flash-lite")
+        self.assertEqual(
+            self.post("registry", "save", model="other", **self.instruction).status_code, 400
+        )
