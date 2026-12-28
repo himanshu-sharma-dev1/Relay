@@ -136,6 +136,21 @@ class TeamBrowserTest(StaticLiveServerTestCase):
         self.assertEqual(ws.project_runs.count(), 11)
         self.assertTrue(all(r.report["passed"] for r in ws.project_runs.all()))
 
+    @override_settings(RELAY_PERSONAL=True, RELAY_ACTIONS_SOURCE="engineering", RELAY_GEMINI_KEY="")
+    def test_starter(self):
+        from unittest.mock import patch
+
+        from apps.workspaces.personal import ACTOR, ticket
+
+        user = get_user_model().objects.create_user(ACTOR)
+        ws = Workspace.objects.create(name="Workspace", source="engineering")
+        Membership.objects.create(user=user, workspace=ws, role="manager")
+        with patch("apps.projects.runtime.structured") as provider:
+            self.exercise("starter", RELAY_TEST_PAIR=ticket(user))
+            self.assertFalse(provider.called)
+        self.assertEqual(ws.custom_agents.count(), 2)
+        self.assertFalse(ws.project_runs.exists())
+
     def exercise(self, script, **values):
         env = {
             key: os.environ[key]

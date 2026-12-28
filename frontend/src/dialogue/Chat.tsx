@@ -39,10 +39,17 @@ export default function Chat({ desk }: PageProps) {
     desk,
   );
   const registry = useData<Registry>("registry", desk);
+  const starter = desk.entry?.startsWith("starter-");
   const [thread, show] = useState<Thread>(),
     [preview, inspect] = useState<Preview>(),
-    [version, pick] = useState<number>(),
-    [message, write] = useState("");
+    [version, pick] = useState<number>(
+      Number(desk.entry?.replace(/^starter-/, "")) || 0,
+    ),
+    [message, write] = useState(
+      starter
+        ? "My parcel arrived damaged yesterday. What should I provide?"
+        : "",
+    );
   const [archive, filter] = useState(false),
     [loading, wait] = useState(false),
     [memory, remember] = useState(3),

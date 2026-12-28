@@ -25,6 +25,7 @@ import { duration, runName, summary, type Budget } from "../observe/metrics";
 import { states, type Entry as Pipeline } from "../pipelines/types";
 import type { Entry } from "../evaluate/types";
 import { outcome, price, type Run, type Id } from "../projects/types";
+import Starter from "./Starter";
 import "./workspace-home.css";
 
 type Data = {
@@ -111,6 +112,7 @@ export default function Workspace({ desk }: PageProps) {
             </button>
           </div>
         )}
+        {!t.agents && <Starter desk={desk} />}
         <section className="aw-tasks" aria-label="Three AI projects">
           {tasks.map(([kind, name, action, Icon], i) => {
             const rows = data.runs.filter((r) => r.project === kind),

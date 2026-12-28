@@ -22,6 +22,7 @@ from apps.projects.knowledge import knowledge
 from apps.projects.observe import traces
 from apps.projects.pipelines import pipelines
 from apps.projects.registry import registry
+from apps.projects.starter import starter
 from apps.projects.views import projects
 from apps.workspaces.personal import pair
 
@@ -58,6 +59,7 @@ urlpatterns += [
     path("api/v1/sdk/<slug:operation>", sdk),
     path("api/v1/datasets", datasets),
     path("api/v1/dialogues", dialogues),
+    path("api/v1/starter", starter),
     path("api/v1/experiments", experiments),
     path("api/v1/knowledge", knowledge),
     path("api/v1/flows", flows),

@@ -174,10 +174,15 @@ function Setup({
     registry.data?.agents
       .filter((a) => a.project === d?.project)
       .flatMap((a) => a.versions) ?? [];
-  const baseline = left ?? choices[1]?.id ?? choices[0]?.id;
-  const candidate =
-    right ??
-    (choices.length > 1 && choices[0].id !== baseline ? choices[0].id : 0);
+  const pair = registry.data?.agents.find(
+    (a) => a.project === d?.project && a.versions.length > 1,
+  )?.versions;
+  const baseline = left ?? pair?.[1]?.id ?? choices[0]?.id;
+  const agent = choices.find((a) => a.id === baseline)?.agent;
+  const alternative = choices.find(
+    (v) => v.agent === agent && v.id !== baseline,
+  );
+  const candidate = right ?? alternative?.id ?? 0;
   const body = { dataset: d?.id, baseline, candidate: candidate || null };
   if (!sets.data || !registry.data)
     return (

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   Bot,
+  MessagesSquare,
   Plus,
   Save,
   ArrowUpRight,
@@ -197,6 +198,12 @@ export default function Agents({ desk }: PageProps) {
               value={tab}
               onChange={show}
             />
+            {rev?.project === "assistant" && !dirty && (
+              <button onClick={() => desk.jump("chat", rev.id)}>
+                <MessagesSquare />
+                Chat with v{rev.version}
+              </button>
+            )}
             <small>
               {dirty
                 ? "Unsaved changes"

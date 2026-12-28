@@ -492,3 +492,29 @@
     flex: 1;
   }
 }
+
+.aw .aw-starter {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-color: var(--accent-line);
+  background:
+    linear-gradient(105deg, var(--accent-soft), transparent), var(--paper);
+}
+.aw-starter > div {
+  flex: 1 1 425px;
+}
+.aw .aw-starter h3 {
+  color: var(--lime);
+  margin: 0 0 6px;
+}
+.aw .aw-starter p {
+  max-width: 90ch;
+  font-size: 13px;
+  color: var(--body);
+}
+.aw .aw-starter [role="alert"] {
+  color: var(--red);
+}
