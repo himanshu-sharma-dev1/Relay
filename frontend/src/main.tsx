@@ -30,6 +30,7 @@ const sections = {
   experiments: lazy(() => import("./evaluate/Experiments")),
   developer: lazy(() => import("./developer/Developer")),
   fielddesk: lazy(() => import("./fielddesk/Desk")),
+  pipelines: lazy(() => import("./pipelines/Pipelines")),
   traces: lazy(() => import("./observe/Explorer")),
   knowledge: lazy(() => import("./workbench/Knowledge")),
   projects: lazy(() => import("./projects/Projects")),

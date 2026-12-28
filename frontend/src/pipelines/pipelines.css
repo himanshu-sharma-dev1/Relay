@@ -1,0 +1,84 @@
+.pipe-map {
+  display: flex;
+  gap: 23px;
+  align-items: stretch;
+  overflow-x: auto;
+  background:
+    radial-gradient(#263d4f 1px, transparent 1px) 0 0/13px 13px,
+    #0d1822;
+  border: 1px solid #284055;
+  border-radius: 13px;
+  padding: 22px 17px;
+}
+.pipe-map > * {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-flow: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 8px;
+  border-radius: 10px;
+  border: 1px solid #394c69;
+  background: #19273a;
+  color: #b7d8ff;
+  min-width: 123px;
+  box-shadow: 0 5px #0c1016;
+  padding: 15px;
+  text-align: left;
+  white-space: normal;
+  min-height: 98px;
+}
+.pipe-map > *:after {
+  content: "";
+  position: absolute;
+  width: 23px;
+  height: 2px;
+  background: #546980;
+  left: 100%;
+  top: 50%;
+}
+.pipe-map > *:last-child:after {
+  display: none;
+}
+.pipe-map .done {
+  border-color: #348d83;
+  color: #77e5c7;
+}
+.pipe-map .next,
+.pipe-map button:hover {
+  border-color: #a6ce68;
+  color: #c4f482;
+  background: #1a302c;
+}
+.wb .pipe-map small {
+  font: 11px var(--mono);
+  color: inherit;
+  letter-spacing: 0.04em;
+}
+.pipe-map span {
+  display: flex;
+  gap: 6px;
+  font-size: 11px;
+  align-items: center;
+}
+.pipe-map b {
+  display: block;
+  font-size: 13px;
+}
+@media (max-width: 550px) {
+  .pipe-map {
+    gap: 12px;
+    padding: 16px 10px;
+  }
+  .pipe-map > * {
+    padding: 10px;
+    min-width: 101px;
+  }
+  .pipe-map > *:after {
+    width: 12px;
+  }
+  .pipe-map b {
+    font-size: 11px;
+  }
+}

@@ -7,6 +7,7 @@ import {
   Database,
   PlugZap,
   MailOpen,
+  Network,
   ChartGantt,
   Workflow,
   Orbit,
@@ -189,6 +190,7 @@ export function Navigation({ desk }: { desk: Desk }) {
             <h3>Build</h3>
             {links([
               ["agents", Bot],
+              ["pipelines", Network],
               ["knowledge", Library],
               ["flows", Workflow],
             ])}

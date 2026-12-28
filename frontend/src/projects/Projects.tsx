@@ -416,6 +416,11 @@ export default function Projects({ desk }: PageProps) {
                           Open Build monitor
                         </button>
                       </>
+                    ) : run.source.startsWith("Pipeline #") ? (
+                      <p>
+                        This result belongs to an agent pipeline. Continue from
+                        Pipelines.
+                      </p>
                     ) : run.source.startsWith("Client · ") ? (
                       <p>
                         Read the receipt using the requesting client's key. No

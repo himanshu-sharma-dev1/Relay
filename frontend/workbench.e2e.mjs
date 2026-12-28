@@ -143,4 +143,20 @@ export async function testWorkbench({ page, button }) {
   await button("Return and verify").click();
   await button("Receipt").waitFor();
   await sizes("intake-receipt");
+  await button("Pipelines").click();
+  await button("New pipeline").click();
+  await page.getByLabel("Pipeline name").fill("Triage with a review");
+  await page.getByLabel("Condition field").selectOption("team");
+  await page.getByLabel("Expected value").fill("Dispatch");
+  await sizes("pipeline-editor");
+  await button("Save pipeline").click();
+  await page.getByLabel("Pipeline input").fill("My parcel arrived damaged.");
+  await button("Inspect pipeline").click();
+  await button("Run pipeline").click();
+  await button("Approve step").waitFor();
+  await sizes("pipeline-checkpoint");
+  await button("Approve step").click();
+  await button("Continue pipeline").click();
+  await page.getByText("Complete · 2 / 2").waitFor();
+  await sizes("pipeline-run");
 }
