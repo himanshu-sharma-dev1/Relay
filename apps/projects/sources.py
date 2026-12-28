@@ -1,0 +1,148 @@
+"""Read only allowlisted build metadata or text deposited by the local Fielddesk client."""
+
+import hashlib
+import json
+import os
+import re
+import tempfile
+from pathlib import Path
+
+from django.conf import settings
+from django.shortcuts import get_object_or_404
+from rest_framework.exceptions import ValidationError
+
+from apps.builds.models import Build
+from apps.builds.services import visible
+from apps.verification.errors import Stale
+
+
+def folder():
+    return Path(settings.BASE_DIR) / ".relay-personal" / "fielddesk"
+
+
+def check(condition, message):
+    if not condition:
+        raise ValidationError({"detail": message})
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+
+def build_list(ws):
+    return (
+        Build.objects.filter(watch__in=visible(ws), inspected__isnull=False)
+        .select_related("watch")
+        .order_by("-updated")
+    )
+
+
+def items(ws):
+    result = [
+        {
+            "project": "devops",
+            "id": str(b.pk),
+            "label": f"{b.watch.repo} · #{b.number}.{b.attempt} · {b.conclusion or b.state}",
+        }
+        for b in build_list(ws)[:75]
+    ]
+    for path in sorted(folder().glob("*.json"))[:100]:
+        try:
+            x = read(path.stem)
+        except (ValidationError, OSError):
+            continue
+        result.append(
+            {
+                "project": x["project"],
+                "id": path.stem,
+                "label": path.stem,
+                "reviewed": path.with_suffix(".result").is_file(),
+            }
+        )
+    return result
+
+
+def read(key):
+    check(isinstance(key, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", key), "Invalid request ID.")
+    path = folder() / (key + ".json")
+    check(
+        not folder().is_symlink() and not path.is_symlink() and path.is_file(),
+        "Missing Fielddesk request.",
+    )
+    try:
+        with path.open("rb") as handle:
+            x = json.loads(handle.read(40000))
+        check(
+            isinstance(x, dict)
+            and x.get("project") in ("support", "invoice")
+            and isinstance(x.get("text"), str)
+            and 0 < len(x["text"]) <= 6000,
+            "Invalid Fielddesk request.",
+        )
+    except (ValueError, RecursionError, OSError):
+        raise ValidationError({"detail": "Unreadable Fielddesk request."}) from None
+    return {"project": x["project"], "text": x["text"]}
+
+
+def source(ws, project, key, text):
+    if project == "devops":
+        check(
+            isinstance(key, str) and re.fullmatch("[0-9]{1,18}", key),
+            "Read jobs for a build in Build monitor first.",
+        )
+        b = get_object_or_404(build_list(ws), pk=int(key))
+        # Keep repository identity, commit, script names and log text local.
+        data = {
+            "result": b.conclusion or b.state,
+            "jobs": [
+                {
+                    "number": i,
+                    "result": job["conclusion"],
+                    "failed_steps": [
+                        n for n, s in enumerate(job["steps"], 1) if s["conclusion"] == "failure"
+                    ],
+                }
+                for i, job in enumerate(b.jobs[:32], 1)
+            ],
+        }
+        return b.watch, data, f"Build #{b.number}.{b.attempt}", digest([key, data])
+    if key:
+        x = read(key)
+        check(project == x["project"], "Choose the matching project.")
+        text = x["text"]
+    check(
+        isinstance(text, str) and text.strip() and len(text) <= 6000,
+        "Provide up to 6,000 characters of text.",
+    )
+    return None, {"text": text}, key or "Manual input", digest([project, text])
+
+
+def deliver(run):
+    check(
+        run.project in ("support", "invoice")
+        and run.source != "Manual input"
+        and run.report["passed"],
+        "Only checked Fielddesk outputs can be returned.",
+    )
+    x = read(run.source)
+    if digest([x["project"], x["text"]]) != run.signature:
+        raise Stale("Source changed. Inspect and run again.")
+    path = folder() / (run.source + ".result")
+    body = {
+        "run": run.pk,
+        "project": run.project,
+        "output": run.report["output"],
+        "status": "reviewed draft",
+    }
+    with tempfile.NamedTemporaryFile("w", dir=folder(), delete=False) as tmp:
+        json.dump(body, tmp)
+    try:
+        try:
+            os.link(tmp.name, path)
+        except FileExistsError:
+            if path.is_symlink() or path.read_bytes() != Path(tmp.name).read_bytes():
+                raise Stale("Another draft was already returned. Submit a new request.")
+        check(path.read_bytes() == Path(tmp.name).read_bytes(), "Read-back failed.")
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
+    return {"verified": True, "run": run.pk}

@@ -11,6 +11,7 @@ from apps.console import imports, overview, plugins, pulse, studio, views
 from apps.flows.views import flows
 from apps.ingestion.views import Receive
 from apps.operations import views as operations
+from apps.projects.views import projects
 from apps.workspaces.personal import pair
 
 urlpatterns = [
@@ -36,6 +37,7 @@ urlpatterns += [
     path("api/v1/assistant", assistant),
     path("api/v1/assistant/gemini", gemini),
     path("api/v1/builds", builds),
+    path("api/v1/projects", projects),
     path("api/v1/flows", flows),
     path("api/v1/pulse", pulse.pulse),
     path("api/v1/overview", overview.overview),

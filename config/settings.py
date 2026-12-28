@@ -167,7 +167,7 @@ def check_reader_settings():
 
 check_reader_settings()
 
-INSTALLED_APPS += ["apps.operations", "apps.flows", "apps.builds", "apps.agents"]
+INSTALLED_APPS += ["apps.operations", "apps.flows", "apps.builds", "apps.agents", "apps.projects"]
 
 # Workflow metadata has a separate, read-only allowlist from GitHub Issues.
 RELAY_ACTIONS_SOURCE = os.getenv("RELAY_ACTIONS_SOURCE", "")

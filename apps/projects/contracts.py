@@ -1,0 +1,104 @@
+"""Independent checks remain authoritative even when the judge likes an answer."""
+
+import re
+from decimal import Decimal
+
+PROMPTS = {
+    "devops": "Explain the observed build result. Identify the first listed failing job and step by number. Distinguish missing logs from evidence. Suggest one next inspection without guessing a root cause.",
+    "support": "Draft a short empathetic reply using only the supplied policy. Ask for the next needed detail. Never claim to have performed an action.",
+    "invoice": "Extract the invoice reference, currency and amounts exactly as printed. Preserve any arithmetic discrepancy. Use null for missing fields.",
+}
+SHAPE = {
+    "devops": "Return result (the exact input result), job and step (integer positions of the first listed failed step, both null when absent), summary and next_check (strings).",
+    "support": "Return category (exact policy id), reply (string) and citation (exact policy id).",
+    "invoice": "Return invoice (reference string), currency (three uppercase letters), subtotal, tax and total (integer minor units, so 42.10 becomes 4210).",
+}
+POLICIES = {
+    "billing": (
+        "charged billed twice invoice refund payment subscription charge duplicate billing",
+        "Ask for the invoice reference. The billing team reviews duplicate charges within two business days. Do not promise a refund.",
+    ),
+    "shipping": (
+        "delivery tracking parcel order shipment shipped arrive arrived shipping package",
+        "Request the order reference. Escalate an undelivered parcel after seven working days.",
+    ),
+    "access": (
+        "login password access locked sign reset account",
+        "Suggest the password reset link. Never request a password or authentication code.",
+    ),
+    "general": ("", "Ask for clarification and refer the request to a human specialist."),
+}
+
+
+def prepare(project, data):
+    if project != "support":
+        return data
+    words = set(re.findall("[a-z]+", data["text"].lower()))
+    scores = {key: len(words.intersection(terms.split())) for key, (terms, _) in POLICIES.items()}
+    best = max(scores.values())
+    ref = (
+        max(scores, key=scores.get)
+        if best and list(scores.values()).count(best) == 1
+        else "general"
+    )
+    return {**data, "policy": {"id": ref, "text": POLICIES[ref][1]}}
+
+
+def check_result(project, context, out):
+    def string(k):
+        return isinstance(out.get(k), str) and 0 < len(out[k].strip()) <= 1800
+
+    if project == "devops":
+        job, step = next(
+            ((j["number"], j["failed_steps"][0]) for j in context["jobs"] if j["failed_steps"]),
+            (None, None),
+        )
+        return {
+            "Build verdict": out.get("result") == context["result"],
+            "Failed step reference": all(
+                k in out and type(out[k]) is type(v) and out[k] == v
+                for k, v in [("job", job), ("step", step)]
+            ),
+            "Diagnostic fields": string("summary") and string("next_check"),
+        }
+    if project == "support":
+        ref = context["policy"]["id"]
+        return {
+            "Route matches policy": out.get("category") == ref,
+            "Policy citation": out.get("citation") == ref,
+            "Draft present": string("reply"),
+            "Specific policy found": ref != "general",
+        }
+    text = context["text"]
+    values = [out.get(k) for k in ("subtotal", "tax", "total")]
+    valid = all(type(v) is int and 0 <= v <= 10**12 for v in values)
+
+    def matches(label, value):
+        entries = re.findall(r"(?im)^\s*" + label + r"[\s:#-]+([^\s]+)[ \t]*$", text)
+        return len(entries) == 1 and entries[0] == value
+
+    def amount(label, v):
+        entries = re.findall(
+            r"(?im)^[ \t]*"
+            + label
+            + r"[ :\t]+(?:[A-Z]{3} )?[$]?([0-9]{1,11}(?:\.[0-9]{1,2})?)[ \t]*$",
+            text,
+        )
+        return len(entries) == 1 and Decimal(entries[0]) * 100 == v
+
+    return {
+        "Invoice ID": string("invoice") and matches("invoice", out["invoice"]),
+        "Currency": string("currency")
+        and bool(re.fullmatch("[A-Z]{3}", out["currency"]))
+        and matches("currency", out["currency"]),
+        "Printed amounts": valid
+        and all(amount(k, v) for k, v in zip(("subtotal", "tax", "total"), values, strict=True)),
+        "Subtotal + tax = total": valid and values[0] + values[1] == values[2],
+    }
+
+
+KEYS = {
+    "support": ["category", "citation", "reply"],
+    "invoice": ["invoice", "currency", "subtotal", "tax", "total"],
+    "devops": ["result", "job", "step", "summary", "next_check"],
+}

@@ -73,14 +73,14 @@ def reserve():
         raise Unavailable("The daily model request limit was reached.")
 
 
-def request_json(provider, prompt, evidence):
+def structured(provider, prompt, evidence, limit=300):
     if not provider.key:
         raise Unavailable("A provider credential is required.")
     if not provider.url.startswith("https://"):
         raise Unavailable("Configure a hosted HTTPS endpoint.")
     body = {
         "model": provider.model,
-        "max_tokens": 300,
+        "max_tokens": limit,
         "response_format": {"type": "json_object"},
         "messages": [
             {"role": "system", "content": prompt},
@@ -104,7 +104,14 @@ def request_json(provider, prompt, evidence):
     data = response.json()
     result = json.loads(data["choices"][0]["message"]["content"])
     usage = data.get("usage") or {}
-    if not isinstance(result, dict) or not isinstance(usage, dict) or "question" not in result:
+    if not isinstance(result, dict) or not isinstance(usage, dict):
+        raise ValueError("Invalid model output")
+    return result, usage
+
+
+def request_json(provider, prompt, evidence):
+    result, usage = structured(provider, prompt, evidence)
+    if "question" not in result:
         raise ValueError("Invalid model output")
     result["tokens"] = sum(
         n
