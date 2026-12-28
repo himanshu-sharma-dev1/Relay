@@ -18,3 +18,41 @@ class ProjectRun(models.Model):
     class Meta:
         ordering = ["-pk"]
         indexes = [models.Index(fields=["workspace", "actor", "-id"])]
+
+
+class Document(models.Model):
+    workspace = models.ForeignKey(
+        "workspaces.Workspace", on_delete=models.CASCADE, related_name="reference_docs"
+    )
+    title = models.CharField(max_length=120)
+    text = models.TextField()
+    pieces = models.JSONField()
+    created = models.DateTimeField(auto_now_add=True)
+    archived = models.BooleanField(default=False)
+
+
+class Agent(models.Model):
+    workspace = models.ForeignKey(
+        "workspaces.Workspace", on_delete=models.CASCADE, related_name="custom_agents"
+    )
+    name = models.CharField(max_length=80)
+    project = models.CharField(max_length=20)
+    head = models.PositiveIntegerField(default=1)
+    published = models.ForeignKey(
+        "AgentRevision", on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    updated = models.DateTimeField(auto_now=True)
+
+
+class AgentRevision(models.Model):
+    agent = models.ForeignKey(Agent, on_delete=models.CASCADE, related_name="versions")
+    version = models.PositiveIntegerField()
+    prompt = models.TextField()
+    config = models.JSONField()
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-version"]
+        constraints = [
+            models.UniqueConstraint(fields=["agent", "version"], name="one_agent_revision")
+        ]

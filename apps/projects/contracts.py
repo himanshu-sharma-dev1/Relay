@@ -4,11 +4,13 @@ import re
 from decimal import Decimal
 
 PROMPTS = {
+    "assistant": "Answer the question concisely using the provided context. State what is missing rather than guessing.",
     "devops": "Explain the observed build result. Identify the first listed failing job and step by number. Distinguish missing logs from evidence. Suggest one next inspection without guessing a root cause.",
     "support": "Draft a short empathetic reply using only the supplied policy. Ask for the next needed detail. Never claim to have performed an action.",
     "invoice": "Extract the invoice reference, currency and amounts exactly as printed. Preserve any arithmetic discrepancy. Use null for missing fields.",
 }
 SHAPE = {
+    "assistant": "Return answer as plain text and citation as one exact ref from the supplied references. Use an empty citation when no references are supplied.",
     "devops": "Return result (the exact input result), job and step (integer positions of the first listed failed step, both null when absent), summary and next_check (strings).",
     "support": "Return category (exact policy id), reply (string) and citation (exact policy id).",
     "invoice": "Return invoice (reference string), currency (three uppercase letters), subtotal, tax and total (integer minor units, so 42.10 becomes 4210).",
@@ -48,6 +50,15 @@ def check_result(project, context, out):
     def string(k):
         return isinstance(out.get(k), str) and 0 < len(out[k].strip()) <= 1800
 
+    if project == "assistant":
+        refs = {s["ref"] for s in context.get("references", [])}
+        return {
+            "Answer present": string("answer"),
+            "Source reference": (string("citation") and out["citation"] in refs)
+            if refs
+            else out.get("citation") == "",
+            "Evidence available": "references" not in context or bool(refs),
+        }
     if project == "devops":
         job, step = next(
             ((j["number"], j["failed_steps"][0]) for j in context["jobs"] if j["failed_steps"]),
@@ -98,6 +109,7 @@ def check_result(project, context, out):
 
 
 KEYS = {
+    "assistant": ["answer", "citation"],
     "support": ["category", "citation", "reply"],
     "invoice": ["invoice", "currency", "subtotal", "tax", "total"],
     "devops": ["result", "job", "step", "summary", "next_check"],

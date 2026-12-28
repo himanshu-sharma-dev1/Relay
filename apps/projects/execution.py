@@ -1,0 +1,116 @@
+"""Shared preparation for browser, hosted projects and pinned agent runs."""
+
+from collections import Counter
+from dataclasses import dataclass
+from time import monotonic
+
+from rest_framework.exceptions import PermissionDenied, ValidationError
+
+from apps.builds.models import Build
+from apps.builds.services import visible
+from apps.investigations.providers import Unavailable
+
+from . import sources
+from .access import history_for
+from .contracts import PROMPTS
+from .knowledge import retrieve
+from .registry import get_revision
+from .runtime import execute
+from .sources import check, digest
+
+
+@dataclass
+class Task:
+    project: str
+    watch: object
+    data: dict
+    label: str
+    signature: str
+    revision: object
+    spans: list
+
+
+def inspect(ws, actor, body):
+    project = body.get("project")
+    check(isinstance(project, str) and project in PROMPTS, "Select a project.")
+    rev = get_revision(ws, body["revision"]) if body.get("revision") else None
+    check(not rev or rev.agent.project == project, "The selected version uses a different task.")
+    check(project != "assistant" or rev, "Save a custom agent first.")
+    watch, data, label, signature = sources.source(ws, project, body.get("key"), body.get("text"))
+    if not rev:
+        return Task(project, watch, data, label, signature, None, [])
+    spans = []
+    for tool in rev.config["tools"]:
+        at = monotonic()
+        if tool == "knowledge":
+            query = data.get("text") or rev.prompt
+            data["references"] = retrieve(ws, query, rev.config["documents"])
+        if tool == "builds":
+            statuses = (
+                Build.objects.filter(watch__in=visible(ws))
+                .order_by("-updated")
+                .values_list("conclusion", flat=True)[:50]
+            )
+            data["recent_builds"] = dict(Counter(s or "running" for s in statuses))
+        if tool == "queue":
+            data["open_requests"] = dict(
+                Counter(i["project"] for i in sources.items(ws) if i.get("reviewed") is False)
+            )
+        spans.append({"label": "Read " + tool, "ms": round((monotonic() - at) * 1000, 2)})
+    if body.get("previous"):
+        check(
+            project == "assistant"
+            and type(body["previous"]) is int
+            and 0 < body["previous"] < 2**63,
+            "Choose a previous answer.",
+        )
+        prior = history_for(ws, actor).filter(pk=body["previous"]).first()
+        check(
+            prior and prior.report.get("agent", {}).get("id") == rev.id,
+            "Choose a run from this version.",
+        )
+        data["previous_answer"] = prior.report["output"]
+    return Task(project, watch, data, label, digest([signature, data]), rev, spans)
+
+
+def process(ws, actor, task, body, guard=None, **options):
+    rev = task.revision
+    prompt = rev.prompt if rev else body.get("prompt", PROMPTS[task.project])
+    check(
+        isinstance(prompt, str) and prompt.strip() and len(prompt) <= 1200,
+        "Use a prompt of up to 1,200 characters.",
+    )
+    judge = rev.config["judge"] if rev else body.get("judge") is True
+    try:
+        model, report = execute(
+            task.project,
+            task.data,
+            prompt,
+            judge,
+            config=rev.config if rev else None,
+            spans=task.spans,
+            **options,
+        )
+    except Unavailable as exc:
+        raise ValidationError({"detail": str(exc)}) from None
+    if guard and not guard() or (task.watch and not visible(ws).filter(pk=task.watch.pk).exists()):
+        raise PermissionDenied()
+    if rev:
+        report["agent"] = {
+            "name": rev.agent.name,
+            "version": rev.version,
+            "id": rev.pk,
+            "agent": rev.agent_id,
+        }
+        if "references" in task.data:
+            report["references"] = task.data["references"]
+    return ws.project_runs.create(
+        actor=actor,
+        project=task.project,
+        source=task.label,
+        model=model,
+        watch=task.watch,
+        prompt=prompt,
+        signature=task.signature,
+        report=report,
+    )
