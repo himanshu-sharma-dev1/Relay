@@ -5,12 +5,15 @@ import { summary, duration } from "../observe/metrics";
 import { price } from "../projects/types";
 import { versionName, type Trial, type Cell } from "./types";
 import { resultsCSV } from "./files";
+import type { PageProps } from "../operations/shared";
+import Release from "./Release";
 export default function Scorecard({
+  desk,
   run,
   busy,
   resume,
   pause,
-}: {
+}: PageProps & {
   run: Trial;
   busy: boolean;
   resume: () => void;
@@ -84,6 +87,7 @@ export default function Scorecard({
           </div>
         )}
       </section>
+      {run.complete && <Release key={run.id} desk={desk} run={run} />}
       <div className={n === 2 ? "wb-two" : "wb-stack"}>
         {run.versions.map((v, i) => {
           const cells = run.cells.filter((_, j) => j % n === i);

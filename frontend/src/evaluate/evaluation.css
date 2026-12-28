@@ -106,3 +106,25 @@
     padding: 10px;
   }
 }
+
+.release-limits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.wb .release-limits button {
+  min-height: 40px;
+}
+.eval-release .wb-row strong,
+.eval-release h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.eval-release .pj-ok {
+  color: var(--green);
+}
+.eval-release .pj-hold {
+  color: var(--amber);
+}

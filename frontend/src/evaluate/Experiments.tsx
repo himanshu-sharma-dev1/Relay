@@ -141,6 +141,8 @@ export default function Experiments({ desk }: PageProps) {
         </aside>
         {run ? (
           <Scorecard
+            key={run.id}
+            desk={desk}
             run={run}
             busy={busy}
             resume={() => execute(run)}
