@@ -1,0 +1,95 @@
+.top .command-toggle,
+.command-toggle kbd,
+.relay-command > div,
+.relay-command section > button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.top .command-toggle {
+  height: 32px;
+  min-height: 32px;
+  padding: 5px 10px;
+  color: var(--muted);
+  background: var(--paper);
+  font-size: 12px;
+}
+.command-toggle kbd {
+  font: 11px var(--mono);
+  gap: 3px;
+}
+.command-toggle kbd svg {
+  width: 11px;
+}
+dialog.relay-command {
+  width: min(550px, 94vw);
+  padding: 10px;
+  margin: min(13vh, 95px) auto 0;
+  max-height: 85dvh;
+  overflow: auto;
+}
+.relay-command > div,
+.relay-command footer {
+  padding: 9px 12px;
+  color: var(--muted);
+}
+.relay-command > div input {
+  min-width: 0;
+  flex: 1;
+  font-size: 15px;
+  color: var(--ink);
+  background: transparent;
+  padding: 8px;
+  border: 0;
+}
+.relay-command section {
+  max-height: 56dvh;
+  overflow: auto;
+  border-block: 1px solid var(--line);
+  padding: 7px 0;
+}
+.relay-command section > button {
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  justify-content: space-between;
+  border: none;
+  background: transparent;
+  margin: 2px 0;
+  padding: 10px 12px;
+}
+.relay-command section > button:hover {
+  background: var(--raised);
+}
+.relay-command section > button[data-active="true"] {
+  background: var(--accent-soft);
+  color: var(--lime);
+}
+.relay-command small,
+.relay-command footer {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 3px;
+  font-weight: 500;
+}
+@media (max-width: 750px) {
+  .top .command-toggle span,
+  .command-toggle kbd {
+    display: none;
+  }
+  .top .command-toggle {
+    background: none;
+    border: none;
+    padding: 4px;
+    min-width: 22px;
+  }
+}
+@media (max-width: 480px) {
+  .top:has(.command-toggle) .phone-brand b {
+    display: none;
+  }
+  .top .utilities:has(.command-toggle) {
+    gap: 4px;
+  }
+}

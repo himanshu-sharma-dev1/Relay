@@ -47,7 +47,7 @@ export default function Queue({ desk }: PageProps) {
   );
   const [q, filter] = useState(""),
     [stage, choose] = useState(""),
-    [id, pick] = useState<string>(),
+    [id, pick] = useState<string | undefined>(desk.entry),
     [draft, compose] = useState<Draft>();
   const items = (data?.items ?? []).filter(
     (i) =>

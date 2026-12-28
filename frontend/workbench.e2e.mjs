@@ -159,4 +159,24 @@ export async function testWorkbench({ page, button }) {
   await button("Continue pipeline").click();
   await page.getByText("Complete · 2 / 2").waitFor();
   await sizes("pipeline-run");
+  await button("AI workspace").click();
+  await page.getByText("Build, test and run AI agents").waitFor();
+  await sizes("workspace-home");
+  await page.setViewportSize({ width: 390, height: 900 });
+  assert.ok(await button("Find a feature").locator("svg").first().isVisible());
+  await page.setViewportSize({ width: 1440, height: 930 });
+  await page.locator(".aw-chart button").first().click();
+  await page.locator(".aw-selection").click();
+  await page
+    .getByRole("button", { name: /Inspect run / })
+    .first()
+    .waitFor();
+  await page.keyboard.press("Control+k");
+  await page.getByLabel("Search features").fill("invoice");
+  await page.keyboard.press("Enter");
+  await page.getByText("Run and verify an AI task").waitFor();
+  assert.equal(
+    await button("Document intelligence").getAttribute("aria-pressed"),
+    "true",
+  );
 }

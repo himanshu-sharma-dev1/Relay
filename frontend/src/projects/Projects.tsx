@@ -32,7 +32,11 @@ export default function Projects({ desk }: PageProps) {
   } = useData<State>("projects", desk);
   const stream = useExecution(desk);
   const busy = submitting || stream.busy;
-  const [id, setId] = useState<Id>("devops");
+  const [id, setId] = useState<Id>(
+    desk.entry === "support" || desk.entry === "invoice"
+      ? desk.entry
+      : "devops",
+  );
   const [tab, switchTo] = useState<Tab>("Build");
   const [picked, pick] = useState<number>();
   const [key, choose] = useState<string>();

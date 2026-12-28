@@ -26,6 +26,9 @@ export default function Experiments({ desk }: PageProps) {
     [busy, loading] = useState(false),
     [message, warn] = useState("");
   const stop = useRef(false);
+  useEffect(() => {
+    if (Number(desk.entry) > 0) void open(Number(desk.entry));
+  }, [desk.entry]);
   useEffect(
     () => () => {
       stop.current = true;

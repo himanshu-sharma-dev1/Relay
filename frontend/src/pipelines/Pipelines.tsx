@@ -41,6 +41,12 @@ export default function Pipelines({ desk }: PageProps) {
     [message, warn] = useState("");
   const active = useRef(true);
   useEffect(() => {
+    if (Number(desk.entry) > 0) {
+      tab("Run history");
+      void open(Number(desk.entry));
+    }
+  }, [desk.entry]);
+  useEffect(() => {
     active.current = true;
     return () => {
       active.current = false;

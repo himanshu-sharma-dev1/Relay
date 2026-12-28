@@ -20,8 +20,11 @@ try {
     .catch(() => {
       throw new Error("Private pairing failed");
     });
+  await page
+    .getByText("Build, test and run AI agents")
+    .waitFor({ timeout: 10000 });
+  await button("Open Support desk").click();
   await page.getByText("Run and verify an AI task").waitFor();
-  await button("Support desk").click();
   await page.getByLabel("Source text").fill("I was charged twice");
   await button("Inspect input").click();
   await page

@@ -49,6 +49,9 @@ export function useInbox() {
   const [box, setBox] = useState<Inbox>(),
     [detail, setDetail] = useState<Detail>(),
     [criteria, setCriteria] = useState<Criteria>(initial);
+  const [entry, focus] = useState<string | undefined>(
+    () => url.get("focus") || undefined,
+  );
   const [view, setView] = useState<Screen>(firstScreen),
     [selected, setSelected] = useState(() => {
       const key = Number(url.get("id"));
@@ -82,6 +85,7 @@ export function useInbox() {
   };
   const go = (page: Screen, filter?: Partial<Criteria>) => {
     setView(page);
+    focus(undefined);
     setMobile(false);
     if (filter) {
       if (view !== "inbox") {
@@ -169,7 +173,7 @@ export function useInbox() {
         setDetail(latest);
       }
       if (!box && data.personal && !url.size && view === "control")
-        setView("projects");
+        setView("home");
       bindWorkspace(data.workspaceId);
       setBox(data);
       setPending(false);
@@ -261,6 +265,11 @@ export function useInbox() {
     change,
     open,
     go,
+    entry,
+    jump: (screen: Screen, target: string | number) => {
+      go(screen);
+      focus(String(target));
+    },
     load,
     switchData,
     studioDraft,

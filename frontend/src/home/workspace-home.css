@@ -1,0 +1,494 @@
+.workspace-page.aw {
+  padding: clamp(17px, 2.3vw, 39px) clamp(14px, 3vw, 52px) 45px;
+}
+.aw-main,
+.aw-activity,
+.aw-tasks,
+.aw-split,
+.aw-metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+.aw-main {
+  max-width: 1510px;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.aw-main :where(p, h2, h3) {
+  margin: 0;
+}
+.aw-top,
+.aw-top > div:last-child,
+.aw-alert,
+.aw-panel header,
+.aw-panel h3,
+.aw-pair,
+.aw-task-foot,
+.aw-legend,
+.aw-activity button,
+.aw-selection,
+.aw small {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.aw-top,
+.aw-top > div:last-child,
+.aw-alert,
+.aw-panel header,
+.aw-task-foot,
+.aw-legend {
+  flex-wrap: wrap;
+}
+.aw-top,
+.aw-panel header,
+.aw-task-foot,
+.aw-legend {
+  justify-content: space-between;
+}
+.aw-top {
+  padding: 1px 0 5px;
+}
+.aw-top h2 {
+  font-size: clamp(25px, 2.35vw, 39px);
+  letter-spacing: -0.055em;
+  font-weight: 730;
+  margin: 7px 0 6px;
+}
+.aw p,
+.aw-task > span,
+.aw-panel small,
+.aw small {
+  color: var(--muted);
+  font-weight: 500;
+  line-height: 1.55;
+  font-size: 12px;
+}
+.aw-top p {
+  font-size: 13.5px;
+}
+.aw-top > div:first-child small {
+  color: var(--lime);
+  font: 10.5px var(--mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.aw small {
+  font-size: 11px;
+  gap: 6px;
+}
+.aw small i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.aw small i.ok,
+.aw-chart i.ok {
+  background: var(--lime);
+}
+.aw small i.hold,
+.aw-chart i.hold {
+  background: var(--amber);
+}
+.aw small svg {
+  width: 13px;
+  height: 13px;
+}
+.aw-tasks {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 15px;
+}
+.aw-devops {
+  --tone: var(--blue);
+}
+.aw-support {
+  --tone: var(--purple);
+}
+.aw-invoice {
+  --tone: var(--green);
+}
+.aw .aw-task {
+  display: flex;
+  flex-flow: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  position: relative;
+  overflow: hidden;
+  text-align: left;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 19px 21px 15px;
+  color: var(--ink);
+  background:
+    radial-gradient(
+      ellipse at top left,
+      color-mix(in srgb, var(--tone) 10%, transparent),
+      transparent 70%
+    ),
+    var(--paper);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.aw-task:before {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(var(--tone) 0.85px, transparent 0.85px) 1px
+    1px/9px 9px;
+  opacity: 0.27;
+  mask-image: radial-gradient(ellipse at 80% -20%, black, transparent 52%);
+  content: "";
+  pointer-events: none;
+}
+.aw .aw-task:hover {
+  border-color: var(--tone);
+  background-color: var(--raised);
+}
+.aw-task .aw-pair {
+  color: var(--tone);
+  margin-bottom: 11px;
+}
+.aw-pair > i {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: color-mix(in srgb, currentColor 11%, var(--paper));
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: 12px;
+}
+.aw-pair > i svg {
+  width: 21px;
+  height: 21px;
+}
+.aw-pair > svg {
+  margin-left: auto;
+  width: 17px;
+  height: 17px;
+}
+.aw .aw-pair small {
+  color: inherit;
+  font: 10px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.aw-task strong {
+  font-size: clamp(16px, 1.45vw, 23px);
+  letter-spacing: -0.033em;
+  line-height: 1.22;
+  display: block;
+}
+.aw-task strong + span {
+  color: var(--body);
+  margin-bottom: 14px;
+}
+.aw-task-foot {
+  border-top: 1px solid var(--line);
+  margin-top: auto;
+  padding-top: 11px;
+  gap: 4px;
+}
+.aw-split {
+  grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+  gap: 15px;
+  align-items: stretch;
+}
+.aw-panel {
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--paper);
+  padding: 19px 21px;
+  min-width: 0;
+}
+.aw-panel h3 {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+.aw-panel h3 svg {
+  color: var(--lime);
+  width: 18px;
+  height: 18px;
+}
+.aw-panel button,
+.aw-top button {
+  font-size: 12px;
+}
+.aw-activity {
+  gap: 0;
+  align-content: start;
+}
+.aw-activity header {
+  padding: 4px 1px 14px;
+}
+.aw-activity > p {
+  padding: 20px 2px;
+}
+.aw-activity button,
+.aw .aw-selection {
+  background: transparent;
+  white-space: normal;
+  color: var(--body);
+  border: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 13px 2px;
+  gap: 13px;
+}
+.aw-activity button span,
+.aw-selection span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.aw-activity button:hover,
+.aw .aw-selection:hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+.aw-activity button b,
+.aw-selection b {
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.aw-activity button > svg,
+.aw-selection > svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.aw-activity button:hover > svg {
+  color: var(--lime);
+}
+.aw-activity button small,
+.aw-selection small {
+  margin-top: 4px;
+}
+.aw-observe {
+  display: flex;
+  flex-flow: column;
+  gap: 13px;
+}
+.aw-observe header button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--body);
+}
+.aw-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.aw-metrics > button {
+  background: none;
+  border: none;
+  padding: 0;
+  display: block;
+  text-align: left;
+}
+.aw-metrics > button:hover b {
+  color: var(--lime);
+}
+.aw-metrics b {
+  display: block;
+  font-weight: 690;
+  color: var(--ink);
+  font-size: clamp(17px, 1.5vw, 26px);
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  margin-top: 4px;
+}
+.aw-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  flex: 1;
+  min-height: 102px;
+  background: repeating-linear-gradient(
+    0deg,
+    var(--line) 0px 1px,
+    transparent 1px 25px
+  );
+}
+.aw-chart button {
+  min-width: 0;
+  position: relative;
+  align-self: stretch;
+  flex: 1;
+  max-width: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  opacity: 0.78;
+}
+.aw-chart button:hover,
+.aw-chart button[aria-pressed="true"] {
+  background: var(--raised);
+  opacity: 1;
+}
+.aw-chart button i {
+  position: absolute;
+  left: 7%;
+  bottom: 0;
+  width: 86%;
+  border-radius: 4px 4px 0 0;
+}
+.aw-chart button[aria-pressed="true"] i {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+.aw .aw-selection {
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  padding: 13px;
+  border-radius: 9px;
+}
+.aw-pass {
+  color: var(--green);
+}
+.aw-hold,
+.aw-alert {
+  color: var(--amber);
+}
+.aw-first {
+  display: grid;
+  gap: 18px;
+  padding-block: 25px;
+  max-width: 370px;
+  margin: auto;
+  justify-items: center;
+  text-align: center;
+}
+.aw-first > svg {
+  width: 34px;
+  height: 34px;
+  color: var(--muted);
+}
+@media (max-width: 1180px) {
+  .aw .aw-task,
+  .aw-panel {
+    padding: 15px;
+  }
+  .aw-tasks,
+  .aw-split {
+    gap: 10px;
+  }
+}
+@media (max-width: 860px) {
+  .aw-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .aw .aw-task {
+    padding: 13px;
+  }
+  .aw .aw-pair small {
+    font-size: 9px;
+  }
+  .aw-activity button {
+    padding: 12px 1px;
+  }
+}
+@media (max-width: 720px) {
+  .aw-tasks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .aw .aw-task {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    align-items: center;
+    gap: 3px 13px;
+    padding: 15px;
+  }
+  .aw-task .aw-pair {
+    grid-row: 1/4;
+    grid-column: 1;
+    margin: 0;
+  }
+  .aw .aw-pair small {
+    display: none;
+  }
+  .aw .aw-pair > svg {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+  }
+  .aw-task strong + span {
+    margin: 0;
+  }
+  .aw-task strong,
+  .aw-task strong + span,
+  .aw-task-foot {
+    grid-column: 2;
+  }
+  .aw-task strong {
+    padding-right: 20px;
+  }
+  .aw-task-foot {
+    justify-content: flex-start;
+    border-top: 0;
+    padding-top: 3px;
+    gap: 10px;
+  }
+  .aw-main {
+    gap: 14px;
+  }
+  .aw-top h2 {
+    font-size: 24px;
+  }
+  .aw-top p {
+    font-size: 12px;
+  }
+  .aw-top > div:last-child {
+    gap: 6px;
+  }
+  .aw-top button {
+    font-size: 11.5px;
+    padding-inline: 9px;
+  }
+  .aw-panel {
+    padding: 14px;
+  }
+  .aw .aw-selection {
+    gap: 5px;
+  }
+  .aw-activity button > small {
+    display: none;
+  }
+  .aw-chart {
+    gap: 1px;
+  }
+  .aw-top > div:first-child small {
+    font-size: 9.5px;
+  }
+}
+@media (max-width: 460px) {
+  .aw-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .aw-selection span:nth-child(2) {
+    display: none;
+  }
+  .aw-task span,
+  .aw small {
+    font-size: 10.5px;
+  }
+  .aw-top button[aria-label="Refresh workspace"] {
+    display: none;
+  }
+  .aw .aw-task {
+    padding: 11px;
+  }
+  .aw .aw-top h2 {
+    font-size: 22px;
+  }
+  .aw-top .primary {
+    flex: 1;
+  }
+}

@@ -42,7 +42,7 @@
                 csrfmiddlewaretoken: document.querySelector("[name=csrfmiddlewaretoken]").value
               })
             });
-            if (result.ok) { location.replace("/?view=projects"); return; }
+            if (result.ok) { location.replace("/?view=home"); return; }
           } catch {}
           label.textContent = "Unable to sign in. Launch Relay Live.command for a fresh link.";
         });

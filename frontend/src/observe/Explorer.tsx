@@ -36,8 +36,14 @@ export default function Explorer({ desk }: PageProps) {
   const [q, query] = useState(""),
     [task, setTask] = useState(""),
     [status, setStatus] = useState(""),
-    [mode, tab] = useState<Mode>("Timeline"),
-    [id, set] = useState<number>(),
+    [mode, tab] = useState<Mode>(
+      desk.entry === "cost"
+        ? "Cost & usage"
+        : desk.entry === "review"
+          ? "Review queue"
+          : "Timeline",
+    ),
+    [id, set] = useState<number>(Number(desk.entry) || 0),
     [sort, order] = useState("Newest");
   const rows = (data?.runs ?? []).filter(
     (r) =>
@@ -72,7 +78,7 @@ export default function Explorer({ desk }: PageProps) {
     query("");
     setStatus("");
     order("Newest");
-    set(undefined);
+    set(0);
   };
   const baseline = rows.slice(0, 42).reverse();
   const [metric, chart] = useState<"Latency" | "Tokens">("Latency");

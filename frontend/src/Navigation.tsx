@@ -1,3 +1,4 @@
+import CommandMenu from "./home/CommandMenu";
 import { Ask } from "./assistant/Console";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -8,6 +9,7 @@ import {
   PlugZap,
   MailOpen,
   Network,
+  LayoutDashboard,
   ChartGantt,
   Workflow,
   Orbit,
@@ -175,7 +177,9 @@ export function Navigation({ desk }: { desk: Desk }) {
                 ? "Sandbox"
                 : snapshot
                   ? "Read-only audit"
-                  : "Integration"}
+                  : box?.personal
+                    ? "Private · local"
+                    : "Integration"}
           </small>
         </span>
         <ChevronsUpDown />
@@ -186,6 +190,7 @@ export function Navigation({ desk }: { desk: Desk }) {
       >
         {box?.personal && (
           <>
+            {links([["home", LayoutDashboard]])}
             {links([["projects", Blocks]])}
             <h3>Build</h3>
             {links([
@@ -207,7 +212,6 @@ export function Navigation({ desk }: { desk: Desk }) {
             ])}
             <h3>Operate</h3>
             {links([["fielddesk", MailOpen]])}
-            <h3>Connect</h3>
             {links([["developer", PlugZap]])}
             <h3>Automation</h3>
             {links([
@@ -382,6 +386,7 @@ export function Navigation({ desk }: { desk: Desk }) {
           )}
         </div>
         <div className="inline utilities">
+          {box?.personal && <CommandMenu desk={desk} />}
           {box && <Ask desk={desk} />}
           <button
             className="plain keys"
