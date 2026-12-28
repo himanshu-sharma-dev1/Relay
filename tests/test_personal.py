@@ -14,7 +14,7 @@ class PairTests(TestCase):
 
     def pair(self, **kwargs):
         return self.client.post(
-            "/accounts/pair/", {"ticket": self.code}, HTTP_HOST="127.0.0.1:8767", **kwargs
+            "/accounts/pair/", {"ticket": self.code}, HTTP_HOST="127.0.0.1:1654", **kwargs
         )
 
     def test_only_once_in_loopback_profile(self):
@@ -25,6 +25,12 @@ class PairTests(TestCase):
         self.user.refresh_from_db()
         self.code = ticket(self.user)
         self.assertEqual(self.pair().status_code, 200)
+
+    @override_settings(ALLOWED_HOSTS=["localhost", "127.0.0.1"])
+    def test_localhost_opens_the_owner_origin(self):
+        request = self.client.get("/?view=projects", HTTP_HOST="localhost:1654")
+        self.assertEqual(request.status_code, 302)
+        self.assertEqual(request.url, "http://127.0.0.1:1654/?view=projects")
 
     def test_reject_expired_and_modified_token(self):
         with patch("django.core.signing.time.time", return_value=4102444800):
@@ -58,7 +64,7 @@ class PairTests(TestCase):
                 "/api/v1/assistant/gemini",
                 {"key": key},
                 content_type="application/json",
-                HTTP_HOST="127.0.0.1:8767",
+                HTTP_HOST="127.0.0.1:1654",
             )
 
         self.assertEqual(configure("blocked").status_code, 403)

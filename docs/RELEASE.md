@@ -4,6 +4,8 @@
 
 ## Connected AI workspace
 
+The private launcher serves port 1654. The lab stays on port 8765, and port 8767 remains available for a separate team deployment. First launch can run without GitHub.
+
 The [project walkthrough](PROJECTS.md) covers the private profile. A local smoke run used hosted Gemini on one failed GitHub Actions job set, two synthetic support requests and two invoice texts. A sixth run varied the shipping instruction. Generation and optional scoring made 12 calls in total. The provider reported 1,898 input tokens and 560 output tokens across those calls. The standard-rate estimate was $0.0019694, excluding setup validation and other agent activity. See [cost assumptions](OBSERVE.md). This sample demonstrates the integration and does not estimate population accuracy or actual billing.
 
 The independent parser rejected an invoice with a $275 printed total against $215 subtotal and $10 tax even though the extraction judge gave it 5/5. Two support drafts and one correctly balanced invoice were returned to the standalone client and read back. No external customer was contacted. Browser coverage uses synthetic data and controlled provider responses in CI.

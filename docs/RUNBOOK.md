@@ -86,6 +86,8 @@ Stop only the processes started in this shell with `kill "$WEB_PID" "$BEAT_PID" 
 
 ## Hosted Gemini and private projects
 
+Double-click **Relay Live.command** to open the private console at [127.0.0.1:1654](http://127.0.0.1:1654). The launcher pairs your default browser. A direct link from an unsigned browser requires a fresh launch.
+
 Use [the project walkthrough](PROJECTS.md) for the separate, loopback-only personal profile. Start the private server with an approved repository and open **Agent lab → Set up Gemini** to validate one key. Keep it out of the shell command line, source control, screenshots and logs. Project instructions and inspected text go to Google when Run is pressed. Optional scoring sends another request. For the distinct redacted planning path and non-personal configuration, see [Agent lab](AGENT_LAB.md).
 
 The sandbox and private database are isolated. The n8n demo runs via `python3 scripts/lab.py --install` on first use. This starts Relay, a disposable n8n instance and a simulated destination. Stop a plain server on port 8765 first. See [the integration boundaries](OPERATE.md).

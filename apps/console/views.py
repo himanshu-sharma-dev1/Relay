@@ -3,7 +3,7 @@ from uuid import uuid4
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.http import JsonResponse
+from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
@@ -31,6 +31,8 @@ from apps.workspaces.models import Workspace
 
 @ensure_csrf_cookie
 def index(request):
+    if settings.RELAY_PERSONAL and request.get_host() == "localhost:1654":
+        return HttpResponseRedirect("http://127.0.0.1:1654" + request.get_full_path())
     if not settings.DEMO and not request.user.is_authenticated:
         return login_required(index, login_url="/accounts/login/")(request)
     return render(request, "index.html")

@@ -12,7 +12,7 @@
 | Support desk | Import a Fielddesk ticket, change the prompt and compare two replies | A valid policy reference and a reviewed draft received by the separate client |
 | Document intelligence | Run a valid and an inconsistent invoice | The arithmetic check blocks the incorrect total even if extraction earns a perfect judge score |
 
-For the private AI workspace on port 8767 follow the [setup guide](docs/PROJECTS.md). After setup, open **Relay Live.command** on macOS. Projects require your own GitHub and Gemini access. Use synthetic or explicitly approved text. No model runs on the local machine.
+For the private AI workspace on port 1654 follow the [setup guide](docs/PROJECTS.md). After setup, open **Relay Live.command** on macOS. Generation uses your Gemini access. GitHub is optional for support and invoices. Use synthetic or explicitly approved text. No model runs on the local machine.
 
 ### Why a perfect score can still be a failure
 

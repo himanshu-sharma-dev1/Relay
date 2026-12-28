@@ -13,7 +13,7 @@
 | CRM | The lab provides a simulator. The [adapter guide](PLUGINS.md) documents live reader setup and probes | A CRM is a customer relationship management system. A listed vendor needs a configured account and a successful scoped read |
 | Zapier or Make | An external automation can use a signing bridge that posts the existing event contract | No connected account, native OAuth application or tested hosted Zap is supplied |
 
-Run `python3 scripts/lab.py --install` for a dedicated n8n sandbox. Use `python3 scripts/lab.py` on later starts. Stop a plain preview using port 8765 before starting that lab. The private AI workspace can run alongside the lab on 8767. The two databases and logins are isolated.
+Run `python3 scripts/lab.py --install` for a dedicated n8n sandbox. Use `python3 scripts/lab.py` on later starts. Stop a plain preview using port 8765 before starting that lab. The private AI workspace can run alongside the lab on 1654. The two databases and logins are isolated.
 
 ## Integrating another automation
 

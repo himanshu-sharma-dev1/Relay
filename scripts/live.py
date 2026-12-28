@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HOME = ROOT / ".relay-personal"
-ORIGIN = "http://127.0.0.1:8767"
+ORIGIN = "http://127.0.0.1:1654"
 
 
 def configure():
@@ -137,9 +137,9 @@ def setup(args):
             )
         )
     if not source.exists():
-        raise SystemExit(
-            "First run: uv run scripts/live.py --repo owner/name --open. Set RELAY_ACTIONS_TOKEN or opt into --git."
-        )
+        if args.sync_only:
+            raise SystemExit("Configure GitHub with --repo owner/name for synchronization.")
+        return
     prefs = json.loads(source.read_text())
     settings.RELAY_ACTIONS_REPOSITORIES = prefs["repos"]
     if args.git or prefs["git"]:
@@ -179,7 +179,8 @@ def main():
     if not args.sync_only and not (ROOT / "frontend/dist/index.html").exists():
         raise SystemExit("Build the frontend first. See docs/RUNBOOK.md.")
     try:
-        call_command("sync_builds", jobs=1)
+        if (HOME / "repositories.json").exists():
+            call_command("sync_builds", jobs=1)
     except CommandError:
         if args.sync_only:
             raise SystemExit("Could not refresh the build monitor.") from None
@@ -199,14 +200,14 @@ def main():
             },
         )
     print(
-        "Private build monitor on " + ORIGIN + " · use Relay Live.command to sign in.", flush=True
+        "Private Relay workspace on " + ORIGIN + " · use Relay Live.command to sign in.", flush=True
     )
     from gunicorn.app.wsgiapp import run
 
     sys.argv = [
         "gunicorn",
         "--bind",
-        "127.0.0.1:8767",
+        "127.0.0.1:1654",
         "--threads",
         "4",
         "--workers",

@@ -14,7 +14,7 @@ npm --prefix frontend run build
 .venv/bin/python scripts/live.py --repo owner/repository --git --open
 ```
 
-After setup, double-click **Relay Live.command** or use `.venv/bin/python scripts/live.py --open` to sign in on port 8767. The pairing link is single use. In **Agent lab → Set up Gemini** enter a valid key locally. This performs a small validation request. The private file is ignored by Git. No key, repository credential, local database, submitted file or generated result ships with the checkout. To use AI Projects, the current launcher also requires GitHub configuration.
+After setup, double-click **Relay Live.command** or use `.venv/bin/python scripts/live.py --open` to sign in on port 1654. The pairing link is single use. In **Agent lab → Set up Gemini** enter a valid key locally. This performs a small validation request. The private file is ignored by Git. No key, repository credential, local database, submitted file or generated result ships with the checkout. For a first run without GitHub, omit `--repo` and `--git`. You can work with Fielddesk or text and connect GitHub later. Opening [localhost](http://localhost:1654) forwards to the private profile on [127.0.0.1](http://127.0.0.1:1654).
 
 ## The first five minutes
 

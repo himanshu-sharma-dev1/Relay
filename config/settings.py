@@ -180,7 +180,7 @@ RELAY_PERSONAL = os.getenv("RELAY_PERSONAL") == "1"
 if RELAY_PERSONAL:
     if DEMO or os.getenv("PGHOST") or RELAY_LOCAL_IMPORT:
         raise ImproperlyConfigured("Run the isolated personal profile through scripts/live.py.")
-    ALLOWED_HOSTS = ["127.0.0.1"]
+    ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
     DATABASES["default"]["NAME"] = BASE_DIR / ".relay-personal" / "state.sqlite3"
     SESSION_COOKIE_NAME = "relay_operator"
     SESSION_COOKIE_AGE = 43200
