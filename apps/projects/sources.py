@@ -46,7 +46,13 @@ def items(ws):
         }
         for b in build_list(ws)[:75]
     ]
-    for path in sorted(folder().glob("*.json"))[:100]:
+    return result + fielddesk_items()
+
+
+def fielddesk_items():
+    result = []
+    paths = (p for p in folder().glob("*.json") if not p.is_symlink() and p.is_file())
+    for path in sorted(paths, key=lambda p: p.stat().st_mtime_ns, reverse=True)[:100]:
         try:
             x = read(path.stem)
         except (ValidationError, OSError):

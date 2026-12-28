@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from apps.investigations.providers import configured
 
 from .access import history_for, owner
-from .contracts import PROMPTS
+from .contracts import PROMPTS, prepare
 from .execution import inspect, process, process_stages
 from .sources import check, deliver, items
 
@@ -58,7 +58,7 @@ def projects(request):
         return Response(deliver(get_object_or_404(history, pk=pk)))
     task = inspect(ws, actor, body)
     if body.get("op") == "inspect":
-        return Response({"data": task.data, "signature": task.signature})
+        return Response({"data": prepare(task.project, task.data), "signature": task.signature})
     check(
         body.get("op") in ("run", "stream") and body.get("signature") == task.signature,
         "Inspect the current input before sending it to Gemini.",

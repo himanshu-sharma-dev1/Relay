@@ -15,6 +15,7 @@ from apps.ingestion.views import Receive
 from apps.operations import views as operations
 from apps.projects.datasets import datasets
 from apps.projects.experiments import experiments
+from apps.projects.fielddesk import fielddesk
 from apps.projects.knowledge import knowledge
 from apps.projects.observe import traces
 from apps.projects.registry import registry
@@ -45,6 +46,7 @@ urlpatterns += [
     path("api/v1/assistant/gemini", gemini),
     path("api/v1/builds", builds),
     path("api/v1/projects", projects),
+    path("api/v1/fielddesk", fielddesk),
     path("api/v1/registry", registry),
     path("api/v1/traces", traces),
     path("api/v1/developer", developer),
