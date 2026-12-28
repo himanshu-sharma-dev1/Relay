@@ -24,6 +24,11 @@ export async function testClients({ page, button, sizes }) {
   await button("Export spans").waitFor();
   await sizes("client-traces");
   await button("Integration guide").click();
+  await button("OpenTelemetry").click();
+  await page
+    .getByText("python examples/fielddesk/otel.py", { exact: true })
+    .waitFor();
+  await sizes("otel-guide");
   await button("n8n").click();
   const download = page.waitForEvent("download");
   await button("Download n8n workflow").click();

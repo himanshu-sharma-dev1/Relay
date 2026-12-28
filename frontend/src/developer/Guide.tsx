@@ -13,6 +13,12 @@ const recipes = {
     command: "python -m pip install ./clients/python",
     code: 'import os\nfrom relay_sdk import Client, observe\n\napp = Client(os.environ["RELAY_TRACE_KEY"])\n\n@observe("Normalize", kind="tool")\ndef normalize(value):\n    return value.strip().lower()\n\nwith app.trace("Support intake") as trace:\n    with trace.span("Prepare", "chain"):\n        normalize("Where is my order?")\nprint(trace.receipt)',
   },
+  OpenTelemetry: {
+    text: "Choose a trace key for RELAY_TRACE_KEY. Send uncompressed OTLP/HTTP protobuf to http://127.0.0.1:1654/api/v1/otlp/v1/traces with Bearer authorization. This example checks a training invoice in a separate process. Use generic span and model names.",
+    command:
+      "python -m pip install opentelemetry-sdk opentelemetry-exporter-otlp-proto-http",
+    code: "python examples/fielddesk/otel.py",
+  },
   LangChain: {
     text: "Attach the callback to an existing runnable. This example runs two Python steps without a hosted call, using RELAY_TRACE_KEY.",
     command: 'python -m pip install "./clients/python[langchain]"',

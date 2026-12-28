@@ -28,7 +28,7 @@ const catalog: [Screen, string, string?, string?][] = [
   ["datasets", "Import labeled cases from JSON or CSV"],
   ["experiments", "Compare versions, run evaluations and export a report"],
   ["fielddesk", "Queue cases and verify receipts"],
-  ["developer", "Python SDK, API keys, MCP, n8n and LangChain"],
+  ["developer", "Python SDK, API keys, MCP, n8n, LangChain and OpenTelemetry"],
   ["assistant", "Investigate with LangGraph and Gemini"],
   ["builds", "GitHub Actions, jobs and failures"],
   ["flows", "Design a workflow for incidents"],

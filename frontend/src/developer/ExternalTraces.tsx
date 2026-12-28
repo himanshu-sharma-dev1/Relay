@@ -14,7 +14,13 @@ export default function ExternalTraces({
   const [q, search] = useState(""),
     [id, pick] = useState<number>();
   const rows = records.filter((r) =>
-    [r.name, r.client, r.trace_id, ...r.spans.map((s) => s.name)]
+    [
+      r.name,
+      r.client,
+      r.format === "otlp" ? "OpenTelemetry OTLP" : "",
+      r.trace_id,
+      ...r.spans.map((s) => s.name),
+    ]
       .join(" ")
       .toLowerCase()
       .includes(q.toLowerCase()),
@@ -44,7 +50,7 @@ export default function ExternalTraces({
               </small>
               <small>
                 {duration(r.ms)} · {r.spans.length} spans ·{" "}
-                {r.failed ? "Error" : "Complete"}
+                {r.failed ? "Error" : r.incomplete ? "Partial" : "Complete"}
               </small>
             </span>
           </button>
@@ -57,8 +63,8 @@ export default function ExternalTraces({
       <Cable />
       <h3>Trace an app outside Relay</h3>
       <p>
-        Send spans from a Python function or LangChain runnable. No model is
-        needed.
+        Send spans from OpenTelemetry, a Python function or LangChain. No model
+        is needed.
       </p>
       <button onClick={guide}>See integration guide</button>
     </div>
@@ -85,7 +91,20 @@ function Tree({ record: r }: { record: External }) {
           Export spans
         </button>
       </div>
-      <code>{r.trace_id}</code>
+      <div className="wb-row">
+        <code>{r.trace_id}</code>
+        <small>
+          {r.format === "otlp"
+            ? "OpenTelemetry · OTLP/HTTP"
+            : "Relay SDK · HTTP"}
+        </small>
+      </div>
+      {r.incomplete && (
+        <p className="wb-notice">
+          Parent spans are missing. Refresh after the exporter sends the
+          remaining spans.
+        </p>
+      )}
       <div className="wb-row">
         <b>{duration(r.ms)}</b>
         <b>{r.spans.length} spans</b>

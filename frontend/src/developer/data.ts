@@ -12,6 +12,8 @@ export type Access = {
   created: string;
 };
 export type External = {
+  format?: "otlp";
+  incomplete?: boolean;
   id: number;
   client: string;
   name: string;
