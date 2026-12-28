@@ -110,7 +110,11 @@ export default function Team({ desk }: PageProps) {
       }
       tools={
         manager ? (
-          <button className="primary" onClick={() => start("add")}>
+          <button
+            className="primary"
+            disabled={!data || busy}
+            onClick={() => start("add")}
+          >
             <UserRoundPlus />
             Add member
           </button>

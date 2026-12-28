@@ -29,7 +29,23 @@ try {
   await page.getByLabel("Username").fill(process.env.RELAY_TEST_LOGIN);
   await page.getByLabel("Password").fill(process.env.RELAY_TEST_PASSWORD);
   await button("Sign in").click();
+  // A manager can switch tabs before the membership request has returned.
+  let unblock;
+  const waiting = new Promise((resolve) => {
+    unblock = resolve;
+  });
+  await page.route(
+    "**/api/v1/team",
+    async (route) => {
+      await waiting;
+      await route.continue();
+    },
+    { times: 1 },
+  );
   await button("Team access").click();
+  await button("Add member").waitFor();
+  assert.equal(await button("Add member").isDisabled(), true);
+  unblock();
   await button("Add member").click();
   await page.getByLabel("Existing username").fill("dispatcher");
   await page.getByLabel("Workspace role").selectOption("operator");
