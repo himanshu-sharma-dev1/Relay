@@ -37,7 +37,7 @@ def studio(request):
     if op == "preview":
         return Response(preview(validate(Case(data=data.get("case")))))
     if op == "save-case":
-        if role != "demo":
+        if role in ("viewer", "snapshot") or not ws.synthetic:
             raise PermissionDenied()
         case = validate(Case(data=data.get("case")))
         return Response(create_case(ws, actor, case, data.get("token")))

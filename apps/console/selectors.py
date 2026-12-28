@@ -34,6 +34,7 @@ def base(ws, role, actor):
     return {
         "workspace": ws.name,
         "role": role,
+        "training": ws.training,
         "actor": actor,
         "snapshotAt": ws.snapshot_at,
         "intelligence": mode(ws),

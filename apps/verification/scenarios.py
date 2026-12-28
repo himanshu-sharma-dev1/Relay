@@ -17,7 +17,7 @@ def fixtures():
 
 @transaction.atomic
 def seed(workspace):
-    if not workspace.sandbox or not settings.DEMO:
+    if not workspace.synthetic:
         raise ValueError("Only synthetic workspaces can be seeded")
     for i, item in enumerate(fixtures()):
         key = f"ENQ-{1040 + i}"

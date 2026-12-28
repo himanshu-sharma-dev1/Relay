@@ -5,8 +5,22 @@ from django.db import models
 class Workspace(models.Model):
     name = models.CharField(max_length=100)
     sandbox = models.BooleanField(default=False)
+    training = models.BooleanField(default=False)
     snapshot_at = models.DateTimeField(null=True, blank=True)
     source = models.CharField(max_length=64, unique=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(training=False)
+                | models.Q(sandbox=True, snapshot_at__isnull=True),
+                name="training_requires_sandbox",
+            )
+        ]
+
+    @property
+    def synthetic(self):
+        return self.sandbox and self.training != settings.DEMO
 
     def __str__(self):
         return self.name

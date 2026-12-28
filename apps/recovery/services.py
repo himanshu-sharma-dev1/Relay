@@ -11,25 +11,53 @@ from apps.incidents.models import Activity
 from apps.ingestion.models import Enquiry
 from apps.verification.errors import Stale
 from apps.verification.services import inspect_snapshot
+from apps.workspaces.models import Membership
 
 from .models import Plan
 
 
 def eligible(row, obs):
-    if not settings.DEMO or not row.workspace.sandbox or not obs or obs.status != "mismatch":
+    if not row.workspace.synthetic or not obs or obs.status != "mismatch":
         return False
     if row.run == "n8n-lab" and (
-        not settings.RELAY_N8N_LAB
+        row.workspace.training
+        or not settings.RELAY_N8N_LAB
         or Plan.objects.filter(
             observation__enquiry=row, state__in=["dispatching", "review"]
         ).exists()
     ):
         return False
-    return len(obs.jobs) == 1 and obs.jobs[0]["branch"] == row.branch and not obs.jobs[0]["owner"]
+    return (
+        len(row.branch.title()) <= 75
+        and len(obs.jobs) == 1
+        and obs.jobs[0]["branch"] == row.branch
+        and not obs.jobs[0]["owner"]
+    )
+
+
+def require_member(row, actor, user, *, reviewing=False):
+    if not row.workspace.training:
+        return
+    if not user or not user.is_authenticated or actor != user.username:
+        raise PermissionDenied()
+    roles = ["reviewer"] if reviewing else ["operator", "reviewer", "manager"]
+    if (
+        not Membership.objects.select_for_update(of=("self",))
+        .filter(
+            workspace_id=row.workspace_id,
+            user=user,
+            active=True,
+            user__is_active=True,
+            role__in=roles,
+        )
+        .first()
+    ):
+        raise PermissionDenied()
 
 
 @transaction.atomic
-def preview(row, revision, actor):
+def preview(row, revision, actor, *, user=None):
+    require_member(row, actor, user)
     row = Enquiry.objects.select_for_update().get(pk=row.pk)
     obs = row.observations.last()
     if not eligible(row, obs) or revision != obs.revision:
@@ -42,6 +70,7 @@ def preview(row, revision, actor):
         expires_at=timezone.now() + timedelta(minutes=10),
         target=obs.jobs[0]["job_id"],
         proposed_by=actor,
+        proposer=user,
         new_owner=f"{row.branch.title()} desk",
     )
     Activity.objects.create(
@@ -51,10 +80,13 @@ def preview(row, revision, actor):
 
 
 @transaction.atomic
-def review(row, plan_id, actor, reason, approve):
+def review(row, plan_id, actor, reason, approve, *, user=None):
+    require_member(row, actor, user, reviewing=True)
     row = Enquiry.objects.select_for_update().get(pk=row.pk)
     plan = Plan.objects.select_for_update().filter(pk=plan_id, observation__enquiry=row).first()
-    if not plan or not settings.DEMO or not row.workspace.sandbox or actor == plan.proposed_by:
+    if not plan or not row.workspace.synthetic or actor == plan.proposed_by:
+        raise PermissionDenied()
+    if row.workspace.training and (not plan.proposer_id or user.pk == plan.proposer_id):
         raise PermissionDenied()
     if plan.state != "proposed":
         return plan
@@ -70,6 +102,7 @@ def review(row, plan_id, actor, reason, approve):
     ):
         raise Stale()
     plan.reviewed_by = actor
+    plan.reviewer = user
     plan.reason = reason
     plan.state = "cancelled"
     if approve:

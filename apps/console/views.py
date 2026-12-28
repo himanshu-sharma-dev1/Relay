@@ -44,7 +44,7 @@ def start(request):
         return JsonResponse({}, status=403)
     previous = request.session.get("sandbox")
     if previous:
-        Workspace.objects.filter(pk=previous, sandbox=True).delete()
+        Workspace.objects.filter(pk=previous, sandbox=True, training=False).delete()
     ws = Workspace.objects.create(name="Eastside Services", source=uuid4().hex, sandbox=True)
     seed(ws)
     request.session["sandbox"] = ws.pk
@@ -62,7 +62,9 @@ def scope(request):
         )
         return ws, "snapshot", "Local operator"
     if settings.DEMO:
-        ws = get_object_or_404(Workspace, pk=request.session.get("sandbox"), sandbox=True)
+        ws = get_object_or_404(
+            Workspace, pk=request.session.get("sandbox"), sandbox=True, training=False
+        )
         return ws, "demo", "Demo operator"
     return membership(request)
 
@@ -76,11 +78,13 @@ def inbox(request):
     if (
         settings.DEMO
         and not (enabled() and request.session.get("csv"))
-        and not Workspace.objects.filter(pk=request.session.get("sandbox"), sandbox=True).exists()
+        and not Workspace.objects.filter(
+            pk=request.session.get("sandbox"), sandbox=True, training=False
+        ).exists()
     ):
         return Response({"initialize": True})
     ws, role, actor = scope(request)
-    live = not ws.sandbox and not ws.snapshot_at
+    live = (not ws.sandbox or ws.training) and not ws.snapshot_at
     return Response(
         {
             **inbox_data(ws, role, actor, request.query_params),
@@ -145,6 +149,14 @@ def detail(request, pk):
             "plan": {
                 "id": plan.pk,
                 "owner": plan.new_owner,
+                "author": plan.proposed_by,
+                "canReview": role == "demo"
+                or (
+                    ws.training
+                    and role == "reviewer"
+                    and plan.proposer_id is not None
+                    and request.user.pk != plan.proposer_id
+                ),
                 "expires": plan.expires_at,
                 "target": plan.target,
             }
@@ -188,9 +200,9 @@ def action(request, pk, operation):
     if operation in ("assign", "release", "note"):
         triage(row, obs.revision, actor, operation, request.data.get("text"))
     elif operation == "preview":
-        preview(row, obs.revision, actor)
+        preview(row, obs.revision, actor, user=request.user if ws.training else None)
     elif operation in ["approve", "cancel"]:
-        if role != "demo":
+        if role != "demo" and not (ws.training and role == "reviewer"):
             raise PermissionDenied()
         reason = request.data.get("reason")
         plan_id = request.data.get("plan")
@@ -200,8 +212,11 @@ def action(request, pk, operation):
             or type(plan_id) is not int
         ):
             raise ValidationError({"detail": "Enter a review reason and select a valid plan."})
-        reviewer = recovery_lab.review if row.run == lab.RUN else review
-        reviewer(row, plan_id, "Demo reviewer", reason.strip(), operation == "approve")
+        if ws.training:
+            review(row, plan_id, actor, reason.strip(), operation == "approve", user=request.user)
+        else:
+            reviewer = recovery_lab.review if row.run == lab.RUN else review
+            reviewer(row, plan_id, "Demo reviewer", reason.strip(), operation == "approve")
     elif operation == "recheck" and ws.sandbox:
         inspect_snapshot(row)
     else:

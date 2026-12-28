@@ -1,6 +1,5 @@
 """Inject one condition into the current demo case without touching the source ledger."""
 
-from django.conf import settings
 from django.db import transaction
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
@@ -13,7 +12,7 @@ from .services import inspect_snapshot
 @transaction.atomic
 def simulate(row, scenario, revision):
     row = Enquiry.objects.select_for_update().get(pk=row.pk)
-    if not settings.DEMO or not row.workspace.sandbox:
+    if not row.workspace.synthetic:
         raise PermissionDenied()
     if row.observations.last().revision != revision:
         raise ValidationError({"detail": "Refresh before running another scenario."})

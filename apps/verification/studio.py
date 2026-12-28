@@ -5,7 +5,6 @@ from datetime import timedelta
 from hashlib import sha256
 from uuid import UUID
 
-from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -74,7 +73,7 @@ def store_suite(ws, actor, data):
 
 @transaction.atomic
 def create_case(ws, actor, case, token):
-    if not settings.DEMO or not ws.sandbox:
+    if not ws.synthetic:
         raise PermissionDenied()
     try:
         key = "STU-" + UUID(str(token)).hex

@@ -1,5 +1,6 @@
 """Membership resolution is per request. Switching tabs cannot switch a write target."""
 
+from django.db.models import Q
 from rest_framework.exceptions import PermissionDenied
 
 from .models import Membership
@@ -8,10 +9,10 @@ from .models import Membership
 def access(user):
     return (
         Membership.objects.filter(
+            Q(workspace__sandbox=False) | Q(workspace__training=True),
             user=user,
             user__is_active=True,
             active=True,
-            workspace__sandbox=False,
             workspace__snapshot_at__isnull=True,
         )
         .select_related("workspace")

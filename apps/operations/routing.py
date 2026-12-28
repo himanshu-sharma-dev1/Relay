@@ -18,7 +18,7 @@ EXCEPTIONS = ("missing", "duplicate", "mismatch", "unknown")
 
 
 def operators(ws):
-    if ws.sandbox:
+    if ws.sandbox and not ws.training:
         return ["Demo operator", "Demo reviewer"]
     return list(
         Membership.objects.filter(workspace=ws, active=True, user__is_active=True)

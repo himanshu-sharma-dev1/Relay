@@ -26,7 +26,7 @@ def roster(ws, role):
         .order_by()
         .values_list("owner", "n")
     )
-    if ws.sandbox:
+    if ws.sandbox and not ws.training:
         members = [
             {"id": i, "username": "Demo " + r, "role": r, "active": True, "version": 1}
             for i, r in enumerate(("operator", "reviewer"), 1)
@@ -95,7 +95,7 @@ def persist(member, actor, operation):
 
 @transaction.atomic
 def manage(ws, role, actor, data):
-    if role != "manager" or ws.sandbox or ws.snapshot_at:
+    if role != "manager" or (ws.sandbox and not ws.training) or ws.snapshot_at:
         raise PermissionDenied()
     Workspace.objects.select_for_update().get(pk=ws.pk)
     members = Membership.objects.filter(workspace=ws)
