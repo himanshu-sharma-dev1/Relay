@@ -1,0 +1,44 @@
+from django.shortcuts import get_object_or_404
+from django.views.decorators.csrf import csrf_protect
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+
+from apps.verification.studio import create_case, describe, store_suite, suite_id
+from apps.verification.suites import Case, Pack, builtins, preview, run, validate
+
+from .views import scope
+
+
+@api_view(["GET", "POST"])
+@permission_classes([AllowAny])
+@csrf_protect
+def studio(request):
+    ws, role, actor = scope(request)
+    if request.method == "GET":
+        return Response(
+            {"pack": builtins(), "saved": [describe(s) for s in ws.suites.defer("pack")]}
+        )
+    data = request.data
+    if not isinstance(data, dict):
+        raise ValidationError({"detail": "Provide a valid scenario request."})
+    op = data.get("operation")
+    if op == "load":
+        suite = get_object_or_404(ws.suites, pk=suite_id(data))
+        return Response({**describe(suite), "pack": suite.pack})
+    if op == "save-suite":
+        if role not in ("demo", "operator", "reviewer"):
+            raise PermissionDenied()
+        return Response(store_suite(ws, actor, data))
+    if op == "run":
+        pack = validate(Pack(data=data.get("pack")))
+        return Response({**run(pack), "pack": pack})
+    if op == "preview":
+        return Response(preview(validate(Case(data=data.get("case")))))
+    if op == "save-case":
+        if role != "demo":
+            raise PermissionDenied()
+        case = validate(Case(data=data.get("case")))
+        return Response(create_case(ws, actor, case, data.get("token")))
+    raise ValidationError({"detail": "Choose an available studio operation."})
