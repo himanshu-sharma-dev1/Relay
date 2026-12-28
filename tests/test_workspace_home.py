@@ -1,0 +1,46 @@
+from unittest.mock import patch
+
+from django.test import override_settings
+
+from .test_studio_agents import ROOT, PersonalCase
+
+
+class WorkspaceTests(PersonalCase):
+    @patch("apps.projects.sources.fielddesk_items", return_value=[])
+    def test_workspace_summary_scopes_real_counts_and_redacts_contents(self, _):
+        self.make_agent()
+        self.ws.project_runs.create(
+            actor="different",
+            project="support",
+            source="Hidden",
+            signature="111",
+            model="example",
+            prompt="other",
+            report={},
+        )
+        self.ws.project_runs.create(
+            actor=self.user.username,
+            project="support",
+            source="Manual input",
+            signature="123",
+            model="example",
+            prompt="sensitive instruction",
+            report={
+                "trace": [{"label": "Generate", "ms": 1000}],
+                "passed": False,
+                "output": {"reply": "secret output"},
+                "checks": {"Team": False},
+                "ms": 1001.1,
+            },
+        )
+        response = self.client.get(ROOT + "workspace-home")
+        self.assertEqual(response.status_code, 200)
+        info = response.json()
+        self.assertEqual(info["totals"]["runs"], 1)
+        self.assertEqual(info["totals"]["agents"], 1)
+        self.assertEqual(len(info["runs"]), 1)
+        self.assertNotIn("secret output", str(info))
+        self.assertNotIn("sensitive instruction", str(info))
+        self.assertNotIn("Hidden", str(info))
+        with override_settings(DEMO=True):
+            self.assertEqual(self.client.get(ROOT + "workspace-home").status_code, 403)

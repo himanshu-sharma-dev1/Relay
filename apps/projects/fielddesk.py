@@ -102,8 +102,12 @@ def fielddesk(request):
     history = history_for(ws, actor)
     if key is not None:
         return Response(describe(key, history.filter(source=key), True))
+    return Response({"items": listing(history)})
+
+
+def listing(history):
     index = [item["id"] for item in sources.fielddesk_items()]
     selected = {key: [] for key in index}
     for run in history.filter(source__in=index):
         selected[run.source].append(run)
-    return Response({"items": [describe(key, selected[key]) for key in index]})
+    return [describe(key, selected[key]) for key in index]
