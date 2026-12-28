@@ -1,0 +1,91 @@
+import { useState } from "react";
+import { Download, Copy, Check } from "lucide-react";
+import { Tabs, saveFile } from "../workbench/shared";
+import workflow from "../../../examples/n8n-agent.json";
+const recipes = {
+  "Python SDK": {
+    text: "Install from the Relay checkout. Set RELAY_CLIENT_KEY to an invocation key in your process environment. Use one stable request ID per input.",
+    command: "python -m pip install ./clients/python",
+    code: 'from relay_sdk import Client\n\napp = Client()\nprint(app.status())\nrun = app.invoke("My parcel arrived damaged.", request_id="parcel-0001")\nassert app.receipt("parcel-0001") == run\nprint(run["passed"], run["output"])',
+  },
+  Tracing: {
+    text: "Use a trace key as RELAY_TRACE_KEY. Instrument your own code with nested Python timers. Arguments and return values stay in the app. Keep span names generic.",
+    command: "python -m pip install ./clients/python",
+    code: 'import os\nfrom relay_sdk import Client, observe\n\napp = Client(os.environ["RELAY_TRACE_KEY"])\n\n@observe("Normalize", kind="tool")\ndef normalize(value):\n    return value.strip().lower()\n\nwith app.trace("Support intake") as trace:\n    with trace.span("Prepare", "chain"):\n        normalize("Where is my order?")\nprint(trace.receipt)',
+  },
+  LangChain: {
+    text: "Attach the callback to an existing runnable. This example runs two Python steps without a hosted call, using RELAY_TRACE_KEY.",
+    command: 'python -m pip install "./clients/python[langchain]"',
+    code: "python examples/fielddesk/observed.py",
+  },
+  n8n: {
+    text: "Import this manual workflow into an n8n instance running directly on this computer. In each HTTP node, select a Header Auth credential named Authorization with value Bearer followed by a space and the invocation key. The file contains no keys.",
+    command: "Manual trigger → Ask Relay → Read saved receipt",
+    code: "POST /api/v1/sdk/invoke\nPOST /api/v1/sdk/receipt\n\nChange the example text before executing. Each fresh execution ID starts a new model run.",
+  },
+  MCP: {
+    text: "Run the optional stdio server as a local MCP tool in a client that inherits RELAY_CLIENT_KEY. Pin it to a published agent. Keep approval enabled before invoking Gemini.",
+    command: 'python -m pip install "./clients/python[mcp]"',
+    code: '{\n  "mcpServers": {\n    "relay": {\n      "command": "relay-mcp",\n      "args": []\n    }\n  }\n}\n\nTools available\nrelay_status()\nrelay_invoke(text, request_id)\nrelay_receipt(request_id)',
+  },
+  HTTP: {
+    text: "Any local app can POST JSON to a scoped endpoint. An invocation key can read status and receipts. A trace key can read status and write timing data. Cloud-hosted Zapier and Make cannot connect to this loopback listener.",
+    command: "POST http://127.0.0.1:1654/api/v1/sdk/status",
+    code: 'curl --fail-with-body -X POST http://127.0.0.1:1654/api/v1/sdk/status -H "Authorization: Bearer $RELAY_CLIENT_KEY" -H "Content-Type: application/json" -d \'{}\'',
+  },
+};
+export function Snippet({ value }: { value: string }) {
+  const [message, say] = useState("");
+  return (
+    <div className="dev-snippet">
+      <pre>{value}</pre>
+      <button
+        aria-label="Copy snippet"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value);
+            say("Copied");
+          } catch {
+            say("Select text to copy");
+          }
+          setTimeout(() => say(""), 2000);
+        }}
+      >
+        {message ? (
+          <>
+            <Check />
+            {message}
+          </>
+        ) : (
+          <Copy />
+        )}
+      </button>
+    </div>
+  );
+}
+export default function Guide() {
+  const [selected, pick] = useState<keyof typeof recipes>("Python SDK");
+  const item = recipes[selected];
+  return (
+    <section className="wb-stack wb-card">
+      <Tabs
+        tabs={Object.keys(recipes) as (keyof typeof recipes)[]}
+        value={selected}
+        onChange={pick}
+      />
+      <h3>{selected}</h3>
+      <p>{item.text}</p>
+      <Snippet value={item.command} />
+      <Snippet value={item.code} />
+      {selected === "n8n" && (
+        <button
+          className="primary"
+          onClick={() => saveFile("relay-n8n", workflow)}
+        >
+          <Download />
+          Download n8n workflow
+        </button>
+      )}
+    </section>
+  );
+}

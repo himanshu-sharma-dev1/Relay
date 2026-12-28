@@ -28,6 +28,7 @@ const sections = {
   agents: lazy(() => import("./workbench/Agents")),
   datasets: lazy(() => import("./evaluate/Datasets")),
   experiments: lazy(() => import("./evaluate/Experiments")),
+  developer: lazy(() => import("./developer/Developer")),
   traces: lazy(() => import("./observe/Explorer")),
   knowledge: lazy(() => import("./workbench/Knowledge")),
   projects: lazy(() => import("./projects/Projects")),

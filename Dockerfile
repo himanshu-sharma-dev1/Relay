@@ -3,6 +3,7 @@ WORKDIR /ui
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
+COPY examples/n8n-agent.json /examples/n8n-agent.json
 RUN npm run build
 
 FROM python:3.12-slim

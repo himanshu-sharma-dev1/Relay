@@ -366,9 +366,8 @@ export default function Projects({ desk }: PageProps) {
                                     "#" + run.source.split("#")[1] + " ·",
                                   ),
                                 )?.id
-                              : run.source === "Manual input"
-                                ? ""
-                                : run.source,
+                              : (rows.find((r) => r.id === run.source)?.id ??
+                                  ""),
                           );
                           write("");
                           preview(undefined);
@@ -396,6 +395,11 @@ export default function Projects({ desk }: PageProps) {
                           Open Build monitor
                         </button>
                       </>
+                    ) : run.source.startsWith("Client · ") ? (
+                      <p>
+                        Read the receipt using the requesting client's key. No
+                        draft is sent to Fielddesk.
+                      </p>
                     ) : run.source === "Manual input" ? (
                       <p>
                         Manual input has no external destination. Export the

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { testClients } from "./developer.e2e.mjs";
 export async function testWorkbench({ page, button }) {
   page.setDefaultTimeout(10000);
   const shot = async (name) => {
@@ -128,4 +129,5 @@ export async function testWorkbench({ page, button }) {
   const download = page.waitForEvent("download");
   await button("Report JSON").click();
   assert.match((await download).suggestedFilename(), /relay-experiment-.*json/);
+  await testClients({ page, button, sizes });
 }

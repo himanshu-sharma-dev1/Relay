@@ -1,0 +1,16 @@
+{
+ "name":"Relay · Published agent and receipt",
+ "active": false,
+ "settings":{"executionOrder":"v1"},
+ "nodes":[
+   {"id":"manual","type":"n8n-nodes-base.manualTrigger","typeVersion":1,"name":"Start manually","position":[0,0],"parameters":{}},
+   {"id":"agent","type":"n8n-nodes-base.httpRequest","typeVersion":4.2,"name":"Ask Relay","position":[240,0],
+    "parameters":{"method":"POST","url":"http://127.0.0.1:1654/api/v1/sdk/invoke","authentication":"genericCredentialType","genericAuthType":"httpHeaderAuth","sendBody":true,"specifyBody":"json","jsonBody":"={{ JSON.stringify({ request_id: 'n8n-' + $execution.id, text: 'My parcel arrived damaged. How do I report it?' }) }}","options":{"timeout":40000}}},
+   {"id":"read","type":"n8n-nodes-base.httpRequest","typeVersion":4.2,"name":"Read saved receipt","position":[490,0],
+    "parameters":{"method":"POST","url":"http://127.0.0.1:1654/api/v1/sdk/receipt","authentication":"genericCredentialType","genericAuthType":"httpHeaderAuth","sendBody":true,"specifyBody":"json","jsonBody":"={{ JSON.stringify({ request_id: $json.request_id }) }}","options":{"timeout":10000}}}
+ ],
+ "connections":{
+  "Start manually":{"main":[[{"node":"Ask Relay","type":"main","index":0}]]},
+  "Ask Relay":{"main":[[{"node":"Read saved receipt","type":"main","index":0}]]}
+ }
+}

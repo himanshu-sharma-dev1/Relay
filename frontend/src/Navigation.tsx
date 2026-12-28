@@ -5,6 +5,7 @@ import {
   Waypoints,
   RadioTower,
   Database,
+  PlugZap,
   ChartGantt,
   Workflow,
   Orbit,
@@ -201,6 +202,8 @@ export function Navigation({ desk }: { desk: Desk }) {
               ["datasets", Database],
               ["experiments", FlaskConical],
             ])}
+            <h3>Connect</h3>
+            {links([["developer", PlugZap]])}
             <h3>Automation</h3>
             {links([
               ["control", RadioTower],
