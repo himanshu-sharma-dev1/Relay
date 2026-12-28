@@ -11,6 +11,8 @@ from apps.console import imports, overview, plugins, pulse, studio, views
 from apps.flows.views import flows
 from apps.ingestion.views import Receive
 from apps.operations import views as operations
+from apps.projects.datasets import datasets
+from apps.projects.experiments import experiments
 from apps.projects.knowledge import knowledge
 from apps.projects.observe import traces
 from apps.projects.registry import registry
@@ -43,6 +45,8 @@ urlpatterns += [
     path("api/v1/projects", projects),
     path("api/v1/registry", registry),
     path("api/v1/traces", traces),
+    path("api/v1/datasets", datasets),
+    path("api/v1/experiments", experiments),
     path("api/v1/knowledge", knowledge),
     path("api/v1/flows", flows),
     path("api/v1/pulse", pulse.pulse),

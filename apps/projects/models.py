@@ -63,3 +63,34 @@ class Review(models.Model):
     rating = models.CharField(max_length=16)
     note = models.TextField(blank=True)
     updated = models.DateTimeField(auto_now=True)
+
+
+class Dataset(models.Model):
+    workspace = models.ForeignKey(
+        "workspaces.Workspace", on_delete=models.CASCADE, related_name="evaluation_sets"
+    )
+    name = models.CharField(max_length=90)
+    project = models.CharField(max_length=20)
+    cases = models.JSONField()
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class Experiment(models.Model):
+    dataset = models.ForeignKey(Dataset, on_delete=models.CASCADE, related_name="experiments")
+    actor = models.CharField(max_length=150)
+    baseline = models.ForeignKey(AgentRevision, on_delete=models.CASCADE, related_name="+")
+    candidate = models.ForeignKey(
+        AgentRevision, on_delete=models.CASCADE, related_name="+", null=True
+    )
+    cells = models.JSONField(default=list)
+    signatures = models.JSONField()
+    lease = models.DateTimeField(null=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def versions(self):
+        return [self.baseline, self.candidate] if self.candidate_id else [self.baseline]
+
+    @property
+    def complete(self):
+        return len(self.cells) == len(self.signatures)
