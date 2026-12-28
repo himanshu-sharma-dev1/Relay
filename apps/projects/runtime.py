@@ -66,7 +66,13 @@ def stages(project, data, prompt, judge, *, config=None, spans=None):
             span(name, at, error=str(e))
             return None
         except httpx.HTTPStatusError as exc:
-            span(name, at, error=f"Gemini returned HTTP {exc.response.status_code}.")
+            code = exc.response.status_code
+            message = f"Gemini returned HTTP {code}."
+            if code in (404, 503):
+                message += (
+                    " Try another model in AI projects or save a version with a different model."
+                )
+            span(name, at, error=message)
             return None
         except httpx.HTTPError:
             span(name, at, error="Could not reach Gemini. Check your connection and retry.")

@@ -115,7 +115,7 @@ class StudioAgentTests(PersonalCase):
         rev = self.make_agent(
             model="gemini-3.1-flash-lite",
             judge=True,
-            judge_model="gemini-2.5-flash-lite",
+            judge_model="gemini-3.5-flash-lite",
             rubric="Check the date.",
         )
         source = {"project": "assistant", "revision": rev["id"], "text": "When?"}
@@ -128,11 +128,11 @@ class StudioAgentTests(PersonalCase):
         data = self.post("projects", "run", **source, signature=sig, model="bad").json()
         calls = model.call_args_list
         self.assertEqual(
-            [c.args[0].model for c in calls], ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite"]
+            [c.args[0].model for c in calls], ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]
         )
         self.assertIn("Check the date.", calls[1].args[1])
-        self.assertEqual(data["trace"][-1]["model"], "gemini-2.5-flash-lite")
-        self.assertAlmostEqual(data["trace"][-1]["usd"], 0.000014)
+        self.assertEqual(data["trace"][-1]["model"], "gemini-3.5-flash-lite")
+        self.assertAlmostEqual(data["trace"][-1]["usd"], 0.000055)
         self.assertEqual(data["model"], "gemini-3.1-flash-lite")
         self.assertEqual(
             self.post("registry", "save", model="other", **self.instruction).status_code, 400

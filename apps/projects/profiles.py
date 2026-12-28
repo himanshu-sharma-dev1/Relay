@@ -12,7 +12,11 @@ RATES = {
 
 
 def models():
-    return list(dict.fromkeys([settings.RELAY_GEMINI_MODEL, *RATES]))
+    return list(
+        dict.fromkeys(
+            [settings.RELAY_GEMINI_MODEL, "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]
+        )
+    )
 
 
 def profile(data):

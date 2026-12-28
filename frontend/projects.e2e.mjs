@@ -26,7 +26,7 @@ try {
   await button("Inspect input").click();
   await page
     .getByRole("combobox", { name: "Judge model" })
-    .selectOption("gemini-2.5-flash-lite");
+    .selectOption("gemini-3.1-flash-lite");
   await page
     .getByLabel("Evaluation rubric")
     .fill("Check grounded recommendations.");
@@ -34,7 +34,7 @@ try {
   await page.getByText("Tokens in").waitFor();
   await button("Evaluate").click();
   await page.getByText("5 / 5").waitFor();
-  await page.getByText("Gemini judge · gemini-2.5-flash-lite").waitFor();
+  await page.getByText("Gemini judge · gemini-3.1-flash-lite").waitFor();
   await button("Operate").click();
   await page.getByText(/Manual input has no external/).waitFor();
   for (const width of [1280, 768, 390, 320]) {

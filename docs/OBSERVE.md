@@ -28,7 +28,7 @@ Relay multiplies reported tokens by the [standard Gemini text prices](https://ai
 | --- | ---: | ---: |
 | Gemini 3.5 Flash-Lite | 0.30 | 2.50 |
 | Gemini 3.1 Flash-Lite | 0.25 | 1.50 |
-| Gemini 2.5 Flash-Lite | 0.10 | 0.40 |
+| Gemini 2.5 Flash-Lite (historical) | 0.10 | 0.40 |
 
  This is a reference estimate. The provider account determines actual charges. Unknown models show a dash. Retain historic recorded amounts when a rate changes.
 

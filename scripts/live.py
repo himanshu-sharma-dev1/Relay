@@ -33,6 +33,7 @@ def configure():
         RELAY_DEMO="0",
         RELAY_PERSONAL="1",
         RELAY_AI_PROVIDER="gemini",
+        RELAY_GEMINI_MODEL=os.environ.get("RELAY_GEMINI_MODEL", "gemini-3.1-flash-lite"),
         GEMINI_API_KEY="",
         RELAY_ACTIONS_SOURCE="engineering",
         RELAY_LOCAL_IMPORT="0",
