@@ -116,3 +116,22 @@ class PipelineRun(models.Model):
     events = models.JSONField(default=list)
     lease = models.DateTimeField(null=True)
     created = models.DateTimeField(auto_now_add=True)
+
+
+class Conversation(models.Model):
+    revision = models.ForeignKey(
+        AgentRevision, on_delete=models.CASCADE, related_name="conversations"
+    )
+    actor = models.CharField(max_length=150)
+    title = models.CharField(max_length=120)
+    archived = models.BooleanField(default=False)
+    updated = models.DateTimeField(auto_now=True)
+
+
+class Exchange(models.Model):
+    conversation = models.ForeignKey(
+        Conversation, on_delete=models.CASCADE, related_name="exchanges"
+    )
+    question = models.TextField()
+    run = models.OneToOneField(ProjectRun, on_delete=models.CASCADE, related_name="exchange")
+    memory = models.PositiveSmallIntegerField(default=0)

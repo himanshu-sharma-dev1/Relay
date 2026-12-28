@@ -14,6 +14,7 @@ from apps.gateway.views import sdk
 from apps.ingestion.views import Receive
 from apps.operations import views as operations
 from apps.projects.datasets import datasets
+from apps.projects.dialogues import dialogues
 from apps.projects.experiments import experiments
 from apps.projects.fielddesk import fielddesk
 from apps.projects.home import home
@@ -56,6 +57,7 @@ urlpatterns += [
     path("api/v1/developer", developer),
     path("api/v1/sdk/<slug:operation>", sdk),
     path("api/v1/datasets", datasets),
+    path("api/v1/dialogues", dialogues),
     path("api/v1/experiments", experiments),
     path("api/v1/knowledge", knowledge),
     path("api/v1/flows", flows),
