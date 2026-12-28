@@ -4,6 +4,8 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.http import JsonResponse
 from django.urls import path
 
+from apps.agents.credentials import gemini
+from apps.agents.views import assistant
 from apps.builds.views import builds
 from apps.console import imports, overview, plugins, pulse, studio, views
 from apps.flows.views import flows
@@ -31,6 +33,8 @@ urlpatterns += [
     path("api/v1/demo/handoff", views.handoff),
     path("api/v1/demo/runs", views.start),
     path("api/v1/import", imports.upload),
+    path("api/v1/assistant", assistant),
+    path("api/v1/assistant/gemini", gemini),
     path("api/v1/builds", builds),
     path("api/v1/flows", flows),
     path("api/v1/pulse", pulse.pulse),

@@ -11,6 +11,8 @@ dependencies = [
   "whitenoise>=6.9",
   "httpx>=0.28,<1",
   "google-auth[requests]>=2.40,<3",
+  "langgraph>=1,<2",
+  "langchain-core>=1,<2",
 ]
 [dependency-groups]
 dev = ["ruff>=0.12", "coverage>=7.8"]

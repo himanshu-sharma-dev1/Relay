@@ -32,6 +32,8 @@ def configure():
         DJANGO_SECRET_KEY=key.read_text(),
         RELAY_DEMO="0",
         RELAY_PERSONAL="1",
+        RELAY_AI_PROVIDER="gemini",
+        GEMINI_API_KEY="",
         RELAY_ACTIONS_SOURCE="engineering",
         RELAY_LOCAL_IMPORT="0",
         RELAY_N8N_LAB="0",

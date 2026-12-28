@@ -115,3 +115,44 @@ class HostedTests(TestCase):
             call_command("configure_gemini", "--save", "--current", stdout=output)
             self.assertEqual(target.stat().st_mode & 0o777, 0o600)
             self.assertNotIn("test-secret", output.getvalue())
+
+    @patch("httpx.Client.post")
+    def test_setup_supports_project_lists_and_stops_at_first_valid_key(self, post):
+        from io import StringIO
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from django.core.management import CommandError, call_command
+
+        with TemporaryDirectory() as folder, self.settings(BASE_DIR=Path(folder)):
+            path = Path(folder) / "input.json"
+            path.write_text(
+                json.dumps(
+                    [
+                        "key-one",
+                        {"key": "key-one"},
+                        {"key": "key-two", "rpm": 99},
+                        "key-three",
+                        "key-four",
+                    ]
+                )
+            )
+            rejected = httpx.Response(401, request=httpx.Request("POST", "https://test.invalid"))
+            post.side_effect = [rejected, rejected, rejected, self.response(self.valid)]
+            log = StringIO()
+            call_command("configure_gemini", "--pool", str(path), "--save", stdout=log)
+            self.assertEqual(post.call_count, 4)
+            self.assertNotIn("key-four", log.getvalue())
+            target = Path(folder) / ".env.gemini"
+            self.assertEqual(target.read_text().strip(), "GEMINI_API_KEY=key-four")
+            post.reset_mock()
+            post.side_effect = [
+                httpx.Response(429, request=httpx.Request("POST", "https://test.invalid"))
+            ]
+            with self.assertRaises(CommandError):
+                call_command("configure_gemini", "--pool", str(path), "--save")
+            self.assertEqual(post.call_count, 1)
+            self.assertEqual(target.read_text().strip(), "GEMINI_API_KEY=key-four")
+            path.write_text('{"key":"not-a-list"}')
+            with self.assertRaises(CommandError):
+                call_command("configure_gemini", "--pool", str(path))

@@ -120,9 +120,7 @@ if not RELAY_GEMINI_KEY and gemini_file.is_file():
         ),
         "",
     )
-RELAY_AI_PROVIDER = os.getenv("RELAY_AI_PROVIDER") or (
-    "gemini" if RELAY_GEMINI_KEY else "compatible" if os.getenv("RELAY_AI_KEY") else "off"
-)
+RELAY_AI_PROVIDER = os.getenv("RELAY_AI_PROVIDER") or ("gemini" if RELAY_GEMINI_KEY else "off")
 if RELAY_AI_PROVIDER == "gemini" and not RELAY_GEMINI_KEY:
     RELAY_GEMINI_KEY = os.getenv("GEMINI_API_KEY", "")
 RELAY_GEMINI_MODEL = os.getenv("RELAY_GEMINI_MODEL", "gemini-3.5-flash-lite")
@@ -169,7 +167,7 @@ def check_reader_settings():
 
 check_reader_settings()
 
-INSTALLED_APPS += ["apps.operations", "apps.flows", "apps.builds"]
+INSTALLED_APPS += ["apps.operations", "apps.flows", "apps.builds", "apps.agents"]
 
 # Workflow metadata has a separate, read-only allowlist from GitHub Issues.
 RELAY_ACTIONS_SOURCE = os.getenv("RELAY_ACTIONS_SOURCE", "")

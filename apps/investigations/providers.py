@@ -28,7 +28,15 @@ class Unavailable(Exception):
     """Only public-safe descriptions belong here."""
 
 
+class KeyRejected(Unavailable):
+    """Only explicit key rejections may advance local setup to the next entry."""
+
+
 def configured():
+    if settings.RELAY_PERSONAL:
+        local = settings.BASE_DIR / ".relay-personal" / "gemini.key"
+        key = local.read_text().strip() if local.is_file() else settings.RELAY_GEMINI_KEY
+        return Provider("Gemini", settings.RELAY_GEMINI_MODEL, GEMINI_URL, key)
     if settings.RELAY_AI_PROVIDER == "gemini":
         return Provider(
             "Gemini", settings.RELAY_GEMINI_MODEL, GEMINI_URL, settings.RELAY_GEMINI_KEY
@@ -44,7 +52,7 @@ def configured():
 
 
 def permitted(ws):
-    return ws.sandbox or settings.RELAY_AI_REDACTED
+    return ws.sandbox or settings.RELAY_AI_REDACTED or settings.RELAY_PERSONAL
 
 
 def mode(ws):
@@ -65,7 +73,7 @@ def reserve():
         raise Unavailable("The daily model request limit was reached.")
 
 
-def complete(provider, context, choices):
+def request_json(provider, prompt, evidence):
     if not provider.key:
         raise Unavailable("A provider credential is required.")
     if not provider.url.startswith("https://"):
@@ -75,8 +83,8 @@ def complete(provider, context, choices):
         "max_tokens": 300,
         "response_format": {"type": "json_object"},
         "messages": [
-            {"role": "system", "content": PROMPT},
-            {"role": "user", "content": json.dumps({"data": context, "allowed": choices})},
+            {"role": "system", "content": prompt},
+            {"role": "user", "content": json.dumps(evidence)},
         ],
     }
     with httpx.Client(
@@ -85,8 +93,11 @@ def complete(provider, context, choices):
         response = client.post(
             provider.url, headers={"Authorization": "Bearer " + provider.key}, json=body
         )
-    if response.status_code in (401, 403):
-        raise Unavailable("The provider rejected its credential or access scope.")
+    if response.status_code in (401, 403) or (
+        response.status_code == 400
+        and ("API_KEY_INVALID" in response.text or "API key not valid" in response.text)
+    ):
+        raise KeyRejected("The provider rejected its credential or access scope.")
     if response.status_code == 429:
         raise Unavailable("The provider rate limit was reached.")
     response.raise_for_status()
@@ -101,6 +112,10 @@ def complete(provider, context, choices):
         if type(n) is int and n >= 0
     )
     return result
+
+
+def complete(provider, context, choices):
+    return request_json(provider, PROMPT, {"data": context, "allowed": choices})
 
 
 def recommend(context, choices):
@@ -125,7 +140,13 @@ def validate(suggestion, facts, choices):
     ):
         raise ValueError("Unsupported evidence or action")
     question = suggestion.get("question")
-    if "question" in suggestion and (
+    if "question" in suggestion:
+        validate_question(question)
+    return check, list(dict.fromkeys(refs)), question
+
+
+def validate_question(question):
+    if (
         not isinstance(question, str)
         or not re.fullmatch(r"[A-Za-z][A-Za-z ,.'’-]{10,218}\?", question)
         or re.search(
@@ -135,4 +156,4 @@ def validate(suggestion, facts, choices):
         )
     ):
         raise ValueError("Unsupported model question")
-    return check, list(dict.fromkeys(refs)), question
+    return question

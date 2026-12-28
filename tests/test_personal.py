@@ -41,3 +41,39 @@ class PairTests(TestCase):
         self.user.is_staff = True
         self.user.save()
         self.assertEqual(self.pair().status_code, 403)
+
+    @patch("apps.agents.credentials.check_key")
+    def test_configure_gemini_only_after_local_pair_and_success(self, check):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from apps.investigations.providers import Unavailable, configured
+        from apps.workspaces.models import Membership, Workspace
+
+        ws = Workspace.objects.create(source="personal", name="Local")
+        Membership.objects.create(workspace=ws, user=self.user, role="manager")
+
+        def configure(key):
+            return self.client.post(
+                "/api/v1/assistant/gemini",
+                {"key": key},
+                content_type="application/json",
+                HTTP_HOST="127.0.0.1:8767",
+            )
+
+        self.assertEqual(configure("blocked").status_code, 403)
+        check.assert_not_called()
+        self.pair()
+        with TemporaryDirectory() as folder, self.settings(BASE_DIR=Path(folder)):
+            directory = Path(folder) / ".relay-personal"
+            directory.mkdir()
+            check.return_value = 19
+            response = configure("valid-synthetic-key")
+            self.assertEqual(response.status_code, 200)
+            self.assertNotIn("valid-synthetic-key", str(response.json()))
+            self.assertEqual(configured().name, "Gemini")
+            self.assertEqual(configured().key, "valid-synthetic-key")
+            self.assertEqual((directory / "gemini.key").stat().st_mode & 0o777, 0o600)
+            check.side_effect = Unavailable("Credential rejected")
+            self.assertEqual(configure("cannot-replace").status_code, 400)
+            self.assertEqual(configured().key, "valid-synthetic-key")
