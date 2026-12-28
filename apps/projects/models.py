@@ -94,3 +94,25 @@ class Experiment(models.Model):
     @property
     def complete(self):
         return len(self.cells) == len(self.signatures)
+
+
+class Pipeline(models.Model):
+    workspace = models.ForeignKey(
+        "workspaces.Workspace", on_delete=models.CASCADE, related_name="agent_pipelines"
+    )
+    name = models.CharField(max_length=96)
+    steps = models.JSONField()
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class PipelineRun(models.Model):
+    pipeline = models.ForeignKey(Pipeline, on_delete=models.CASCADE, related_name="attempts")
+    actor = models.CharField(max_length=150)
+    text = models.TextField()
+    signatures = models.JSONField()
+    state = models.CharField(max_length=20, default="ready")
+    runs = models.JSONField(default=list)
+    version = models.PositiveIntegerField(default=1)
+    events = models.JSONField(default=list)
+    lease = models.DateTimeField(null=True)
+    created = models.DateTimeField(auto_now_add=True)
