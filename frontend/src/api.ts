@@ -17,6 +17,7 @@ export const screens = {
   insights: "Insights",
   connections: "Connections",
   plugins: "Plugins",
+  studio: "Scenario studio",
 };
 export type Screen = keyof typeof screens;
 export type Criteria = {

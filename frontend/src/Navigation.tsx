@@ -10,6 +10,7 @@ import {
   ChartNoAxesCombined,
   Cable,
   Blocks,
+  FlaskConical,
   ChevronsUpDown,
   Sun,
   Moon,
@@ -158,6 +159,7 @@ export function Navigation({ desk }: { desk: Desk }) {
             ["insights", ChartNoAxesCombined],
             ["connections", Cable],
             ["plugins", Blocks],
+            ["studio", FlaskConical],
           ] as const
         ).map(([name, Icon]) => (
           <button

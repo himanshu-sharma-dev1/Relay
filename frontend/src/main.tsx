@@ -1,3 +1,4 @@
+import Studio from "./studio/Studio";
 import Plugins from "./plugins/Plugins";
 import { createRoot } from "react-dom/client";
 import { RefreshCw, Inbox, LoaderCircle } from "lucide-react";
@@ -64,6 +65,8 @@ function App() {
             </div>
           ) : view === "plugins" ? (
             <Plugins desk={desk} />
+          ) : view === "studio" ? (
+            <Studio desk={desk} />
           ) : view === "board" ? (
             <Board desk={desk} />
           ) : view === "rules" ? (

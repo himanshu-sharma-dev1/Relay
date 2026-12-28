@@ -1,3 +1,4 @@
+import { testStudio } from "./studio.e2e.mjs";
 import { testPlugins } from "./plugins.e2e.mjs";
 import { testOperations } from "./operations.e2e.mjs";
 import { chromium } from "playwright";
@@ -44,6 +45,7 @@ try {
     );
   };
   await fits();
+  await testStudio({ page, button, shot, fits });
   await testPlugins({ page, button, shot, fits });
   await testOperations({ page, button, shot, fits });
   await page.locator(".route .stop").first().click();

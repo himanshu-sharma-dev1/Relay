@@ -1,3 +1,4 @@
+import type { StudioDraft } from "./studio/model";
 import { useEffect, useRef, useState } from "react";
 import {
   api,
@@ -24,6 +25,7 @@ const firstScreen = (Object.keys(screens).find((k) => k === url.get("view")) ||
   "inbox") as Screen;
 type LoadMode = "replace" | "poll" | "append";
 export function useInbox() {
+  const studioDraft = useRef<StudioDraft | undefined>(undefined);
   const [box, setBox] = useState<Inbox>(),
     [detail, setDetail] = useState<Detail>(),
     [criteria, setCriteria] = useState<Criteria>(initial);
@@ -48,6 +50,13 @@ export function useInbox() {
     setMobile(false);
   };
   const open = (id: number) => {
+    // An external case link can target a row outside the loaded page.
+    // Never render a former selection under the new search term.
+    if (!box?.rows.some((item) => item.id === id)) {
+      controller.current?.abort();
+      setBox(undefined);
+      setDetail(undefined);
+    }
     setSelected(id);
     setMobile(true);
   };
@@ -62,6 +71,7 @@ export function useInbox() {
   function failure(e: unknown) {
     if (e instanceof DOMException && e.name === "AbortError") return;
     if (e instanceof ApiError && e.status === 403) {
+      studioDraft.current = undefined;
       setBox(undefined);
       setDetail(undefined);
     }
@@ -148,9 +158,10 @@ export function useInbox() {
     controller.current?.abort();
     setLoading(true);
     try {
-      if (reset) await api("demo/runs", {});
       setBox(undefined);
       setDetail(undefined);
+      studioDraft.current = undefined;
+      if (reset) await api("demo/runs", {});
       setSelected(0);
       setMobile(false);
       setView("inbox");
@@ -217,6 +228,7 @@ export function useInbox() {
     go,
     load,
     switchData,
+    studioDraft,
     back: () => setMobile(false),
   };
 }
