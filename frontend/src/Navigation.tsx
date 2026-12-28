@@ -6,6 +6,7 @@ import {
   RadioTower,
   Database,
   PlugZap,
+  MailOpen,
   ChartGantt,
   Workflow,
   Orbit,
@@ -202,6 +203,8 @@ export function Navigation({ desk }: { desk: Desk }) {
               ["datasets", Database],
               ["experiments", FlaskConical],
             ])}
+            <h3>Operate</h3>
+            {links([["fielddesk", MailOpen]])}
             <h3>Connect</h3>
             {links([["developer", PlugZap]])}
             <h3>Automation</h3>

@@ -114,6 +114,14 @@ class TeamBrowserTest(StaticLiveServerTestCase):
                     "citation": body["references"][0]["ref"],
                     "team": "Dispatch",
                 }, usage
+            if not answers and "text" in body and "Invoice" in body["text"]:
+                return {
+                    "invoice": "EX-4002",
+                    "currency": "USD",
+                    "subtotal": 21000,
+                    "tax": 1200,
+                    "total": 22200,
+                }, usage
             return answers.pop(0)
 
         provider = Provider("Gemini", "test", "https://example.invalid", "fixture")
@@ -125,7 +133,7 @@ class TeamBrowserTest(StaticLiveServerTestCase):
             patch("apps.projects.runtime.structured", side_effect=model),
         ):
             self.exercise("projects", RELAY_TEST_PAIR=ticket(user))
-        self.assertEqual(ws.project_runs.count(), 6)
+        self.assertEqual(ws.project_runs.count(), 7)
         self.assertTrue(all(r.report["passed"] for r in ws.project_runs.all()))
 
     def exercise(self, script, **values):

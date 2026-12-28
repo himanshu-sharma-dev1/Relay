@@ -130,4 +130,17 @@ export async function testWorkbench({ page, button }) {
   await button("Report JSON").click();
   assert.match((await download).suggestedFilename(), /relay-experiment-.*json/);
   await testClients({ page, button, sizes });
+  await button("Fielddesk").click();
+  await button("New request").click();
+  await button("Invoice").click();
+  await button("Load example").click();
+  await button("Queue request").click();
+  await button("Inspect request").click();
+  await button("Process with Gemini").click();
+  await button("Return and verify").waitFor();
+  await sizes("intake-draft");
+  page.once("dialog", (d) => d.accept());
+  await button("Return and verify").click();
+  await button("Receipt").waitFor();
+  await sizes("intake-receipt");
 }

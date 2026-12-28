@@ -17,6 +17,7 @@ export const screens = {
   datasets: "Datasets",
   experiments: "Experiments",
   developer: "Developer hub",
+  fielddesk: "Fielddesk",
   traces: "Trace explorer",
   assistant: "Agent lab",
   flows: "Flow builder",

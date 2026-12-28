@@ -1,0 +1,356 @@
+import { useState } from "react";
+import {
+  Inbox,
+  Plus,
+  Mail,
+  FileText,
+  RefreshCw,
+  Copy,
+  Download,
+  ScanSearch,
+  Play,
+  Send,
+  ShieldCheck,
+} from "lucide-react";
+import { stamp } from "../api";
+import { Frame, kinds, saveFile, type Registry } from "../workbench/shared";
+import { useData, type PageProps } from "../operations/shared";
+import { Checks, Output, Trace } from "../projects/Results";
+import { useExecution, Progress } from "../projects/useExecution";
+import type { Run, State } from "../projects/types";
+import Intake, { type Draft, type Task } from "./Intake";
+import "../evaluate/evaluation.css";
+const states = {
+  queued: "Queued",
+  ready: "Ready for review",
+  blocked: "Blocked",
+  verified: "Receipt verified",
+  conflict: "Check source",
+};
+type Item = {
+  id: string;
+  project: Task;
+  summary: string;
+  state: keyof typeof states;
+  attempts: number;
+};
+type Request = Item & {
+  text: string;
+  runs: Run[];
+  receipt: { run: number; output: Run["output"] } | null;
+};
+export default function Queue({ desk }: PageProps) {
+  const { data, post, busy, error } = useData<{ items: Item[] }>(
+    "fielddesk",
+    desk,
+  );
+  const [q, filter] = useState(""),
+    [stage, choose] = useState(""),
+    [id, pick] = useState<string>(),
+    [draft, compose] = useState<Draft>();
+  const items = (data?.items ?? []).filter(
+    (i) =>
+      (!stage || i.state === stage) &&
+      [i.id, i.summary, i.project]
+        .join(" ")
+        .toLowerCase()
+        .includes(q.toLowerCase()),
+  );
+  const current = items.find((i) => i.id === id) ?? items[0];
+  async function submit(d: Draft) {
+    const saved = await post<{ id: string }>({ op: "submit", ...d });
+    if (saved) {
+      compose(undefined);
+      filter("");
+      choose("");
+      pick(saved.id);
+    }
+  }
+  return (
+    <Frame
+      title="Fielddesk"
+      category="Operate / Local handoffs"
+      description="Queue tickets and invoices, verify the output and read the reviewed draft back from the local client."
+      busy={busy}
+      error={error}
+      tools={
+        <>
+          <button aria-label="Refresh Fielddesk" onClick={() => desk.load()}>
+            <RefreshCw />
+          </button>
+          <button
+            className="primary"
+            disabled={!!draft}
+            onClick={() => compose({ project: "support", text: "" })}
+          >
+            <Plus />
+            New request
+          </button>
+        </>
+      }
+    >
+      <div className="wb-layout">
+        <aside className="wb-stack">
+          <div className="wb-card wb-list">
+            <input
+              type="search"
+              aria-label="Search requests"
+              placeholder="Find a request"
+              value={q}
+              onChange={(e) => filter(e.target.value)}
+            />
+            <select
+              aria-label="Request status"
+              value={stage}
+              onChange={(e) => choose(e.target.value)}
+            >
+              <option value="">All requests · {data?.items.length ?? 0}</option>
+              {Object.entries(states).map(([k, v]) => (
+                <option value={k} key={k}>
+                  {v} · {data?.items.filter((i) => i.state === k).length ?? 0}
+                </option>
+              ))}
+            </select>
+            {items.map((item) => (
+              <button
+                key={item.id}
+                disabled={!!draft}
+                aria-pressed={current?.id === item.id && !draft}
+                onClick={() => pick(item.id)}
+              >
+                {item.project === "support" ? <Mail /> : <FileText />}
+                <span>
+                  <b>{item.summary.slice(0, 54)}</b>
+                  <small>
+                    {item.id} · {states[item.state]}
+                  </small>
+                </span>
+              </button>
+            ))}
+            {!items.length && <p>No requests in this view.</p>}
+          </div>
+        </aside>
+        {draft ? (
+          <Intake
+            draft={draft}
+            submit={submit}
+            cancel={() => compose(undefined)}
+            busy={busy}
+          />
+        ) : current ? (
+          <Case desk={desk} id={current.id} key={current.id} copy={compose} />
+        ) : (
+          <div className="wb-card wb-empty">
+            <Inbox />
+            <h3>Start with a ticket or invoice</h3>
+            <p>
+              Open a new request to enter a real example or load sample text.
+              Fielddesk also reads requests from the independent command-line
+              client.
+            </p>
+            <button onClick={() => compose({ project: "invoice", text: "" })}>
+              Add an invoice
+            </button>
+          </div>
+        )}
+      </div>
+    </Frame>
+  );
+}
+function Case({
+  desk,
+  id,
+  copy,
+}: PageProps & { id: string; copy: (d: Draft) => void }) {
+  const { data: d, error } = useData<Request>(
+    "fielddesk?key=" + encodeURIComponent(id),
+    desk,
+  );
+  const actions = useData<State>("projects", desk);
+  const registry = useData<Registry>("registry", desk);
+  const stream = useExecution(desk);
+  const [version, set] = useState(0),
+    [picked, pick] = useState<number>(),
+    [judge, toggle] = useState(false);
+  const [context, inspect] = useState<{ data: object; signature: string }>();
+  if (!d) return error ? <p role="alert">{error}</p> : <p>Reading request…</p>;
+  const run = d.runs.find((r) => r.id === picked) ?? d.runs[0];
+  const agents =
+    registry.data?.agents.flatMap((a) =>
+      a.versions.filter((v) => v.project === d.project && v.id === a.published),
+    ) ?? [];
+  const custom = agents.find((v) => v.id === version);
+  const body = { project: d.project, key: id, revision: custom?.id, judge };
+  const busy = actions.busy || stream.busy;
+  const locked = d.state === "conflict" || d.state === "verified";
+  return (
+    <div className="wb-stack">
+      <section className="wb-card wb-stack">
+        <div className="wb-row">
+          <code>
+            {kinds[d.project]} · {d.id}
+          </code>
+          <b className={d.state === "verified" ? "pj-ok" : "pj-hold"}>
+            {states[d.state]}
+          </b>
+        </div>
+        <pre>{d.text}</pre>
+        <div className="wb-row">
+          <small>{d.attempts} matching runs</small>
+          <button
+            disabled={busy}
+            onClick={() => copy({ text: d.text, project: d.project })}
+          >
+            <Copy />
+            Copy as new request
+          </button>
+        </div>
+        {d.receipt && (
+          <div className="wb-indent">
+            <div className="wb-row">
+              <b>
+                <ShieldCheck /> Verified draft · #{d.receipt.run}
+              </b>
+              <button onClick={() => saveFile("fielddesk-" + id, d.receipt)}>
+                <Download />
+                Receipt
+              </button>
+            </div>
+            <pre>{JSON.stringify(d.receipt.output, null, 2)}</pre>
+            <p>
+              Fielddesk’s saved response matches the source, checked run and
+              exact output. No customer message or payment was sent.
+            </p>
+          </div>
+        )}
+        {d.state === "conflict" && (
+          <p role="alert">
+            The saved receipt cannot be verified against the current source. No
+            overwrite is permitted. Compare the original files or create a new
+            request.
+          </p>
+        )}
+        {!locked && (
+          <>
+            <label>
+              Run with
+              <select
+                value={custom?.id ?? 0}
+                disabled={busy}
+                onChange={(e) => {
+                  set(Number(e.target.value));
+                  inspect(undefined);
+                }}
+              >
+                <option value="0">Built-in · {kinds[d.project]}</option>
+                {agents.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name} · v{a.version}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>{custom?.prompt || actions.data?.prompts[d.project]}</p>
+            {!custom && (
+              <label className="wb-check">
+                <input
+                  type="checkbox"
+                  checked={judge}
+                  disabled={busy}
+                  onChange={(e) => toggle(e.target.checked)}
+                />
+                Include a separate Gemini judge
+              </label>
+            )}
+            <button
+              disabled={busy}
+              onClick={async () =>
+                inspect(await actions.post({ op: "inspect", ...body }, false))
+              }
+            >
+              <ScanSearch />
+              Inspect request
+            </button>
+            {context && (
+              <>
+                <pre>{JSON.stringify(context.data, null, 2)}</pre>
+                <div className="wb-row">
+                  <p>
+                    Send this input to Gemini ·{" "}
+                    {(custom?.judge ?? judge) ? "2 calls" : "1 call"}
+                  </p>
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={async () => {
+                      const r = await stream.invoke({
+                        ...body,
+                        signature: context.signature,
+                      });
+                      if (r) {
+                        inspect(undefined);
+                        pick(r.id);
+                      }
+                    }}
+                  >
+                    <Play />
+                    Process with Gemini
+                  </button>
+                </div>
+              </>
+            )}
+            <Progress stream={stream} />
+          </>
+        )}
+      </section>
+      {(error || actions.error || registry.error) && (
+        <p role="alert">{error || actions.error || registry.error}</p>
+      )}
+      {run && (
+        <>
+          {d.runs.length > 1 && (
+            <select
+              aria-label="Select saved attempt"
+              value={run.id}
+              onChange={(e) => pick(Number(e.target.value))}
+            >
+              {d.runs.map((r) => (
+                <option value={r.id} key={r.id}>
+                  Run #{r.id} · {stamp(r.created)} ·{" "}
+                  {r.passed ? "Checks passed" : "Held"}
+                </option>
+              ))}
+            </select>
+          )}
+          <Output run={run} />
+          <Checks run={run} />
+          {!locked && (
+            <div className="wb-row wb-card">
+              <p>
+                {run.passed
+                  ? "Review the answer and verify it in local Fielddesk."
+                  : "Correct the input or retry before returning the result."}
+              </p>
+              <button
+                className="primary"
+                disabled={busy || !run.passed}
+                onClick={async () => {
+                  if (confirm("Return this exact reviewed draft to Fielddesk?"))
+                    await actions.post({
+                      op: "return",
+                      id: run.id,
+                      confirmed: true,
+                    });
+                }}
+              >
+                <Send />
+                Return and verify
+              </button>
+            </div>
+          )}
+          <Trace run={run} />
+        </>
+      )}
+    </div>
+  );
+}
