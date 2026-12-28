@@ -8,7 +8,7 @@ Open the [private workspace](http://127.0.0.1:1654) with Relay Live.command. In 
 
 In **Agent studio**, choose a recipe or start a custom assistant. Add instructions, optional JSON text fields, and read tools for attached sources, recent GitHub result counts or pending Fielddesk counts. Save a version. **Try agent** shows the exact context including optional previous output. Inspect it before invoking Gemini. A custom answer needs a valid reference when documents are attached. Validation checks reference membership. Read the cited text to check meaning.
 
-Save a new version after an edit. Publication pins a local version. Use Versions to republish an earlier version or reopen it as a draft. The version includes the prompt, tool list, document selection, output schema and judge flag. Archiving a document removes it from searches and prevents attached agents using it until restored. Already recorded passages remain in local traces. The private API exposes `/api/v1/registry`, `/api/v1/knowledge` and `/api/v1/projects`.
+Save a new version after an edit. Publication pins a local version. Use Versions to republish an earlier version or reopen it as a draft. New versions include the prompt, model, tool list, document selection, output schema, judge model and rubric. Earlier versions without a model use the workspace default. A model outage is recorded on the timeline. To change the model, make an explicit selection and save a new version. Archiving a document removes it from searches and prevents attached agents using it until restored. Already recorded passages remain in local traces. The private API exposes `/api/v1/registry`, `/api/v1/knowledge` and `/api/v1/projects`.
 
 ## What runs today
 

@@ -381,3 +381,23 @@
   font: 11px var(--mono);
   color: var(--muted);
 }
+
+.pj-profile,
+.pj-profile > div,
+.pj-profile label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+.pj-profile > div {
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+}
+.pj-profile select,
+.pj-profile textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.pj-form .pj-profile > div {
+  grid-template-columns: 1fr;
+}

@@ -10,7 +10,7 @@ export const kinds: Record<Kind, string> = {
   invoice: "Invoice extraction",
   devops: "GitHub build analysis",
 };
-export type Definition = {
+export type Definition = import("../projects/Profiles").Profile & {
   name: string;
   prompt: string;
   project: Kind;
@@ -36,6 +36,7 @@ export type Agent = {
 };
 export type Registry = {
   agents: Agent[];
+  models: string[];
   tools: Record<string, string>;
   prompts: Record<Kind, string>;
 };

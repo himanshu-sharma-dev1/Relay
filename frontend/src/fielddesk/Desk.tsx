@@ -18,6 +18,7 @@ import { useData, type PageProps } from "../operations/shared";
 import { Checks, Output, Trace } from "../projects/Results";
 import { useExecution, Progress } from "../projects/useExecution";
 import type { Run, State } from "../projects/types";
+import { Profiles, type Profile } from "../projects/Profiles";
 import Intake, { type Draft, type Task } from "./Intake";
 import "../evaluate/evaluation.css";
 const states = {
@@ -169,6 +170,7 @@ function Case({
   const actions = useData<State>("projects", desk);
   const registry = useData<Registry>("registry", desk);
   const stream = useExecution(desk);
+  const [profile, configure] = useState<Profile>({});
   const [version, set] = useState(0),
     [picked, pick] = useState<number>(),
     [judge, toggle] = useState(false);
@@ -180,7 +182,13 @@ function Case({
       a.versions.filter((v) => v.project === d.project && v.id === a.published),
     ) ?? [];
   const custom = agents.find((v) => v.id === version);
-  const body = { project: d.project, key: id, revision: custom?.id, judge };
+  const body = {
+    ...profile,
+    project: d.project,
+    key: id,
+    revision: custom?.id,
+    judge,
+  };
   const busy = actions.busy || stream.busy;
   const locked = d.state === "conflict" || d.state === "verified";
   return (
@@ -261,6 +269,14 @@ function Case({
                 />
                 Include a separate Gemini judge
               </label>
+            )}
+            {!custom && (
+              <Profiles
+                models={actions.data?.models}
+                judge={judge}
+                current={profile}
+                change={(v) => configure({ ...profile, ...v })}
+              />
             )}
             <button
               disabled={busy}

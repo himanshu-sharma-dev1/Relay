@@ -22,7 +22,15 @@ Open **AI projects → Observe**. The last 60 accessible project records supply 
 | Tokens | Sum of provider-reported prompt and completion counts across model stages | If a required count is absent the aggregate is unavailable |
 | Estimated USD | Sum of per-stage standard text estimates | Excludes caching discounts, credits, tax, free tiers and unrelated calls |
 
-For `gemini-3.5-flash-lite`, Relay uses (input tokens × 0.30 + output tokens × 2.50) / 1,000,000 USD based on [Google's standard pricing table](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite). This is a reference estimate. The provider account determines actual charges. Unknown models show a dash. Retain historic recorded amounts when a rate changes.
+Relay multiplies reported tokens by the [standard Gemini text prices](https://aistudio.google.com/docs/pricing) in USD per million tokens. Generation and judge stages use their own model’s rates.
+
+| Hosted model | Input | Output |
+| --- | ---: | ---: |
+| Gemini 3.5 Flash-Lite | 0.30 | 2.50 |
+| Gemini 3.1 Flash-Lite | 0.25 | 1.50 |
+| Gemini 2.5 Flash-Lite | 0.10 | 0.40 |
+
+ This is a reference estimate. The provider account determines actual charges. Unknown models show a dash. Retain historic recorded amounts when a rate changes.
 
 [Agent lab](AGENT_LAB.md) has its own trace of read tools, elapsed time and reported usage. [Build monitor](BUILD_MONITOR.md) has job timings. They are separate evidence stores today. A flow rehearsal has no inference cost because it traverses deterministic rules.
 

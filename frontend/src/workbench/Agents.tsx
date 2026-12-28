@@ -28,6 +28,7 @@ import {
   type Knowledge,
 } from "./shared";
 import TryAgent from "./TryAgent";
+import { Profiles } from "../projects/Profiles";
 
 const blank: Definition = {
   name: "",
@@ -382,6 +383,12 @@ export default function Agents({ desk }: PageProps) {
                   />
                   Score each result with a second Gemini call
                 </label>
+                <Profiles
+                  models={data?.models}
+                  current={d}
+                  change={edit}
+                  judge={d.judge}
+                />
                 <label>
                   Version note
                   <input
@@ -458,6 +465,13 @@ export default function Agents({ desk }: PageProps) {
                 </div>
                 {v.note && <b>{v.note}</b>}
                 <p>{v.prompt}</p>
+                <code>
+                  {v.model || "Workspace model"}
+                  {v.judge
+                    ? " · Judge " + (v.judge_model ?? v.model ?? "default")
+                    : ""}
+                </code>
+                {v.rubric && v.judge && <p>Rubric · {v.rubric}</p>}
                 <small>
                   {v.tools.join(" · ") || "No optional tools"} ·{" "}
                   {v.judge ? "Judge enabled" : "Checks only"}

@@ -28,6 +28,7 @@ export const catalog = {
 export type Id = keyof typeof catalog;
 export type Step = {
   label: string;
+  model?: string;
   ms: number;
   input?: number | null;
   output?: number | null;
@@ -41,6 +42,7 @@ export type Run = {
   agent?: { id: number; agent: number; version: number; name: string };
   references?: { ref: string; title: string; text: string }[];
   model: string;
+  rubric?: string;
   prompt: string;
   group: string;
   created: string;
@@ -59,6 +61,7 @@ export type State = {
   prompts: Record<Id, string>;
   model: string;
   ready: boolean;
+  models: string[];
 };
 export function total(run: Run, metric: "input" | "output" | "usd") {
   const calls = run.trace.filter(

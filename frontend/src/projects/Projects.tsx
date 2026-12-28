@@ -13,6 +13,7 @@ import { useData, type PageProps } from "../operations/shared";
 import { catalog, type State, type Id } from "./types";
 import { Runs, Trace, Output, Checks } from "./Results";
 import { useExecution, Progress } from "./useExecution";
+import { type Profile, Profiles } from "./Profiles";
 import "./projects.css";
 
 const phases = [
@@ -37,6 +38,7 @@ export default function Projects({ desk }: PageProps) {
   const [key, choose] = useState<string>();
   const [prompt, edit] = useState<string>();
   const [text, write] = useState("");
+  const [profile, configure] = useState<Profile>({});
   const [judge, toggle] = useState(true);
   const [inspect, preview] = useState<{ data: object; signature: string }>();
   const [note, say] = useState("");
@@ -76,6 +78,7 @@ export default function Projects({ desk }: PageProps) {
       ...body,
 
       signature: inspect.signature,
+      ...profile,
       prompt: instruction,
       judge,
     });
@@ -114,7 +117,11 @@ export default function Projects({ desk }: PageProps) {
             <h2>Run and verify an AI task</h2>
           </div>
           <div className="inline">
-            <span>{data?.ready ? data.model : "Gemini setup required"}</span>
+            <span>
+              {data?.ready
+                ? profile.model || data.model
+                : "Gemini setup required"}
+            </span>
             <button
               disabled={busy}
               aria-label="Refresh projects"
@@ -277,6 +284,12 @@ export default function Projects({ desk }: PageProps) {
                   />
                   Second Gemini call for evaluation
                 </label>
+                <Profiles
+                  models={data?.models}
+                  current={profile}
+                  change={(values) => configure({ ...profile, ...values })}
+                  judge={judge}
+                />
                 <p>
                   Running sends the inspected data, instructions and any
                   matching policy to Google. Use non-sensitive inputs. Prompts,
@@ -359,6 +372,14 @@ export default function Projects({ desk }: PageProps) {
                       <button
                         onClick={() => {
                           edit(run.prompt);
+                          configure({
+                            model: run.model,
+                            judge_model: run.trace.find(
+                              (s) => s.label === "Judge",
+                            )?.model,
+                            rubric: run.rubric,
+                          });
+                          toggle(run.trace.some((s) => s.label === "Judge"));
                           choose(
                             id === "devops"
                               ? rows.find((x) =>

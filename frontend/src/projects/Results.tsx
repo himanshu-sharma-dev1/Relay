@@ -90,7 +90,11 @@ export function Checks({ run }: { run: Run }) {
         <p>Generation failed. No checks executed.</p>
       )}
       <div className="pj-judge">
-        <small>Gemini judge · separate call, same model</small>
+        <small>
+          Gemini judge ·{" "}
+          {run.trace.find((s) => s.label === "Judge")?.model || run.model}
+        </small>
+        {run.rubric && <p>{run.rubric}</p>}
         {run.judge ? (
           <>
             <b>{run.judge.score} / 5</b>
@@ -157,7 +161,8 @@ export function Trace({ run }: { run: Run }) {
             <code>{s.ms.toFixed(1)} ms</code>
             {s.input != null && (
               <small>
-                {s.input} in · {s.output ?? "—"} out
+                {s.input} in · {s.output ?? "—"} out{" "}
+                {s.model && " · " + s.model}
               </small>
             )}
             {s.error && <p className="pj-hold">{s.error}</p>}

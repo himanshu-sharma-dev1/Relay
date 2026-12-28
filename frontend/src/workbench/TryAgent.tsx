@@ -54,7 +54,7 @@ export default function TryAgent({
           <h3>
             {agent.name} · v{agent.version}
           </h3>
-          <small>{data?.model}</small>
+          <small>{agent.model || data?.model}</small>
         </div>
         <p>{agent.prompt}</p>
         {agent.project !== "assistant" && (

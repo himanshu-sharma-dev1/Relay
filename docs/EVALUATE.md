@@ -29,7 +29,7 @@ In **AI projects** inspect an input, edit the instruction and leave the optional
 | Balanced text invoice | Source reference, currency, printed amounts and arithmetic all agree | Whether this is a legitimate transaction |
 | Incorrect invoice total | Block even when every extracted field is faithful | What correction, if any, finance authorizes |
 
-The judge receives source, task and answer in a second call. Relay accepts an integer from 0 through 5 and a short rationale. An unavailable judge stays unavailable. It has no approval capability. A 5/5 extraction score and a blocked invoice can be simultaneously correct. This is a same-model review with correlated errors. Independent model validation is future work.
+The judge receives source, task and answer in a second call. Relay accepts an integer from 0 through 5 and a short rationale. An unavailable judge stays unavailable. It has no approval capability. A 5/5 extraction score and a blocked invoice can be simultaneously correct. Choose a second Gemini model and an optional evaluation rubric in Agent studio or AI projects. A judge in the same model family can share the generator’s mistakes. Independent checks remain authoritative.
 
 ## Existing deterministic datasets
 

@@ -24,10 +24,17 @@ try {
   await button("Support desk").click();
   await page.getByLabel("Source text").fill("I was charged twice");
   await button("Inspect input").click();
+  await page
+    .getByRole("combobox", { name: "Judge model" })
+    .selectOption("gemini-2.5-flash-lite");
+  await page
+    .getByLabel("Evaluation rubric")
+    .fill("Check grounded recommendations.");
   await button("Run with Gemini").click();
   await page.getByText("Tokens in").waitFor();
   await button("Evaluate").click();
   await page.getByText("5 / 5").waitFor();
+  await page.getByText("Gemini judge · gemini-2.5-flash-lite").waitFor();
   await button("Operate").click();
   await page.getByText(/Manual input has no external/).waitFor();
   for (const width of [1280, 768, 390, 320]) {
