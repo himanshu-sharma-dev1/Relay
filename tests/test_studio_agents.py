@@ -81,6 +81,10 @@ class StudioAgentTests(PersonalCase):
         self.assertTrue(r["passed"])
         self.assertEqual(r["agent"]["version"], 1)
         self.assertNotIn("Unrelated", str(model.call_args))
+        schema = model.call_args.args[4]
+        self.assertEqual(schema["required"], ["answer", "citation", "team"])
+        self.assertEqual(schema["properties"]["answer"], {"type": "string"})
+        self.assertFalse(schema["additionalProperties"])
         model.return_value = ({"answer": "Dispatch", "citation": "unknown", "team": "Dispatch"}, {})
         r = self.post("projects", "run", signature=inspect["signature"], **source).json()
         self.assertFalse(r["passed"])

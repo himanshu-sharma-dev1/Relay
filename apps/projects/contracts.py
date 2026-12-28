@@ -114,3 +114,26 @@ KEYS = {
     "invoice": ["invoice", "currency", "subtotal", "tax", "total"],
     "devops": ["result", "job", "step", "summary", "next_check"],
 }
+
+
+def output_schema(project, keys):
+    """Give Gemini the same key set the independent checks expect."""
+    properties = {}
+    for key in keys:
+        number = (
+            project == "devops"
+            and key in ("job", "step")
+            or project == "invoice"
+            and key in ("subtotal", "tax", "total")
+            or project == "judge"
+            and key == "score"
+        )
+        kind = "integer" if number else "string"
+        optional = project == "invoice" or (project == "devops" and key in ("job", "step"))
+        properties[key] = {"type": [kind, "null"] if optional else kind}
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": keys,
+        "additionalProperties": False,
+    }

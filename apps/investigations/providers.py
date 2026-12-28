@@ -73,7 +73,7 @@ def reserve():
         raise Unavailable("The daily model request limit was reached.")
 
 
-def structured(provider, prompt, evidence, limit=300):
+def structured(provider, prompt, evidence, limit=300, schema=None):
     if not provider.key:
         raise Unavailable("A provider credential is required.")
     if not provider.url.startswith("https://"):
@@ -87,6 +87,11 @@ def structured(provider, prompt, evidence, limit=300):
             {"role": "user", "content": json.dumps(evidence)},
         ],
     }
+    if schema is not None:
+        body["response_format"] = {
+            "type": "json_schema",
+            "json_schema": {"name": "relay_response", "strict": True, "schema": schema},
+        }
     with httpx.Client(
         timeout=httpx.Timeout(12, connect=3), trust_env=False, follow_redirects=False
     ) as client:
