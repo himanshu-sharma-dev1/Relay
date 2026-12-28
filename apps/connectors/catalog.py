@@ -67,6 +67,15 @@ SETUP = {
             "Return a fresh as_of timestamp, complete flag, jobs array and optional next_cursor.",
         ],
     ),
+    "fielddesk": (
+        "Compare each local ticket or invoice with its reviewed draft on disk.",
+        [],
+        [
+            "Create a request in Fielddesk or sync the files from its standalone client.",
+            "Inspect a draft and its checks. Return a passing draft to the local client.",
+            "Probe a request below or open the inbox for a saved verification history.",
+        ],
+    ),
     "plugin": (
         "Register a trusted Python reader for an internal system.",
         ["RELAY_CONNECTOR_PLUGINS"],
@@ -96,11 +105,21 @@ def entry(key, name, group, info, state, action=""):
 def catalog(ws, role):
     live = not ws.sandbox and not ws.snapshot_at
     lab = role == "demo" and settings.RELAY_N8N_LAB
+    local = bool(
+        settings.RELAY_PERSONAL
+        and not settings.DEMO
+        and live
+        and role == "manager"
+        and ws.source == settings.RELAY_ACTIONS_SOURCE
+    )
     custom = binding(ws.source) if live else None
     allowed = role in ("operator", "reviewer", "manager")
     entries = []
     action = "lab" if lab else ""
-    for key, name in [*((r.key, r.name) for r in (*READERS, HTTP)), ("plugin", "Python SDK")]:
+    destinations = [(r.key, r.name) for r in (*READERS, HTTP)] + [("plugin", "Python SDK")]
+    if custom and custom.key == "fielddesk":
+        destinations.insert(0, ("fielddesk", custom.name))
+    for key, name in destinations:
         state = "available"
         if custom and custom.key == key:
             name = custom.name
@@ -167,9 +186,11 @@ def catalog(ws, role):
                 ],
             ),
             "enabled" if lab else "available",
-            "lab" if lab else "",
+            "lab" if lab else "local" if local else "",
         )
     )
+    if local:
+        entries.extend(local_tools(ws))
     ai = configured() if permitted(ws) else None
     for key, name, fields in [
         ("gemini", "Gemini", ["RELAY_GEMINI_KEY", "RELAY_GEMINI_MODEL"]),
@@ -179,6 +200,8 @@ def catalog(ws, role):
             ["RELAY_AI_PROVIDER", "RELAY_AI_URL", "RELAY_AI_MODEL", "RELAY_AI_KEY"],
         ),
     ]:
+        if local and key == "compatible":
+            continue
         state = "available"
         if ai and ai.name == name:
             state = "configured" if ai.key else "incomplete"
@@ -191,7 +214,9 @@ def catalog(ws, role):
                     "Ask a hosted model for a diagnostic question grounded in case evidence.",
                     fields,
                     [
-                        "Use python manage.py configure_gemini --save on the server."
+                        "Use Gemini settings in Agent lab to validate a key for this private profile."
+                        if local
+                        else "Use python manage.py configure_gemini --save on the server."
                         if key == "gemini"
                         else "Choose compatible as the AI provider and set the hosted chat endpoint, model and API key.",
                         "Set a daily request limit. Enable redacted external calls separately for live workspaces.",
@@ -209,3 +234,92 @@ def catalog(ws, role):
         if action == "probe"
         else [],
     }
+
+
+def local_tools(ws):
+    """Describe installed paths, reporting configuration separately from successful reads."""
+    from django.db.models import F
+
+    from apps.builds.services import allowed, visible
+
+    active = ws.grants.filter(revoked__isnull=True)
+    calls = active.filter(kind="invoke", revision__agent__published=F("revision")).count()
+    traces = active.filter(kind="ingest").count()
+    repositories = allowed(ws)
+    return [
+        entry(
+            "actions",
+            "GitHub Actions",
+            "Source",
+            (
+                f"Read job and step outcomes. {visible(ws).count()} saved repository watches.",
+                ["RELAY_ACTIONS_TOKEN"],
+                [
+                    "Allowlist a repository with the private launcher’s --repo option.",
+                    "Open Build monitor to sync a repository. Choose a run and read its jobs.",
+                    "Analyze the saved step outcomes with DevOps Copilot.",
+                ],
+            ),
+            "configured" if repositories and settings.RELAY_ACTIONS_TOKEN else "available",
+        ),
+        entry(
+            "invoke",
+            "Agent API",
+            "Agent",
+            (
+                f"Call one published version and read the stored receipt. {calls} active invocation keys.",
+                [],
+                [
+                    "Create an invocation key in Developer hub for a published agent.",
+                    "Use the Python or Node.js client with a unique request ID.",
+                    "Open Client requests to check the run and later reads.",
+                ],
+            ),
+            "configured" if calls else "available",
+        ),
+        entry(
+            "otel",
+            "OpenTelemetry",
+            "Tracing",
+            (
+                f"Accept OTLP/HTTP protobuf spans from a local app. {traces} active trace keys.",
+                [],
+                [
+                    "Issue a trace key in Developer hub.",
+                    "Use the OpenTelemetry example to send one trace from a separate process.",
+                    "Compare the span timing and names under App traces.",
+                ],
+            ),
+            "configured" if traces else "available",
+        ),
+        entry(
+            "langchain",
+            "LangChain",
+            "Tracing",
+            (
+                "Send model, tool and retrieval timings through the Python callback.",
+                [],
+                [
+                    "Install the optional LangChain dependencies for the Python client.",
+                    "Configure a trace key and attach the callback to a runnable.",
+                    "Check the tool or model spans and parent timing in Developer hub.",
+                ],
+            ),
+            "available",
+        ),
+        entry(
+            "mcp",
+            "MCP server",
+            "Agent",
+            (
+                "Expose status, invocation and receipt tools to a local stdio client.",
+                [],
+                [
+                    "Install the MCP extra from the Python client.",
+                    "Provide an invocation key in the MCP client’s environment.",
+                    "Connect to relay-mcp and inspect status before approving a call.",
+                ],
+            ),
+            "available",
+        ),
+    ]

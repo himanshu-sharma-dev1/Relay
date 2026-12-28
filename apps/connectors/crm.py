@@ -74,6 +74,10 @@ def validate_read(result, key):
 
 def lookup(source, key):
     adapter = binding(source)
+    if adapter.key == "fielddesk":
+        from apps.projects.handoffs import lookup_receipt
+
+        return lookup_receipt(source, key)
     try:
         with httpx.Client(timeout=5, follow_redirects=False, trust_env=False) as client:
             if adapter.key == "http":

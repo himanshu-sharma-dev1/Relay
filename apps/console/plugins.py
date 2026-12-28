@@ -21,10 +21,11 @@ from .views import scope
 LAB = (("n8n", "http://127.0.0.1:5679/healthz"), ("CRM simulator", "http://127.0.0.1:8766/health"))
 
 
-def check_lab():
+def check_lab(*, personal=False):
+    targets = LAB + (("Relay lab", "http://127.0.0.1:8765/health/"),) if personal else LAB
     items = []
     with httpx.Client(timeout=2, trust_env=False, follow_redirects=False) as client:
-        for name, url in LAB:
+        for name, url in targets:
             started = monotonic()
             try:
                 reachable = client.get(url).status_code == 200
@@ -68,15 +69,15 @@ def plugins(request):
     options = catalog(ws, role)
     if request.method == "GET":
         return Response(options)
-    if (
-        not isinstance(request.data, dict)
-        or not options["action"]
-        or request.data.get("operation") != options["action"]
-    ):
-        raise PermissionDenied()
-    if options["action"] == "lab" and settings.DEMO and ws.sandbox:
+    operation = request.data.get("operation") if isinstance(request.data, dict) else None
+    if operation == "local" and any(e["action"] == "local" for e in options["entries"]):
+        from apps.projects.access import owner
+
+        owner(request)
+        items = check_lab(personal=True)
+    elif operation == "lab" and options["action"] == "lab" and settings.DEMO and ws.sandbox:
         items = check_lab()
-    elif options["action"] == "probe":
+    elif operation == "probe" and options["action"] == "probe":
         items = probe(ws, request.data)
     else:
         raise PermissionDenied()

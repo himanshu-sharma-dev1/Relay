@@ -145,10 +145,19 @@ class TeamBrowserTest(StaticLiveServerTestCase):
         user = get_user_model().objects.create_user(ACTOR)
         ws = Workspace.objects.create(name="Workspace", source="engineering")
         Membership.objects.create(user=user, workspace=ws, role="manager")
-        with patch("apps.projects.runtime.structured") as provider:
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        with (
+            TemporaryDirectory() as root,
+            patch("apps.projects.sources.folder", return_value=Path(root)),
+            patch("apps.projects.runtime.structured") as provider,
+        ):
             self.exercise("starter", RELAY_TEST_PAIR=ticket(user))
             self.assertFalse(provider.called)
-        self.assertEqual(ws.custom_agents.count(), 2)
+        self.assertEqual(ws.custom_agents.count(), 3)
+        self.assertEqual(ws.enquiry_set.count(), 4)
+        self.assertEqual(ws.evaluation_sets.count(), 2)
         self.assertFalse(ws.project_runs.exists())
 
     def exercise(self, script, **values):

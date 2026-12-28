@@ -1,3 +1,4 @@
+import Sync from "./fielddesk/Sync";
 import WorkflowLab from "./WorkflowLab";
 import { useEffect, useState } from "react";
 import {
@@ -160,6 +161,7 @@ function Connections({ data: d, desk }: Props) {
   const demo = d.role === "demo" || d.training,
     snapshot = d.role === "snapshot",
     live = !demo && !snapshot;
+  const local = live && d.personal && d.connection === "Fielddesk";
   const lastIssue = d.lastIssue && issues[d.lastIssue];
   return (
     <>
@@ -171,23 +173,35 @@ function Connections({ data: d, desk }: Props) {
           </small>
           <h2>Connections</h2>
         </div>
-        <button onClick={() => desk.load()}>
-          <RefreshCw />
-          Refresh status
-        </button>
+        {local ? (
+          <div className="inline">
+            <Sync desk={desk} />
+          </div>
+        ) : (
+          <button onClick={() => desk.load()}>
+            <RefreshCw />
+            Refresh status
+          </button>
+        )}
       </div>
       <section className="connection-path">
         <div>
           <FileText />
           <h3>
-            {snapshot ? "Enquiry CSV" : demo ? "Sample form" : "Signed intake"}
+            {local
+              ? "Local requests"
+              : snapshot
+                ? "Enquiry CSV"
+                : demo
+                  ? "Sample form"
+                  : "Signed intake"}
           </h3>
           <small>{d.enquiries} enquiries</small>
         </div>
         <ArrowRight />
         <div>
           <Workflow />
-          <h3>{snapshot ? "No events" : "Workflow"}</h3>
+          <h3>{local ? "AI checks" : snapshot ? "No events" : "Workflow"}</h3>
           <small>{d.deliveries.size} attempts</small>
         </div>
         <ArrowRight />
@@ -207,13 +221,15 @@ function Connections({ data: d, desk }: Props) {
           <dl>
             <dt>Intake</dt>
             <dd>
-              {demo
-                ? "Simulated"
-                : snapshot
-                  ? "Historical"
-                  : d.intakeConfigured
-                    ? "Signing key configured"
-                    : "Key required"}
+              {local
+                ? "Fielddesk files"
+                : demo
+                  ? "Simulated"
+                  : snapshot
+                    ? "Historical"
+                    : d.intakeConfigured
+                      ? "Signing key configured"
+                      : "Key required"}
             </dd>
             <dt>Last submission</dt>
             <dd>{stamp(d.lastSubmission)}</dd>
@@ -222,7 +238,12 @@ function Connections({ data: d, desk }: Props) {
             <dt>Quarantined</dt>
             <dd>{d.conflicts}</dd>
           </dl>
-          {live ? (
+          {local ? (
+            <button onClick={() => desk.go("fielddesk")}>
+              Inspect requests
+              <ArrowUpRight />
+            </button>
+          ) : live ? (
             <button
               className="copy"
               onClick={async () => {
@@ -285,9 +306,11 @@ function Connections({ data: d, desk }: Props) {
             <dd>5 minutes</dd>
           </dl>
           <p>
-            {live
-              ? "The worker checks due records. Check the scheduler if overdue work grows."
-              : "Scheduled checks are disabled in this workspace."}
+            {local
+              ? "Sync Fielddesk to read new requests and recheck overdue returns. Processing and returning a draft also trigger a check."
+              : live
+                ? "The worker checks due records. Check the scheduler if overdue work grows."
+                : "Scheduled checks are disabled in this workspace."}
           </p>
         </section>
         <section>
@@ -309,6 +332,33 @@ function Connections({ data: d, desk }: Props) {
           </p>
         </section>
       </div>
+      {local && (
+        <section className="guide">
+          <h3>
+            <Cable />
+            Follow a local return
+          </h3>
+          <p>
+            Submit a ticket or invoice, inspect the model input, then return a
+            checked draft. The monitor reads the client’s file independently. A
+            late or blocked return stays visible for investigation.
+          </p>
+          <div className="toolbar">
+            <button onClick={() => desk.go("approvals")}>
+              Review returns
+              <ArrowUpRight />
+            </button>
+            <button onClick={() => desk.go("plugins")}>
+              Test a reader
+              <ArrowUpRight />
+            </button>
+            <button onClick={() => desk.go("developer")}>
+              Connect an app
+              <ArrowUpRight />
+            </button>
+          </div>
+        </section>
+      )}
       <section className="guide">
         <h3>
           <LockKeyhole />

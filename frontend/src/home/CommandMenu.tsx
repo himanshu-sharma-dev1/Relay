@@ -5,6 +5,12 @@ import type { PageProps } from "../operations/shared";
 import "./commands.css";
 const catalog: [Screen, string, string?, string?][] = [
   ["home", "Workspace and recent activity"],
+  [
+    "home",
+    "Guided walkthroughs of saved evidence and every tab",
+    "tour",
+    "Take a tour",
+  ],
   ["projects", "Analyze a GitHub Actions build", "devops", "DevOps Copilot"],
   [
     "projects",
@@ -53,7 +59,7 @@ const catalog: [Screen, string, string?, string?][] = [
   ["insights", "Analyze outcomes"],
   ["rules", "Assign ownership"],
   ["board", "Manage incidents"],
-  ["approvals", "Review recovery plans"],
+  ["approvals", "Review drafts, receipts and pipeline checkpoints"],
   ["activity", "Workspace history"],
   ["studio", "Test synthetic scenarios"],
   ["plugins", "Explore connector support"],

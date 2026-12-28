@@ -12,6 +12,18 @@ The [project walkthrough](PROJECTS.md) covers the private profile. A local smoke
 
 The independent parser rejected an invoice with a $275 printed total against $215 subtotal and $10 tax even though the extraction judge gave it 5/5. Two support drafts and one correctly balanced invoice were returned to the standalone client and read back. No external customer was contacted. Browser coverage uses synthetic data and controlled provider responses in CI.
 
+## Connected operations and evaluation
+
+Use **AI workspace → Take a tour → Follow a handoff** in the [workspace guide](WORKSPACE.md) to present saved evidence. Opening a tour does not call Gemini. With a new profile, start in Fielddesk and load four fictional requests or supply your own. Each enquiry links to a specific revision of the request. A separate read checks the returned file. A missed deadline can put the case on an operator’s board even when the model gave the extraction a perfect score.
+
+- **Approvals** brings Fielddesk decisions and pipeline steps together. An operator can inspect a held result, open the corresponding trace or inspect a saved receipt. The example below shows synthetic requests in a browser test.
+- **Evaluation** can turn a source request into an editable case and score saved results against new local rules. The original experiment remains available for comparison. Rescoring reuses the captured outputs and makes no provider requests.
+- **Integrations** links client access to request evidence. A manual check reports the reachability of the separate lab, local n8n and simulator. A service health check alone cannot prove a successful handoff.
+
+![The approvals queue shows a pipeline waiting for review and an invoice with a verified receipt](images/connected-approvals.png)
+
+On this release, 155 backend tests passed on PostgreSQL. SQLite skipped the two PostgreSQL-only cases. Five browser workflows passed against PostgreSQL with controlled provider responses, including the 30-stop tour of all 28 sidebar entries and a no-key invoice example. The hosted smoke run above is separate from these repeatable checks.
+
 ## What was exercised
 
 [Flow builder](PLAYBOOKS.md) supports versioned local incident flows, bounded dry runs, read-only n8n and Langflow diagrams and approval of a single case. The browser test inspects the resulting board and exported CSV. External file import never runs an external workflow.

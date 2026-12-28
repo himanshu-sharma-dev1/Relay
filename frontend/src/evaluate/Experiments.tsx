@@ -128,6 +128,7 @@ export default function Experiments({ desk }: PageProps) {
                 </small>
                 <small>
                   {stamp(v.created)}
+                  {v.rescored_from && " · Rescore of #" + v.rescored_from}
                   {v.regressions ? " · " + v.regressions + " regressions" : ""}
                 </small>
               </span>
@@ -146,6 +147,20 @@ export default function Experiments({ desk }: PageProps) {
             desk={desk}
             run={run}
             busy={busy}
+            rescore={async (copy) => {
+              loading(true);
+              try {
+                const next = await api<Trial>("experiments", {
+                  op: "rescore",
+                  id: run.id,
+                  copy,
+                });
+                show(next);
+                await desk.load();
+              } finally {
+                loading(false);
+              }
+            }}
             resume={() => execute(run)}
             pause={() => {
               stop.current = true;
@@ -166,8 +181,11 @@ function Setup({
   const sets = useData<Collection>("datasets", desk),
     registry = useData<Registry>("registry", desk);
   const { post, busy, error } = useData<History>("experiments", desk);
-  const [selected, pick] = useState<number>(),
-    [left, setLeft] = useState<number>(),
+  const initial = desk.entry?.match(/^dataset-(\d+)(?:-(\d+))?$/);
+  const [selected, pick] = useState<number>(Number(initial?.[1]) || 0),
+    [left, setLeft] = useState<number | undefined>(
+      Number(initial?.[2]) || undefined,
+    ),
     [right, setRight] = useState<number>(),
     [preview, inspect] = useState<Preview>();
   const linked = desk.entry?.match(/^pair-(\d+)-(\d+)$/);
@@ -316,7 +334,13 @@ function Setup({
               Save an agent with the {kinds[d.project]} task to evaluate these
               cases.
             </p>
-            <button onClick={() => desk.go("agents")}>Open Agent studio</button>
+            <button
+              onClick={() =>
+                desk.jump("agents", "create-" + d.project + "-" + d.id)
+              }
+            >
+              Create matching agent
+            </button>
           </div>
         )}
         {error && <p role="alert">{error}</p>}
@@ -326,7 +350,9 @@ function Setup({
           <div className="wb-row">
             <h3>Review inputs</h3>
             <code>
-              {preview.contexts.length} runs · up to {preview.calls} calls
+              {preview.contexts.length}{" "}
+              {preview.contexts.length === 1 ? "run" : "runs"} · up to{" "}
+              {preview.calls} {preview.calls === 1 ? "call" : "calls"}
             </code>
           </div>
           <p>

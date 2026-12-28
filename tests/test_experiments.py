@@ -57,6 +57,70 @@ class ExperimentTests(PersonalCase):
         self.assertEqual(self.client.get(ROOT + "experiments?id=" + str(run["id"])).json(), result)
         self.assertEqual(self.ws.project_runs.count(), 2)
 
+    @patch("apps.projects.runtime.structured")
+    def test_rescore_only_reuses_finished_evidence_for_identical_inputs(self, model):
+        matrix = self.setup_matrix()
+        sig = self.post("experiments", "preview", **matrix).json()["signature"]
+        source = self.post("experiments", "start", signature=sig, **matrix).json()
+
+        def labels(text):
+            return self.post(
+                "datasets",
+                "save",
+                project="assistant",
+                name="New labels",
+                cases=[{"text": text, "excludes": "INVOICE", "reference": "Returns"}],
+            ).json()["id"]
+
+        def rescore(pk):
+            return self.post("experiments", "rescore", id=source["id"], dataset=pk)
+
+        matching = labels("Who handles refunds?")
+        self.assertEqual(rescore(matching).status_code, 400)
+        model.return_value = ({"answer": "Use invoice.", "citation": "", "team": "Billing"}, {})
+        for step in range(2):
+            original = self.post("experiments", "advance", id=source["id"], step=step).json()
+        self.assertEqual(original["matched"], 2)
+        self.assertEqual(rescore(99999).status_code, 404)
+        self.assertEqual(rescore(labels("Different input")).status_code, 400)
+        self.assertEqual(rescore(matrix["dataset"]).status_code, 400)
+        result = rescore(matching).json()
+        self.assertEqual(result["rescored_from"], source["id"])
+        self.assertTrue(result["complete"])
+        self.assertEqual(result["matched"], 0)
+        for a, b in zip(original["cells"], result["cells"], strict=True):
+            self.assertEqual(a["run"], b["run"])
+            self.assertFalse(b["tests"]["Forbidden phrase absent"])
+            self.assertFalse(b["tests"]["Cited document"])
+        self.assertEqual(model.call_count, 2)
+        self.assertEqual(self.ws.project_runs.count(), 2)
+        self.assertEqual(
+            self.client.get(ROOT + "experiments?id=" + str(source["id"])).json(), original
+        )
+
+    def test_cited_document_is_selected_by_actual_reference(self):
+        from types import SimpleNamespace
+
+        from apps.projects.datasets import assess
+
+        source = {
+            "checks": {"Output contract": True},
+            "output": {"answer": "Report damage", "citation": "D2.1"},
+            "trace": [],
+            "passed": True,
+            "references": [
+                {"title": "Returns", "ref": "D1.1"},
+                {"title": "Shipping", "ref": "D2.1"},
+            ],
+        }
+        case = dict(
+            expect={}, passed=True, contains="damage", excludes="guarantee", reference="Returns"
+        )
+        run = SimpleNamespace(pk=2, report=source)
+        self.assertFalse(assess(run, case)["matched"])
+        case["reference"] = "Shipping"
+        self.assertTrue(assess(run, case)["matched"])
+
     def test_datasets_have_scoped_typed_rows(self):
         self.assertEqual(
             self.post("datasets", "save", name="Empty", project="invoice", cases=[]).status_code,

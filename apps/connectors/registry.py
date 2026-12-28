@@ -61,6 +61,15 @@ def binding(source):
         ):
             return ERROR
         return Binding("plugin", ext.name.strip(), plugin=ext)
+    # A configured remote reader or signed source always takes precedence.
+    if (
+        settings.RELAY_PERSONAL
+        and not settings.DEMO
+        and source == settings.RELAY_ACTIONS_SOURCE
+        and not choices
+        and not settings.RELAY_SOURCE_KEYS.get(source)
+    ):
+        return Binding("fielddesk", "Fielddesk")
     return choices[0] if len(choices) == 1 else ERROR if choices else NONE
 
 

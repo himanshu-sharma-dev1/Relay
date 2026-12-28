@@ -771,3 +771,8 @@ button.citation:hover {
     padding-inline: 5px;
   }
 }
+
+.fd-links {
+  flex-wrap: wrap;
+  margin-block: 12px;
+}

@@ -46,6 +46,46 @@ def prepare(project, data):
     return {**data, "policy": {"id": ref, "text": POLICIES[ref][1]}}
 
 
+def failed_step(context):
+    return next(
+        ((j["number"], j["failed_steps"][0]) for j in context["jobs"] if j["failed_steps"]),
+        (None, None),
+    )
+
+
+def invoice_fields(text):
+    def field(label):
+        entries = re.findall(r"(?im)^\s*" + label + r"[\s:#-]+([^\s]+)[ \t]*$", text)
+        return entries[0] if len(entries) == 1 else None
+
+    def amount(label):
+        entries = re.findall(
+            r"(?im)^[ \t]*"
+            + label
+            + r"[ :\t]+(?:[A-Z]{3} )?[$]?([0-9]{1,11}(?:\.[0-9]{1,2})?)[ \t]*$",
+            text,
+        )
+        return int(Decimal(entries[0]) * 100) if len(entries) == 1 else None
+
+    return {
+        "invoice": field("invoice"),
+        "currency": field("currency"),
+        **{k: amount(k) for k in ("subtotal", "tax", "total")},
+    }
+
+
+def suggested_checks(project, data):
+    # Derive editable labels from the source, never from an agent's answer.
+    if project == "support":
+        ref = prepare(project, data)["policy"]["id"]
+        return {"category": ref, "citation": ref}, ref != "general"
+    if project == "devops":
+        job, step = failed_step(data)
+        return {"result": data["result"], "job": job, "step": step}, True
+    fields = invoice_fields(data["text"])
+    return fields, all(check_result(project, data, fields).values())
+
+
 def check_result(project, context, out):
     def string(k):
         return isinstance(out.get(k), str) and 0 < len(out[k].strip()) <= 1800
@@ -60,10 +100,7 @@ def check_result(project, context, out):
             "Evidence available": "references" not in context or bool(refs),
         }
     if project == "devops":
-        job, step = next(
-            ((j["number"], j["failed_steps"][0]) for j in context["jobs"] if j["failed_steps"]),
-            (None, None),
-        )
+        job, step = failed_step(context)
         return {
             "Build verdict": out.get("result") == context["result"],
             "Failed step reference": all(
@@ -84,26 +121,14 @@ def check_result(project, context, out):
     values = [out.get(k) for k in ("subtotal", "tax", "total")]
     valid = all(type(v) is int and 0 <= v <= 10**12 for v in values)
 
-    def matches(label, value):
-        entries = re.findall(r"(?im)^\s*" + label + r"[\s:#-]+([^\s]+)[ \t]*$", text)
-        return len(entries) == 1 and entries[0] == value
-
-    def amount(label, v):
-        entries = re.findall(
-            r"(?im)^[ \t]*"
-            + label
-            + r"[ :\t]+(?:[A-Z]{3} )?[$]?([0-9]{1,11}(?:\.[0-9]{1,2})?)[ \t]*$",
-            text,
-        )
-        return len(entries) == 1 and Decimal(entries[0]) * 100 == v
-
+    printed = invoice_fields(text)
     return {
-        "Invoice ID": string("invoice") and matches("invoice", out["invoice"]),
+        "Invoice ID": string("invoice") and printed["invoice"] == out["invoice"],
         "Currency": string("currency")
         and bool(re.fullmatch("[A-Z]{3}", out["currency"]))
-        and matches("currency", out["currency"]),
+        and printed["currency"] == out["currency"],
         "Printed amounts": valid
-        and all(amount(k, v) for k, v in zip(("subtotal", "tax", "total"), values, strict=True)),
+        and all(printed[k] == v for k, v in zip(("subtotal", "tax", "total"), values, strict=True)),
         "Subtotal + tax = total": valid and values[0] + values[1] == values[2],
     }
 

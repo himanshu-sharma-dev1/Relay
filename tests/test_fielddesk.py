@@ -1,7 +1,14 @@
 import json
+import os
+import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+
+from django.test import override_settings
+
+from apps.connectors.crm import lookup
+from apps.workspaces.models import Workspace
 
 from .test_studio_agents import ROOT, PersonalCase
 
@@ -22,6 +29,10 @@ class DeskTests(PersonalCase):
         key = response.json()["id"]
         self.assertTrue((self.root / (key + ".json")).exists())
         self.assertEqual(self.client.get(ROOT + "fielddesk").json()["items"][0]["state"], "queued")
+        handoff = self.ws.enquiry_set.get()
+        self.assertEqual(handoff.external_id, "FD-" + key)
+        self.assertEqual(handoff.observations.last().status, "pending")
+        self.assertFalse(handoff.deliveries.exists())
         rev = self.make_agent(project="support", fields=[])
         model.return_value = (
             {
@@ -35,15 +46,136 @@ class DeskTests(PersonalCase):
         sig = self.post("projects", "inspect", **options).json()["signature"]
         run = self.post("projects", "run", signature=sig, **options).json()
         self.assertEqual(self.client.get(ROOT + "fielddesk").json()["items"][0]["state"], "ready")
+        self.assertEqual(handoff.deliveries.get().attempt, "success")
+        self.assertEqual(handoff.observations.last().status, "pending")
         self.assertTrue(
             self.post("projects", "return", id=run["id"], confirmed=True).json()["verified"]
         )
         receipt = self.client.get(ROOT + "fielddesk?key=" + key).json()
         self.assertEqual(receipt["state"], "verified")
         self.assertEqual(receipt["receipt"]["output"], run["output"])
+        self.assertEqual(receipt["enquiry"], handoff.pk)
+        proof = handoff.observations.last()
+        self.assertEqual(proof.status, "verified")
+        self.assertEqual(proof.jobs[0]["job_id"], "run-" + str(run["id"]))
+        self.assertNotIn("invoice reference", json.dumps(proof.jobs))
+        self.assertTrue(
+            self.post("projects", "return", id=run["id"], confirmed=True).json()["verified"]
+        )
+        self.assertEqual(handoff.observations.count(), 3)
+        (self.root / (key + ".result")).write_text('{"run":true}')
+        self.assertFalse(lookup(self.ws.source, handoff.external_id)["complete"])
+        self.post("fielddesk", "sync")
+        self.assertEqual(handoff.observations.last().status, "unknown")
         source = self.root / (key + ".json")
         source.write_text(json.dumps({**body, "text": "A new message."}))
         self.assertEqual(self.client.get(ROOT + "fielddesk?key=" + key).json()["state"], "conflict")
+
+    def test_cli_sync_readback_and_workspace_boundaries(self):
+        path = self.root / "local.json"
+        path.write_text(json.dumps({"project": "invoice", "text": "Invoice 5"}))
+        ago = time.time() - 800
+        os.utime(path, (ago, ago))
+        self.assertEqual(self.post("fielddesk", "sync").json()["checked"], 1)
+        item = self.ws.enquiry_set.get()
+        self.assertEqual(item.observations.get().status, "missing")
+        self.assertEqual(item.incident.owner, self.user.username)
+        self.assertEqual(self.client.get(ROOT + "outcomes?status=mine").json()["total"], 1)
+        self.assertEqual(self.client.get(ROOT + "plugins").json()["action"], "probe")
+        self.assertEqual(
+            self.client.post(
+                ROOT + "plugins",
+                {"operation": "probe", "id": item.pk},
+                content_type="application/json",
+            ).json()["items"][0]["records"],
+            0,
+        )
+        self.post("fielddesk", "sync")
+        self.assertEqual(item.observations.count(), 1)
+        self.assertEqual(self.ws.rules.count(), 1)
+        other = Workspace.objects.create(source="other")
+        self.assertFalse(lookup(other.source, item.external_id)["complete"])
+        with override_settings(RELAY_PERSONAL=False):
+            self.assertFalse(lookup(self.ws.source, item.external_id)["complete"])
+            self.assertEqual(self.post("fielddesk", "sync").status_code, 403)
+        with override_settings(RELAY_CRM_URLS={"engineering": "https://crm.invalid"}):
+            self.assertEqual(self.post("fielddesk", "sync").status_code, 400)
+        path.write_text(json.dumps({"project": "invoice", "text": "Different request"}))
+        self.post("fielddesk", "sync")
+        self.assertEqual(item.observations.last().status, "unknown")
+        self.assertFalse(item.observations.last().fresh)
+        self.assertEqual(self.client.get(ROOT + "fielddesk?key=local").json()["state"], "conflict")
+        self.assertEqual(
+            self.post("projects", "inspect", project="invoice", key="local").status_code, 400
+        )
+        path.unlink()
+        self.post("fielddesk", "sync")
+        self.assertEqual(item.observations.last().issue, "unavailable")
+
+    @patch("apps.console.plugins.httpx.Client.get")
+    def test_private_catalog_checks_only_the_separate_local_lab(self, get):
+        import httpx
+
+        entries = {
+            item["key"]: item for item in self.client.get(ROOT + "plugins").json()["entries"]
+        }
+        self.assertEqual(entries["n8n"]["action"], "local")
+        self.assertEqual(entries["fielddesk"]["action"], "probe")
+        self.assertIn("otel", entries)
+        get.return_value = httpx.Response(200)
+        response = self.client.post(
+            ROOT + "plugins",
+            {"operation": "local", "url": "https://unrelated.invalid"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [call.args[0] for call in get.call_args_list],
+            [
+                "http://127.0.0.1:5679/healthz",
+                "http://127.0.0.1:8766/health",
+                "http://127.0.0.1:8765/health/",
+            ],
+        )
+        with override_settings(RELAY_PERSONAL=False):
+            self.assertEqual(
+                self.client.post(
+                    ROOT + "plugins", {"operation": "local"}, content_type="application/json"
+                ).status_code,
+                403,
+            )
+            self.assertEqual(get.call_count, 3)
+
+    @patch("apps.projects.runtime.structured")
+    def test_add_examples_once_and_make_independent_case_without_gemini(self, generate):
+        (self.root / "sample-1.json").write_text('{"project":"support","text":"Keep this"}')
+        added = self.post("fielddesk", "examples").json()
+        self.assertEqual(added["added"], 3)
+        self.assertEqual(self.post("fielddesk", "examples").json()["added"], 0)
+        self.assertEqual(self.ws.enquiry_set.count(), 4)
+        result = self.post("datasets", "capture", project="invoice", key="sample-4")
+        self.assertEqual(result.status_code, 200)
+        case = result.json()["cases"][0]
+        self.assertEqual(case["expect"]["subtotal"], 21500)
+        self.assertEqual(case["expect"]["total"], 27500)
+        self.assertFalse(case["passed"])
+        self.assertTrue(
+            self.post("datasets", "capture", project="invoice", key="sample-3").json()["cases"][0][
+                "passed"
+            ]
+        )
+        case = self.post("datasets", "capture", project="support", key="sample-1").json()["cases"][
+            0
+        ]
+        self.assertEqual(case["text"], "Keep this")
+        self.assertEqual(case["expect"]["category"], "general")
+        self.assertFalse(case["passed"])
+        self.assertEqual(
+            self.post("datasets", "capture", project="invoice", key="sample-1").status_code, 400
+        )
+        self.assertEqual(self.ws.evaluation_sets.count(), 0)
+        self.assertEqual(self.ws.project_runs.count(), 0)
+        self.assertFalse(generate.called)
 
     def test_submit_rejects_other_inputs(self):
         self.assertEqual(

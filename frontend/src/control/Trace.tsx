@@ -42,7 +42,9 @@ function NodePanel({
     ledger: [
       ["Enquiry", r.key],
       ["Branch", title(r.branch)],
-      ["Expected jobs", "1 with an owner"],
+      r.reader === "Fielddesk"
+        ? ["Expected return", "1 reviewed draft"]
+        : ["Expected jobs", "1 with an owner"],
     ],
     workflow: [
       ["Last attempt", title(r.attempt || "No report")],

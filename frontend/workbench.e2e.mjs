@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { testTour } from "./tour.e2e.mjs";
 import { testClients } from "./developer.e2e.mjs";
 export async function testWorkbench({ page, button }) {
   page.setDefaultTimeout(10000);
@@ -152,6 +153,14 @@ export async function testWorkbench({ page, button }) {
   const receipt = page.waitForEvent("download");
   await button("Release receipt").click();
   assert.match((await receipt).suggestedFilename(), /relay-release-.*json/);
+  await button("Rescore saved answers").click();
+  await page.getByLabel("Forbidden phrase").fill("damage");
+  await page.getByLabel("Required document").fill("Dispatch guide");
+  await button("Save and rescore").click();
+  await page.getByText("0 matches", { exact: true }).waitFor();
+  await page.getByText(/Rescored from #/).waitFor();
+  await page.getByText("Cited document", { exact: true }).first().waitFor();
+  await sizes("offline-rescore");
   await testClients({ page, button, sizes });
   await button("Fielddesk").click();
   await button("New request").click();
@@ -162,10 +171,42 @@ export async function testWorkbench({ page, button }) {
   await button("Process with Gemini").click();
   await button("Return and verify").waitFor();
   await sizes("intake-draft");
+  await button("Approvals").click();
+  await button("Review draft").click();
+  await button("Return and verify").waitFor();
   page.once("dialog", (d) => d.accept());
   await button("Return and verify").click();
   await button("Receipt").waitFor();
   await sizes("intake-receipt");
+  await button("Sync Fielddesk").click();
+  await page.getByText("1 checked", { exact: true }).waitFor();
+  await button("View handoff").click();
+  await button("Read Fielddesk again").waitFor();
+  await page
+    .getByText(
+      "The reviewed draft matches the original request and a checked run.",
+      { exact: true },
+    )
+    .first()
+    .waitFor();
+  await sizes("fielddesk-outcome");
+  await button("Open Fielddesk").click();
+  await button("Receipt").waitFor();
+  await button("Plugins").click();
+  await button("Probe destination").click();
+  await page
+    .locator(".probe-row")
+    .filter({ hasText: "Complete · 1 record" })
+    .waitFor();
+  await sizes("fielddesk-probe");
+  await button("Connections").click();
+  await button("Sync Fielddesk").waitFor();
+  await button("Flow builder").click();
+  await button("Preview path").click();
+  await page.getByText("0 proposed local changes").waitFor();
+  await button("Approvals").click();
+  await button("View receipt").waitFor();
+  await sizes("fielddesk-approvals");
   await button("Pipelines").click();
   await button("New pipeline").click();
   await page.getByLabel("Pipeline name").fill("Triage with a review");
@@ -178,6 +219,10 @@ export async function testWorkbench({ page, button }) {
   await button("Run pipeline").click();
   await button("Approve step").waitFor();
   await sizes("pipeline-checkpoint");
+  await button("Approvals").click();
+  await button("Review step").waitFor();
+  await sizes("approval-checkpoint");
+  await button("Review step").click();
   await button("Approve step").click();
   await button("Continue pipeline").click();
   await page.locator("code").filter({ hasText: "Complete · 2 / 2" }).waitFor();
@@ -226,4 +271,5 @@ export async function testWorkbench({ page, button }) {
     await button("Document intelligence").getAttribute("aria-pressed"),
     "true",
   );
+  await testTour({ page, button, sizes });
 }

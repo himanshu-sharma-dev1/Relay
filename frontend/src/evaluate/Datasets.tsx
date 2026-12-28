@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
   Database,
@@ -11,7 +11,7 @@ import {
   FileSpreadsheet,
   BookOpen,
 } from "lucide-react";
-import { stamp } from "../api";
+import { api, stamp } from "../api";
 import { Frame, kinds, saveFile, type Kind } from "../workbench/shared";
 import { useData, type PageProps } from "../operations/shared";
 import type { State } from "../projects/types";
@@ -26,6 +26,7 @@ import {
   type Draft,
 } from "./files";
 import "./evaluation.css";
+type Seed = Pick<Dataset, "name" | "project" | "cases">;
 export default function Datasets({ desk }: PageProps) {
   const library = useData<Collection>("datasets", desk);
   const [selection, select] = useState<number | null>();
@@ -35,7 +36,36 @@ export default function Datasets({ desk }: PageProps) {
       : (library.data?.datasets.find((d) => d.id === selection) ??
         library.data?.datasets[0]);
   const [editing, edit] = useState(false);
-  const [copy, source] = useState<Dataset>();
+  const [copy, source] = useState<Seed>();
+  const [problem, warn] = useState("");
+  const [preparing, load] = useState(false);
+  const capture = desk.entry?.match(
+    /^capture-(support|invoice|devops)-([A-Za-z0-9_-]+)$/,
+  );
+  useEffect(() => {
+    if (!capture) return;
+    const ctrl = new AbortController();
+    load(true);
+    api<Seed>(
+      "datasets",
+      { op: "capture", project: capture[1], key: capture[2] },
+      ctrl.signal,
+    )
+      .then((seed) => {
+        if (!ctrl.signal.aborted) {
+          source(seed);
+          select(null);
+          edit(true);
+        }
+      })
+      .catch((e) => {
+        if (!ctrl.signal.aborted) warn(e.message);
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) load(false);
+      });
+    return () => ctrl.abort();
+  }, [desk.entry]);
   function compose(d?: Dataset) {
     source(d);
     select(null);
@@ -46,8 +76,8 @@ export default function Datasets({ desk }: PageProps) {
       title="Datasets"
       category="Evaluate / Test cases"
       description="Define what a correct response looks like, including cases that should be held for review."
-      busy={library.busy}
-      error={library.error}
+      busy={library.busy || preparing}
+      error={library.error || problem}
       tools={
         <>
           <button onClick={() => desk.go("experiments")}>
@@ -87,12 +117,16 @@ export default function Datasets({ desk }: PageProps) {
             <p>Create a dataset from examples, a file or your own questions.</p>
           )}
         </aside>
-        {editing ? (
+        {preparing ? (
+          <p>Reading the original source…</p>
+        ) : editing ? (
           <Editor
             desk={desk}
+            captured={!!capture}
             seed={copy}
             cancel={() => {
               edit(false);
+              if (capture) desk.go("datasets");
               select(undefined);
             }}
             busy={library.busy}
@@ -104,6 +138,7 @@ export default function Datasets({ desk }: PageProps) {
               if (record) {
                 select(record.id);
                 edit(false);
+                if (capture) desk.go("datasets");
               }
             }}
           />
@@ -117,6 +152,14 @@ export default function Datasets({ desk }: PageProps) {
                 </small>
               </div>
               <div className="wb-row start">
+                <button
+                  onClick={() =>
+                    desk.jump("experiments", "dataset-" + active.id)
+                  }
+                >
+                  <ArrowUpRight />
+                  Test this dataset
+                </button>
                 <button onClick={() => compose(active)}>
                   <Copy />
                   Edit a copy
@@ -162,6 +205,8 @@ export default function Datasets({ desk }: PageProps) {
                     </code>
                   ))}
                   {c.contains && <small>Must include “{c.contains}”</small>}
+                  {c.excludes && <small>Must exclude “{c.excludes}”</small>}
+                  {c.reference && <small>Must cite “{c.reference}”</small>}
                 </div>
               </article>
             ))}
@@ -181,19 +226,25 @@ export default function Datasets({ desk }: PageProps) {
     </Frame>
   );
 }
-function Editor({
+export function Editor({
   desk,
+  scoring = false,
+  captured = false,
   seed,
   cancel,
   busy,
   save,
 }: PageProps & {
-  seed?: Dataset;
+  seed?: Seed;
+  captured?: boolean;
+  scoring?: boolean;
   cancel: () => void;
   busy: boolean;
   save: (body: object) => Promise<void>;
 }) {
-  const [name, rename] = useState(seed ? seed.name + " copy" : "");
+  const [name, rename] = useState(
+    seed ? (captured ? seed.name : seed.name.slice(0, 85) + " copy") : "",
+  );
   const [task, choose] = useState<Kind>(seed?.project ?? "assistant");
   const [rows, fill] = useState<Draft[]>(seed?.cases.map(draft) ?? [blank()]);
   const [at, select] = useState(0),
@@ -222,6 +273,13 @@ function Editor({
   }
   return (
     <section className="wb-card wb-stack">
+      {captured && (
+        <p className="wb-notice">
+          Suggested from the original source and independent checks. Verify and
+          edit the labels before saving. Saving a ticket or invoice copies its
+          text into this local dataset.
+        </p>
+      )}
       <div className="wb-two">
         <label>
           Dataset name
@@ -236,6 +294,7 @@ function Editor({
           Task
           <select
             aria-label="Dataset task"
+            disabled={scoring}
             value={task}
             onChange={(e) => {
               choose(e.target.value as Kind);
@@ -250,59 +309,71 @@ function Editor({
           </select>
         </label>
       </div>
-      <div className="wb-row start">
-        {task !== "devops" && (
-          <button onClick={() => replace(examples[task])}>
-            <BookOpen />
-            Load {task === "assistant" ? "Fielddesk" : task} examples
-          </button>
-        )}
-        <label className="eval-file">
-          <span>
-            <Upload /> Import CSV or JSON
-          </span>
-          <input
-            type="file"
-            accept=".json,.csv"
-            aria-label="Import cases"
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (!file) return;
-              try {
-                replace(await fromFile(file, task));
-              } catch (ex) {
-                warn((ex as Error).message);
+      {scoring ? (
+        <p>
+          Change only the labels and checks. Saving keeps the original answers,
+          costs and timings. No new Gemini calls.
+        </p>
+      ) : (
+        <>
+          <div className="wb-row start">
+            {task !== "devops" && (
+              <button onClick={() => replace(examples[task])}>
+                <BookOpen />
+                Load {task === "assistant" ? "Fielddesk" : task} examples
+              </button>
+            )}
+            <label className="eval-file">
+              <span>
+                <Upload /> Import CSV or JSON
+              </span>
+              <input
+                type="file"
+                accept=".json,.csv"
+                aria-label="Import cases"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  try {
+                    replace(await fromFile(file, task));
+                  } catch (ex) {
+                    warn((ex as Error).message);
+                  }
+                }}
+              />
+            </label>
+            <button
+              onClick={() =>
+                exportCSV(
+                  "relay-template",
+                  task === "devops" ? [blank()] : examples[task],
+                )
               }
-            }}
-          />
-        </label>
-        <button
-          onClick={() =>
-            exportCSV(
-              "relay-template",
-              task === "devops" ? [blank()] : examples[task],
-            )
-          }
-        >
-          CSV template
-        </button>
-      </div>
-      <p>
-        Changing the task or loading a file or examples replaces these draft
-        rows. Import up to 20 cases. Each row can have a name, text or build
-        key, expected fields, verdict and phrase.
-      </p>
+            >
+              CSV template
+            </button>
+          </div>
+          <p>
+            Changing the task or loading a file or examples replaces these draft
+            rows. Import up to 20 cases. Each row can have a name, text or build
+            key, expected fields, verdict, required and forbidden phrases. For a
+            custom assistant, set a required document title.
+          </p>
+        </>
+      )}
       <div className="wb-row start eval-tabs">
         {rows.map((r, i) => (
           <button key={i} aria-pressed={at === i} onClick={() => select(i)}>
             {i + 1}. {r.name || "New case"}
           </button>
         ))}
-        <button disabled={rows.length >= 20} onClick={() => append(blank())}>
-          <Plus />
-          Add case
-        </button>
+        {!scoring && (
+          <button disabled={rows.length >= 20} onClick={() => append(blank())}>
+            <Plus />
+            Add case
+          </button>
+        )}
       </div>
       <div className="wb-indent">
         <div className="wb-row">
@@ -312,14 +383,14 @@ function Editor({
           <div className="wb-row">
             <button
               aria-label="Duplicate case"
-              disabled={rows.length >= 20}
+              disabled={scoring || rows.length >= 20}
               onClick={() => append({ ...row, name: row.name + " copy" })}
             >
               <Copy />
             </button>
             <button
               aria-label="Remove case"
-              disabled={rows.length === 1}
+              disabled={scoring || rows.length === 1}
               onClick={() => {
                 fill(rows.filter((_, i) => i !== at));
                 select(Math.max(0, at - 1));
@@ -342,6 +413,7 @@ function Editor({
             Inspected build
             <select
               value={row.key}
+              disabled={scoring}
               onChange={(e) => update({ key: e.target.value })}
             >
               <option value="">Select a build</option>
@@ -361,6 +433,7 @@ function Editor({
               rows={4}
               maxLength={6000}
               value={row.text}
+              readOnly={scoring}
               onChange={(e) => update({ text: e.target.value })}
             />
           </label>
@@ -386,6 +459,26 @@ function Editor({
             />
           </label>
           <label>
+            Forbidden phrase
+            <input
+              placeholder="Optional, case insensitive"
+              maxLength={400}
+              value={row.excludes ?? ""}
+              onChange={(e) => update({ excludes: e.target.value })}
+            />
+          </label>
+          {task === "assistant" && (
+            <label>
+              Required document
+              <input
+                placeholder="Exact title of a cited document"
+                maxLength={120}
+                value={row.reference ?? ""}
+                onChange={(e) => update({ reference: e.target.value })}
+              />
+            </label>
+          )}
+          <label>
             Expected verdict
             <select
               value={row.passed ? "pass" : "hold"}
@@ -406,7 +499,7 @@ function Editor({
           disabled={busy || !name.trim()}
         >
           <Save />
-          Save dataset
+          {scoring ? "Save and rescore" : "Save dataset"}
         </button>
       </div>
     </section>

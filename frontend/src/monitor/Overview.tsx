@@ -14,7 +14,15 @@ import { brief, type Monitor, type Drill } from "./model";
 import FlowMap from "./FlowMap";
 import "./monitor.css";
 
-function Metrics({ data, drill }: { data: Monitor; drill: Drill }) {
+function Metrics({
+  data,
+  drill,
+  local,
+}: {
+  data: Monitor;
+  drill: Drill;
+  local: boolean;
+}) {
   const verified = data.flows.reduce(
     (n, f) => n + (f.status === "verified" ? f.count : 0),
     0,
@@ -32,19 +40,29 @@ function Metrics({ data, drill }: { data: Monitor; drill: Drill }) {
       <button onClick={() => drill({ status: "verified" })}>
         <span>Verified</span>
         <strong>{rate}</strong>
-        <small>{verified} matching, assigned jobs</small>
+        <small>
+          {verified} {local ? "matching drafts" : "matching, assigned jobs"}
+        </small>
       </button>
       <button onClick={() => drill({ status: "review", q: "attempt:success" })}>
         <span>Silent failures</span>
         <strong>{data.silent}</strong>
-        <small>Success reported, job failed checks</small>
+        <small>
+          {local
+            ? "Checks passed, return missing"
+            : "Success reported, job failed checks"}
+        </small>
       </button>
       <button
         onClick={() => drill({ status: "verified", q: "attempt:warning" })}
       >
         <span>Verified after warnings</span>
         <strong>{data.warnings}</strong>
-        <small>Timeout or error, job confirmed</small>
+        <small>
+          {local
+            ? "Warning on a later run, receipt verified"
+            : "Timeout or error, job confirmed"}
+        </small>
       </button>
     </div>
   );
@@ -245,7 +263,11 @@ export default function Overview({ desk }: PageProps) {
             {current.branch || "All branches"} · {current.period} ·{" "}
             {stamp(current.time)}
           </div>
-          <Metrics data={current} drill={drill} />
+          <Metrics
+            data={current}
+            drill={drill}
+            local={box.personal && box.connection === "Fielddesk"}
+          />
           <div className="monitor-grid">
             <FlowMap flows={current.flows} drill={drill} />
             <Deadlines data={current} desk={desk} drill={drill} />

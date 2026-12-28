@@ -263,6 +263,9 @@ export const issues: Record<string, string> = {
   incomplete: "The lookup did not cover all records.",
   stale: "The latest read is too old or has an invalid clock.",
   missing_key: "The correlation ID is missing.",
+  unavailable: "The original request could not be read.",
+  source_changed: "The source changed. Create a new request with its own ID.",
+  receipt_conflict: "The draft on disk does not match a checked run.",
 };
 export const labels: Record<Filter, string> = {
   all: "All enquiries",

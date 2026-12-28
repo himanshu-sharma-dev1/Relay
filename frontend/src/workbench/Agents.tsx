@@ -74,10 +74,18 @@ function initial(data?: Registry): Definition {
 export default function Agents({ desk }: PageProps) {
   const { data, post, error, busy } = useData<Registry>("registry", desk);
   const refs = useData<Knowledge>("knowledge", desk);
-  const [draft, set] = useState<Definition>(),
+  const created = desk.entry?.match(
+    /^create-(assistant|support|invoice|devops)-(\d+)$/,
+  );
+  const recipe = templates.find((t) => t[1] === created?.[1]);
+  const [draft, set] = useState<Definition | undefined>(() =>
+      recipe
+        ? { ...blank, name: recipe[0], project: recipe[1], prompt: recipe[2] }
+        : undefined,
+    ),
     [dirty, changed] = useState(false);
   const [selected, select] = useState<Revision>(),
-    [isNew, fresh] = useState(false);
+    [isNew, fresh] = useState(!!recipe);
   const [tab, show] = useState<
     "Compose" | "Try agent" | "Versions" | "Compare"
   >("Compose");
@@ -224,6 +232,15 @@ export default function Agents({ desk }: PageProps) {
             <div role="status" className="wb-notice">
               {notice}
             </div>
+          )}
+          {created && rev && rev.project === created[1] && !dirty && (
+            <button
+              onClick={() =>
+                desk.jump("experiments", "dataset-" + created[2] + "-" + rev.id)
+              }
+            >
+              Test on this dataset <ArrowUpRight />
+            </button>
           )}
           {tab === "Compose" ? (
             <>

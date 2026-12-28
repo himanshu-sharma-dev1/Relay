@@ -2,7 +2,7 @@
 
 **Can we prove an AI workflow did the right thing, at an acceptable cost, before we trust it with the next request?** Relay gives an engineer a place to run a task, see exactly what happened, compare an alternative and verify a handoff. The operator can withhold a result even when the model is confident.
 
-Start with the [three runnable projects](PROJECTS.md). The [first eight weeks](IMPLEMENTATION_PLAN.md) describe the original enquiry verification foundation. This document sets the direction for the next release. Anything described as planned, proposed or a gate is future work.
+Start with the [private workspace tutorial](WORKSPACE.md) or the [three runnable projects](PROJECTS.md). The [first eight weeks](IMPLEMENTATION_PLAN.md) describe the original enquiry verification foundation. The table distinguishes the shipped MVP from future work.
 
 ## Who uses it
 
@@ -18,13 +18,13 @@ The recurring failure is a misleading success signal. A workflow returns 200 whi
 
 ## The four stages
 
-| Stage | Working now | Next engineering gate |
+| Stage | Working now | Future work |
 | --- | --- | --- |
-| [Build](BUILD.md) | Three task contracts, editable instructions, hosted Gemini, a separate LangGraph investigator, versioned incident graphs | Publish a versioned recipe and invoke it from both UI and SDK |
-| [Observe](OBSERVE.md) | Saved per-run stages, input and output token counts, price estimates, evidence and JSON export | Stream a durable trace tree from an external application and reopen it after a worker restart |
-| [Evaluate](EVALUATE.md) | Field checks, optional second Gemini call, same-input comparisons and workflow rehearsals | Run a frozen labeled suite against two revisions and reject regressions in CI |
-| [Operate](OPERATE.md) | Local reviewed handoff and read-back, incident board, signed intake, n8n lab, GitHub reads | Recover from uncertain remote writes with reconciliation and explicit approvals |
-| Connect | [Plugins](PLUGINS.md), [build monitor](BUILD_MONITOR.md), [Fielddesk](PROJECTS.md), [n8n lab](RUNBOOK.md) | Approved connector accounts with scope tests, rotation and independent canary reads |
+| [Build](BUILD.md) | Versioned agents, prompt variables and diffs, cited chat, read tools, conditional pipelines and LangGraph investigations | Share governed templates across workspaces |
+| [Observe](OBSERVE.md) | Streamed stage progress, searchable traces, token and cost breakdowns, feedback, client replays and imported spans | Reconnect to a generation after a worker restart with a durable event cursor |
+| [Evaluate](EVALUATE.md) | Typed field checks, separate Gemini judge profiles, labeled experiments, interactive and offline release checks | Independently held-out benchmarks and blinded human calibration |
+| [Operate](OPERATE.md) | Local publication and rollback, checked handoff, approval and read-back, signed intake, incident playbooks | Reconcile uncertain production writes through approved vendor-specific contracts |
+| Connect | [Python, Node.js, LangChain, OpenTelemetry, MCP and n8n](DEVELOPER.md), [plugins](PLUGINS.md), [GitHub](BUILD_MONITOR.md) and [Fielddesk](PROJECTS.md) | Managed cloud connector accounts with scope probes and rotation |
 
 ## System map
 
@@ -34,6 +34,14 @@ flowchart LR
   B --> P[AI projects]
   F[Fielddesk queue] --> P
   T[Text input] --> P
+  K[Handbook] --> S[Agent studio and chat]
+  S --> X[Pipelines and experiments]
+  S --> U[Published version]
+  U --> C1[Scoped clients]
+  C1 --> P
+  C1 --> T1[Receipts and app traces]
+  O[OTLP and SDK spans] --> T1
+  X --> P
   P --> M[Hosted Gemini]
   M --> V[Independent checks]
   V --> J[Optional model judge]
@@ -51,7 +59,17 @@ flowchart LR
   Q --> L
 ```
 
-The three paths share Django, workspace access, the React console and a common approach to evidence. AI Projects makes direct bounded calls. Agent lab runs a tool graph. Flow builder evaluates incident playbooks. A shared execution protocol is a proposed milestone. Today importing a diagram cannot run a third-party graph.
+The private console, chat, experiments, pipelines and scoped client requests share [task preparation and execution](../apps/projects/execution.py). Each completed attempt becomes one project run. [Agent lab](AGENT_LAB.md) runs its own bounded LangGraph investigation. [Flow builder](PLAYBOOKS.md) evaluates incident playbooks. Imported diagrams stay read-only. A real n8n engine executes the bundled manual and lab workflows.
+
+### Where the state lives
+
+| Boundary | Modules | Durable evidence |
+| --- | --- | --- |
+| Authoring | [Registry](../apps/projects/registry.py), [templates](../apps/projects/templates.py), [retrieval](../apps/projects/knowledge.py) | Agent revisions, source texts, passage IDs and the published pointer |
+| Execution | [Contracts](../apps/projects/contracts.py), [runtime](../apps/projects/runtime.py), [chat](../apps/projects/dialogues.py), [pipelines](../apps/projects/pipelines.py) | Project runs, exchange history, completed steps, decisions and checks |
+| Evaluation | [Experiments](../apps/projects/experiments.py), [release criteria](../apps/projects/quality.py), [publication](../apps/projects/releases.py) | Frozen examples, cell results, limits, target and previous version |
+| Clients | [Grant checks](../apps/gateway/access.py), [requests](../apps/gateway/views.py), [OTLP](../apps/gateway/otlp.py) | Key fingerprints, per-client request IDs, read and replay counters, selected timing metadata |
+| Handoffs | [Fielddesk](../apps/projects/fielddesk.py), [standalone client](../examples/fielddesk/desk.py) | Separate input and return files that can be read without the web server |
 
 ## Architectural decisions
 
@@ -59,10 +77,12 @@ The three paths share Django, workspace access, the React console and a common a
 2. Use hosted Gemini explicitly. Keep credentials server-side, separate the owner profile from the open lab and never run local inference. Project inputs require inspection. Existing Agent lab uses a smaller redacted planning context.
 3. Bind source identity, input digest, instructions, model, result and stage measurements together. Retain a distinction between a failed provider request, failed business check and human rejection.
 4. Treat model output as a proposal. Ordinary code owns arithmetic, membership, permissions and destination verification. Require an explicit operator action before any supported handoff.
-5. Use SQLite for a single-user local profile. Use PostgreSQL for team workloads and concurrency tests. Keep Redis and Celery for delayed work. Add durable execution events before attempting live streaming. Avoid storing business state exclusively in the broker.
+5. Use SQLite for a single-user local profile. Use PostgreSQL for team workloads and concurrency tests. Keep Redis and Celery for delayed work. The browser receives stage updates during a run. Durable event replay across worker loss remains a separate milestone. Avoid storing business state exclusively in the broker.
 6. Preserve connection status truthfully. A provider logo means nothing without a successful, scoped probe. Display the last successful read, timestamp, scope and failure category.
 
-## Delivery sequence and exit tests
+## Longer-term delivery targets and exit tests
+
+These are engineering targets. Some require persistence or deployment features beyond the current MVP. See [release evidence](RELEASE.md) for tests that have run.
 
 | Increment | Implementation | Exit test |
 | --- | --- | --- |

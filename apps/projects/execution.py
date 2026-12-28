@@ -10,7 +10,7 @@ from apps.builds.models import Build
 from apps.builds.services import visible
 from apps.investigations.providers import Unavailable
 
-from . import sources
+from . import handoffs, sources
 from .access import history_for
 from .contracts import PROMPTS
 from .knowledge import retrieve
@@ -107,7 +107,7 @@ def process_stages(ws, actor, task, body, guard=None, **options):
             report["source_digest"] = digest([task.project, task.data["text"]])
         if "references" in task.data:
             report["references"] = task.data["references"]
-    return ws.project_runs.create(
+    run = ws.project_runs.create(
         actor=actor,
         project=task.project,
         source=task.label,
@@ -117,6 +117,13 @@ def process_stages(ws, actor, task, body, guard=None, **options):
         signature=task.signature,
         report=report,
     )
+    if (
+        task.project in ("support", "invoice")
+        and task.label != "Manual input"
+        and not task.label.startswith("Client · ")
+    ):
+        handoffs.monitor(ws, task.label)
+    return run
 
 
 def process(*args, **kwargs):

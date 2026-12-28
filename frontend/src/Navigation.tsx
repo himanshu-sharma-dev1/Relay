@@ -115,6 +115,12 @@ export function Navigation({ desk }: { desk: Desk }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [desk, view, box]);
+  useEffect(() => {
+    if (!box?.personal) return;
+    document
+      .querySelector('.sidebar .rail [aria-pressed="true"]')
+      ?.scrollIntoView({ block: "nearest" });
+  }, [view, criteria.status, box?.personal]);
   const demo = box?.role === "demo",
     snapshot = box?.role === "snapshot";
   const choose = (status: Filter) => {

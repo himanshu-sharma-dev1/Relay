@@ -16,6 +16,8 @@ npm --prefix frontend run build
 
 After setup, double-click **Relay Live.command** or use `.venv/bin/python scripts/live.py --open` to sign in on port 1654. The pairing link is single use. In **Agent lab → Set up Gemini** enter a valid key locally. This performs a small validation request. The private file is ignored by Git. No key, repository credential, local database, submitted file or generated result ships with the checkout. For a first run without GitHub, omit `--repo` and `--git`. You can work with Fielddesk or text and connect GitHub later. Opening [localhost](http://localhost:1654) forwards to the private profile on [127.0.0.1](http://127.0.0.1:1654).
 
+For tickets and invoices alone, omit `--repo owner/repository --git`. You can also skip the CLI seed and use **Fielddesk → Load four examples**. Add a repository later by stopping the private server and restarting with the allowlist. **Take a tour** on Home walks through the saved records.
+
 ## The first five minutes
 
 1. In **Build monitor** select a failed attempt and choose **Read jobs**. Open **AI projects → DevOps Copilot**. Select that attempt, choose **Inspect input**, then **Run with Gemini**. Confirm the failed job and step against the monitor. The model receives ordinal positions and outcomes. GitHub logs, scripts, names and tokens stay local. A failure location is a starting point. The model cannot establish an underlying cause from these fields.
@@ -54,15 +56,21 @@ Choose **Refresh projects** after depositing a file. The private queue lists up 
 | Support desk | Fielddesk or manual text | Keyword policy lookup and Gemini reply | Required fields, route, citation and nonempty draft | Human-approved local draft for queued requests |
 | Document intelligence | Fielddesk or manual text | Gemini extracts five fields | Independent line parser and integer arithmetic | Human-approved local extraction for valid queued requests |
 
-The support check validates routing and structure. It cannot guarantee that each sentence follows policy. Ambiguous routing requires human intervention. Read the draft. The judge uses a separate call to the same Gemini model and can share its biases.
+The support check validates routing and structure. It cannot guarantee that each sentence follows policy. Ambiguous routing requires human intervention. Read the draft. The optional judge makes a separate Gemini call. Select a different available profile or keep the generation model. Two model calls can share biases.
 
 ## Interface and data handling
 
 - The [Fielddesk client](../examples/fielddesk/desk.py) uses the standard library and a local file exchange. It has no Django imports. It writes a project and plain text to an exclusive request file under the ignored personal profile. The input ID maps to a restricted filename. Only the local manager in the configured personal workspace can use the Projects endpoint.
 - GET `/api/v1/projects` returns sources, default instructions and the latest 60 accessible runs. POST `inspect` returns the bounded input and a fingerprint. POST `run` checks that fingerprint, then sends the input, task instruction, output contract and applicable policy to Google. Optional judging sends the evidence and answer again. Existing redacted Agent lab rules are distinct from these explicit project inputs.
-- History stores the instruction, normalized output, stage metadata, checks, optional judge result, source label and fingerprint. The full input text is not copied into run history. Model output may repeat it. Treat exported JSON as sensitive. Fielddesk retains the original request and receipt on disk until you remove them.
+- History stores the instruction, normalized output, stage metadata, checks, optional judge result, source label and fingerprint. An ordinary project run does not duplicate the raw request in its history. The output may repeat it. Chat transcripts, pipeline inputs, saved datasets, source documents and retrieved references have their own local storage. Treat exported JSON as sensitive. Fielddesk retains the original request and receipt on disk until you remove them.
 - POST `return` requires explicit confirmation, a successful deterministic result, a queued source and a matching current fingerprint. A completed draft is created once via a local hard link and read back byte for byte. Repeating the same run is safe. A different result cannot overwrite it. The client can display the result with `read`. This file exchange assumes a trusted local filesystem and a single owner. It is unsuitable for shared tenancy.
 - The daily model reservation limit applies to each attempted generation and judge call. A provider failure records a failed stage. No synthetic answer fills in a missing generation. A judge failure leaves independent checks visible.
+
+## Trace a return into operations
+
+For a personal workspace with no configured external reader or signed intake, Relay registers Fielddesk as the local reader. **View handoff** opens its inbox evidence, and **Trace** opens the corresponding model run. **Approvals** lists drafts and receipts alongside pipeline steps. **Plugins → Fielddesk → Probe destination** checks a file without changing the case. A complete read of zero documents is still a successful probe. The verdict depends on the deadline and the actual record.
+
+Use **Make test case** in Fielddesk or after inspecting a connected source in AI projects. Check the suggested labels against the original source. The invoice parser reads printed values, support uses the routing policy, and a build uses the first listed failed step. Saving the dataset is explicit. The model output is never used as the expected answer.
 
 ## Reproducible verification
 

@@ -9,10 +9,12 @@ export const blank = (): Draft => ({
   key: "",
   expect: "{}",
   contains: "",
+  excludes: "",
+  reference: "",
   passed: true,
 });
 export function draft(c: Case): Draft {
-  return { ...c, expect: JSON.stringify(c.expect) };
+  return { ...blank(), ...c, expect: JSON.stringify(c.expect) };
 }
 export function decode(r: Draft, i: number): Case {
   let expect;
@@ -60,6 +62,8 @@ export async function fromFile(file: File, task: Kind) {
       text: String(r.text ?? ""),
       passed: String(r.passed) !== "false",
       contains: String(r.contains ?? ""),
+      excludes: String(r.excludes ?? ""),
+      reference: String(r.reference ?? ""),
       expect:
         typeof r.expect === "string"
           ? r.expect
@@ -82,6 +86,8 @@ export function resultsCSV(t: Trial) {
   exportCSV(
     "relay-results-" + t.id,
     t.cells.map((c, i) => ({
+      experiment: t.id,
+      rescored_from: t.rescored_from,
       case: t.cases[Math.floor(i / t.versions.length)].name,
       version: t.versions[i % t.versions.length].id,
       matched: c.matched,

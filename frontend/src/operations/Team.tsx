@@ -11,6 +11,7 @@ import {
 import { title } from "../api";
 import { Page, useData, SearchBox, type PageProps } from "./shared";
 import "./team.css";
+import ClientAccess from "./ClientAccess";
 
 type Member = {
   id: number;
@@ -46,6 +47,7 @@ export default function Team({ desk }: PageProps) {
     [form, edit] = useState<Edit>();
   const modal = useRef<HTMLDialogElement>(null);
   const manager = box.role === "manager";
+  const personal = manager && box.personal;
   const [showError, setError] = useState(false);
   const people =
     data?.members.filter((m) =>
@@ -109,7 +111,11 @@ export default function Team({ desk }: PageProps) {
             : "Accounts and open assignments for " + box.workspace + "."
       }
       tools={
-        manager ? (
+        personal ? (
+          <button className="primary" onClick={() => desk.go("developer")}>
+            Connect an app <ArrowUpRight />
+          </button>
+        ) : manager ? (
           <button
             className="primary"
             disabled={!data || busy}
@@ -233,6 +239,7 @@ export default function Team({ desk }: PageProps) {
           </dl>
         </section>
       </div>
+      {personal && <ClientAccess desk={desk} />}
       <dialog
         ref={modal}
         className="team-form"

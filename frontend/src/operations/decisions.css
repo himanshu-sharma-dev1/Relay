@@ -1,0 +1,120 @@
+.decision-tools,
+.decision-filter,
+.decision-kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.decision-tools {
+  justify-content: space-between;
+  margin: 22px 0 16px;
+}
+.decision-tools .search {
+  max-width: 100%;
+  min-width: 0;
+}
+.decision-filter button {
+  font-size: 12px;
+}
+.decision-filter code {
+  font-size: 11px;
+  color: var(--muted);
+}
+.decision-filter button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--lime);
+}
+.operations .decision-list {
+  padding: 0;
+}
+.decision-list article {
+  display: grid;
+  grid-template-columns:
+    minmax(106px, 0.8fr) minmax(160px, 3fr) minmax(130px, 1fr)
+    146px;
+  align-items: center;
+  gap: 17px;
+  padding: 19px 22px;
+  font-size: 13px;
+}
+.decision-list article + article {
+  border-top: 1px solid var(--line);
+}
+.decision-kind {
+  color: var(--body);
+  font-weight: 600;
+}
+.decision-kind svg {
+  color: var(--purple);
+}
+.decision-list article > button {
+  justify-self: end;
+}
+.decision-name {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.decision-name b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.decision-name small,
+.decision-note {
+  color: var(--muted);
+  font-size: 12px;
+}
+.decision-note {
+  margin: 16px 0;
+}
+.decision-name small {
+  font: 12px var(--mono);
+}
+.decision-list article > span {
+  color: var(--green);
+  font-weight: 600;
+}
+.decision-list article[data-phase="Held"] > span {
+  color: var(--amber);
+}
+.decision-list article[data-phase="Needs review"] > span {
+  color: var(--lime);
+}
+.decision-list article[data-phase="In progress"] > span {
+  color: var(--blue);
+}
+@media (max-width: 1040px) {
+  .decision-list article {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 16px;
+  }
+  .decision-name {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .decision-list article > span {
+    justify-self: end;
+  }
+  .decision-list article > button {
+    grid-column: 1/-1;
+    justify-self: start;
+  }
+}
+@media (max-width: 390px) {
+  .decision-filter {
+    gap: 5px;
+  }
+  .decision-filter button {
+    font-size: 11px;
+    padding-inline: 8px;
+  }
+  .decision-list article {
+    padding: 13px;
+    font-size: 12px;
+  }
+}

@@ -67,6 +67,30 @@ class GatewayTests(PersonalCase):
         self.assertEqual(self.post("developer", "revoke", id=identifier).status_code, 200)
         self.assertEqual(self.sdk(client, "status").status_code, 403)
 
+    def test_connected_access_ledger_has_usage_and_revocation_without_secrets(self):
+        client, identifier = self.issue(kind="ingest")
+        body = {
+            "trace_id": "e1",
+            "name": "Private trace name",
+            "ms": 1,
+            "spans": [{"name": "Read invoice", "kind": "tool", "ms": 1, "start": 0}],
+        }
+        self.sdk(client, "traces", **body)
+        access = self.client.get(ROOT + "developer").json()["clients"][0]
+        self.assertEqual(access["records"], 1)
+        self.assertEqual(self.post("developer", "revoke", id=identifier).status_code, 200)
+        result = self.client.get(ROOT + "activity?group=access").json()
+        self.assertEqual(result["total"], 2)
+        self.assertIn("Revoked", result["items"][0]["action"])
+        self.assertNotIn("secret", str(result))
+        self.assertNotIn("digest", str(result))
+        self.assertNotIn("Private trace name", str(result))
+        self.assertEqual(
+            self.client.get(ROOT + "activity?group=access&q=issued").json()["total"], 1
+        )
+        self.assertEqual(self.client.get(ROOT + "activity?group=runs").json()["total"], 0)
+        self.assertEqual(self.client.get(ROOT + "activity?group=wrong").status_code, 400)
+
     def test_trace_scope_and_shape(self):
         client, i = self.issue(kind="ingest")
         body = {

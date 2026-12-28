@@ -8,6 +8,8 @@ export type Case = {
   expect: Record<string, string | number | null>;
   passed: boolean;
   contains: string;
+  excludes?: string;
+  reference?: string;
 };
 export type Dataset = {
   id: number;
@@ -32,6 +34,7 @@ export type Cell = {
 export type Entry = {
   id: number;
   dataset: number;
+  rescored_from?: number | null;
   name: string;
   done: number;
   steps: number;

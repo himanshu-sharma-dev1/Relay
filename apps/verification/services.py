@@ -8,7 +8,7 @@ from apps.ingestion.models import Enquiry
 from apps.operations.routing import transition
 
 from .models import Observation
-from .rules import DEADLINE, decide
+from .rules import DEADLINE, decide, receipt_outcome
 
 
 @transaction.atomic
@@ -36,6 +36,8 @@ def record(
         fresh=fresh,
         jobs=jobs,
     )
+    if row.run == "fielddesk" and adapter == "Fielddesk":
+        result = receipt_outcome(result)
     obs = Observation.objects.create(
         enquiry=row,
         jobs=jobs,

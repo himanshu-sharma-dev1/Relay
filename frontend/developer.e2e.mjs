@@ -82,4 +82,27 @@ export async function testClients({ page, button, sizes }) {
     await page.getByText("Revoked", { exact: true }).nth(i).waitFor();
   }
   await assert.rejects(client.status(), { status: 403 });
+  await button("Team access").click();
+  await button("Key history").waitFor();
+  await page.getByLabel("Show app permissions").selectOption("invoke");
+  await button("1 request").waitFor();
+  await sizes("team-clients");
+  await button("1 request").click();
+  await button("Show all clients").waitFor();
+  await page.getByText("1 receipt read", { exact: true }).waitFor();
+  await button("Team access").click();
+  await button("Key history").click();
+  await page.getByText(/Revoked invoke key/).waitFor();
+  await page.getByLabel("Activity type").selectOption("experiments");
+  await page
+    .getByText(/Experiment #/)
+    .first()
+    .waitFor();
+  await sizes("experiment-activity");
+  await button("Results").first().click();
+  await button("Rescore saved answers").waitFor();
+  await button("Plugins").click();
+  await button("n8n").click();
+  await button("Connect a published agent").click();
+  await button("Download n8n workflow").waitFor();
 }

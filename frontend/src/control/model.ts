@@ -37,6 +37,7 @@ export function duration(seconds: number) {
   );
 }
 export function describe(stage: Stage, row: Handoff) {
+  const local = row.reader === "Fielddesk";
   const failed = ["error", "timeout", "no_trigger"].includes(row.attempt ?? "");
   const verified = row.status === "verified";
   const unknown = row.status === "unknown";
@@ -53,8 +54,9 @@ export function describe(stage: Stage, row: Handoff) {
       name: "Source",
       label: title(row.branch),
       tone: "#7dc9ff",
-      summary:
-        "The independent expectation fixes the enquiry ID and requested branch.",
+      summary: local
+        ? "The original request fixes its ID, project and source content."
+        : "The independent expectation fixes the enquiry ID and requested branch.",
     },
     ledger: {
       name: "Source ledger",
@@ -64,14 +66,20 @@ export function describe(stage: Stage, row: Handoff) {
         "The ledger preserves the original request across repeated deliveries.",
     },
     workflow: {
-      name: row.reader === "n8n lab" ? "n8n" : "Automation",
+      name: local
+        ? "AI checks"
+        : row.reader === "n8n lab"
+          ? "n8n"
+          : "Automation",
       label: title(row.attempt || "No report"),
       tone: failed ? "#ffac6c" : "#b49aff",
-      summary: row.attempt
-        ? "The last attempt reported " +
-          title(row.attempt).toLowerCase() +
-          ". This describes the workflow, independent of the destination result."
-        : "No workflow event was supplied with this enquiry.",
+      summary: local
+        ? "A passing attempt means the model output passed the checks. A reviewed draft must still be returned to Fielddesk."
+        : row.attempt
+          ? "The last attempt reported " +
+            title(row.attempt).toLowerCase() +
+            ". This describes the workflow, independent of the destination result."
+          : "No workflow event was supplied with this enquiry.",
     },
     crm: {
       name: "Destination",
@@ -81,7 +89,9 @@ export function describe(stage: Stage, row: Handoff) {
         ? "The most recent check returned " +
           title(row.issue).toLowerCase() +
           "."
-        : "Check the actual job ID, assigned branch and owner in destination evidence.",
+        : local
+          ? "The reader compares the local draft with the source and the exact output of a checked run."
+          : "Check the actual job ID, assigned branch and owner in destination evidence.",
     },
     verify: {
       name: "Relay",

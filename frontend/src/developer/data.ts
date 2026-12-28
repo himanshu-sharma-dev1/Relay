@@ -1,4 +1,5 @@
 export type Access = {
+  records: number;
   id: number;
   name: string;
   kind: "ingest" | "invoke";

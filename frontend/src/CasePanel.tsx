@@ -38,6 +38,7 @@ type Props = {
   d: Detail;
   refresh: () => Promise<void>;
   back: () => void;
+  jump: import("./useInbox").Desk["jump"];
 };
 type Action =
   | "assign"
@@ -50,7 +51,11 @@ type Action =
   | "approve"
   | "cancel";
 
-export default function CasePanel({ row, box, d, refresh, back }: Props) {
+export default function CasePanel({ row, box, d, refresh, back, jump }: Props) {
+  const local =
+    box.personal && d.adapter === "Fielddesk" && row.key.startsWith("FD-");
+  const latest =
+    local && d.attempts.at(-1)?.event_id.match(/^fielddesk-run-(\d+)$/)?.[1];
   const demo = box.role === "demo" || box.training,
     snapshot = box.role === "snapshot",
     write = box.role !== "viewer" && !snapshot;
@@ -187,7 +192,11 @@ export default function CasePanel({ row, box, d, refresh, back }: Props) {
                 className="plain"
                 disabled={!!busy}
                 aria-label={
-                  demo && !d.lab ? "Recheck fixture" : "Read CRM again"
+                  local
+                    ? "Read Fielddesk again"
+                    : demo && !d.lab
+                      ? "Recheck fixture"
+                      : "Read CRM again"
                 }
                 title="Read destination again"
                 onClick={() => act("recheck")}
@@ -221,6 +230,20 @@ export default function CasePanel({ row, box, d, refresh, back }: Props) {
           </div>
         )}
         <p className="reason">{row.reason}</p>
+        {local && (
+          <div className="inline fd-links">
+            <button onClick={() => jump("fielddesk", row.key.slice(3))}>
+              Open Fielddesk
+              <ArrowRight />
+            </button>
+            {latest && (
+              <button onClick={() => jump("traces", latest)}>
+                Trace #{latest}
+                <ArrowRight />
+              </button>
+            )}
+          </div>
+        )}
         <div className="factline">
           <Clock3 />
           Submitted {stamp(row.submitted)}

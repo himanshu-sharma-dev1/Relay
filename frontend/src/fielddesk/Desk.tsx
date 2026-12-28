@@ -19,16 +19,18 @@ import { Checks, Output, Trace } from "../projects/Results";
 import { useExecution, Progress } from "../projects/useExecution";
 import type { Run, State } from "../projects/types";
 import { Profiles, type Profile } from "../projects/Profiles";
+import { openCase } from "../operations/shared";
+import Sync from "./Sync";
 import Intake, { type Draft, type Task } from "./Intake";
 import "../evaluate/evaluation.css";
-const states = {
+export const states = {
   queued: "Queued",
   ready: "Ready for review",
   blocked: "Blocked",
   verified: "Receipt verified",
   conflict: "Check source",
 };
-type Item = {
+export type Item = {
   id: string;
   project: Task;
   summary: string;
@@ -36,15 +38,17 @@ type Item = {
   attempts: number;
 };
 type Request = Item & {
+  enquiry?: number | null;
   text: string;
   runs: Run[];
   receipt: { run: number; output: Run["output"] } | null;
 };
 export default function Queue({ desk }: PageProps) {
-  const { data, post, busy, error } = useData<{ items: Item[] }>(
-    "fielddesk",
-    desk,
-  );
+  const { data, post, busy, error } = useData<{
+    items: Item[];
+    monitor: boolean;
+  }>("fielddesk", desk);
+  const [message, say] = useState("");
   const [q, filter] = useState(""),
     [stage, choose] = useState(""),
     [id, pick] = useState<string | undefined>(desk.entry),
@@ -76,9 +80,13 @@ export default function Queue({ desk }: PageProps) {
       error={error}
       tools={
         <>
-          <button aria-label="Refresh Fielddesk" onClick={() => desk.load()}>
-            <RefreshCw />
-          </button>
+          {data?.monitor ? (
+            <Sync desk={desk} />
+          ) : (
+            <button aria-label="Refresh Fielddesk" onClick={() => desk.load()}>
+              <RefreshCw />
+            </button>
+          )}
           <button
             className="primary"
             disabled={!!draft}
@@ -129,6 +137,26 @@ export default function Queue({ desk }: PageProps) {
               </button>
             ))}
             {!items.length && <p>No requests in this view.</p>}
+            {data &&
+              !["sample-1", "sample-2", "sample-3", "sample-4"].every((k) =>
+                data.items.some((i) => i.id === k),
+              ) && (
+                <button
+                  disabled={busy || !!draft}
+                  onClick={async () => {
+                    const r = await post<{ added: number }>({ op: "examples" });
+                    if (r) {
+                      say(r.added + " examples added. Existing files kept.");
+                      filter("");
+                      choose("");
+                      pick("sample-4");
+                    }
+                  }}
+                >
+                  Load four examples
+                </button>
+              )}
+            {message && <p role="status">{message}</p>}
           </div>
         </aside>
         {draft ? (
@@ -205,6 +233,28 @@ function Case({
         <pre>{d.text}</pre>
         <div className="wb-row">
           <small>{d.attempts} matching runs</small>
+          <button
+            disabled={busy}
+            onClick={() =>
+              desk.jump("datasets", "capture-" + d.project + "-" + d.id)
+            }
+          >
+            Make test case
+          </button>
+          {d.enquiry && (
+            <button
+              disabled={busy}
+              onClick={() => openCase(desk, "FD-" + id, d.enquiry!)}
+            >
+              <Inbox />
+              View handoff
+            </button>
+          )}
+          {run && (
+            <button disabled={busy} onClick={() => desk.jump("traces", run.id)}>
+              Trace #{run.id}
+            </button>
+          )}
           <button
             disabled={busy}
             onClick={() => copy({ text: d.text, project: d.project })}

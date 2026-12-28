@@ -271,6 +271,16 @@ export default function Projects({ desk }: PageProps) {
                   Inspect input
                 </button>
                 {inspect && <pre>{JSON.stringify(inspect.data, null, 2)}</pre>}
+                {inspect && source && (
+                  <button
+                    onClick={() =>
+                      desk.jump("datasets", "capture-" + id + "-" + source)
+                    }
+                  >
+                    Make test case
+                    <ArrowRight />
+                  </button>
+                )}
                 <label>
                   Agent instruction
                   <textarea
@@ -441,6 +451,12 @@ export default function Projects({ desk }: PageProps) {
                           Only the local Fielddesk request receives a draft. No
                           customer message or payment is sent.
                         </p>
+                        <button
+                          onClick={() => desk.jump("fielddesk", run.source)}
+                        >
+                          View in Fielddesk
+                          <ArrowRight />
+                        </button>
                         {rows.find((r) => r.id === run.source)?.reviewed ? (
                           <b>
                             Fielddesk already has a result for this request.

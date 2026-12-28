@@ -25,10 +25,13 @@ import { duration, runName, summary, type Budget } from "../observe/metrics";
 import { states, type Entry as Pipeline } from "../pipelines/types";
 import type { Entry } from "../evaluate/types";
 import { outcome, price, type Run, type Id } from "../projects/types";
+import { WalkPicker } from "./Walkthrough";
+import type { WalkTargets } from "./walks";
 import Starter from "./Starter";
 import "./workspace-home.css";
 
 type Data = {
+  walkthrough: WalkTargets;
   checked: string;
   configured: boolean;
   provider: string;
@@ -93,6 +96,14 @@ export default function Workspace({ desk }: PageProps) {
             <button aria-label="Refresh workspace" onClick={() => desk.load()}>
               <RefreshCw />
             </button>
+            <WalkPicker
+              desk={desk}
+              data={{
+                ...data.walkthrough,
+                pipeline: data.paths[0]?.id,
+                experiment: data.recent[0]?.id,
+              }}
+            />
             <button onClick={() => desk.go("developer")}>
               <PlugZap />
               Connect an app
@@ -208,10 +219,10 @@ export default function Workspace({ desk }: PageProps) {
                 pipeline reviews will appear here.
               </p>
             )}
-            <button onClick={() => desk.go("fielddesk")}>
+            <button onClick={() => desk.go("approvals")}>
               <ShieldCheck />
               <span>
-                <b>Fielddesk receipts</b>
+                <b>Approvals and receipts</b>
                 <small>
                   {t.receipts} verified · {t.queued} recent{" "}
                   {t.queued === 1 ? "request" : "requests"}

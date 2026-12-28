@@ -12,9 +12,9 @@ from apps.builds.services import visible
 from apps.gateway.models import ExternalTrace
 from apps.investigations.providers import configured
 
-from . import experiments, fielddesk, pipelines
+from . import experiments, fielddesk, handoffs, pipelines
 from .access import history_for, owner
-from .models import Experiment, PipelineRun
+from .models import Conversation, Experiment, PipelineRun
 from .observe import budget
 
 
@@ -47,12 +47,30 @@ def home(request):
     sessions = PipelineRun.objects.filter(actor=actor, pipeline__workspace=ws).select_related(
         "pipeline"
     )
-    items = fielddesk.listing(runs)
+    items = fielddesk.listing(ws, runs)
     actions = [
         {"id": i["id"], "state": i["state"], "project": i["project"]}
         for i in items
         if i["state"] != "verified"
     ]
+    thread = (
+        Conversation.objects.filter(revision__agent__workspace=ws, actor=actor, archived=False)
+        .order_by("-updated")
+        .first()
+    )
+    selected = next((i for i in items if i["state"] in ("blocked", "conflict")), None) or next(
+        iter(items), None
+    )
+    example = None
+    if selected:
+        request_key = selected["id"]
+        example = {
+            "id": request_key,
+            "enquiry": handoffs.enquiry_id(ws, request_key),
+            "run": runs.filter(source=request_key, project=selected["project"])
+            .values_list("pk", flat=True)
+            .first(),
+        }
     totals = {
         "runs": runs.count(),
         "agents": ws.custom_agents.count(),
@@ -72,6 +90,7 @@ def home(request):
     return Response(
         {
             "checked": timezone.now(),
+            "walkthrough": {"thread": thread.pk if thread else None, "request": example},
             "totals": totals,
             "runs": [compact(r) for r in runs[:100]],
             "recent": [experiments.summary(r) for r in experiments_qs.order_by("-id")[:3]],

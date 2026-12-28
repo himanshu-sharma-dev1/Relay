@@ -90,6 +90,24 @@ def read(key):
     return {"project": x["project"], "text": x["text"]}
 
 
+def pinned_requests(ws, keys):
+    return {
+        label[3:]: fingerprint
+        for label, fingerprint in ws.enquiry_set.filter(
+            run="fielddesk", external_id__in=["FD-" + key for key in keys]
+        ).values_list("external_id", "source_digest")
+    }
+
+
+def ensure_unchanged(ws, key, request, *, returning=False):
+    original = pinned_requests(ws, [key]).get(key)
+    if original and original != digest([request["project"], request["text"]]):
+        message = "The original request changed. Copy it into a new request before processing."
+        if returning:
+            raise Stale(message)
+        raise ValidationError({"detail": message})
+
+
 def source(ws, project, key, text):
     if project == "devops":
         check(
@@ -114,6 +132,7 @@ def source(ws, project, key, text):
         return b.watch, data, f"Build #{b.number}.{b.attempt}", digest([key, data])
     if key:
         x = read(key)
+        ensure_unchanged(ws, key, x)
         check(project == x["project"], "Choose the matching project.")
         text = x["text"]
     check(
@@ -132,6 +151,7 @@ def deliver(run):
         "Only checked Fielddesk outputs can be returned.",
     )
     x = read(run.source)
+    ensure_unchanged(run.workspace, run.source, x, returning=True)
     if digest([x["project"], x["text"]]) != run.report.get("source_digest", run.signature):
         raise Stale("Source changed. Inspect and run again.")
     path = folder() / (run.source + ".result")

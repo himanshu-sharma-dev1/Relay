@@ -67,15 +67,19 @@ export function Route({
     {
       id: "attempt",
       icon: Workflow,
-      name: "Automation",
+      name: d.adapter === "Fielddesk" ? "AI checks" : "Automation",
       value: attempt ? title(attempt) : "No event",
       state: automation,
     },
     {
       id: "crm",
       icon: Database,
-      name: "Destination",
-      value: read ? count + " job" + (count === 1 ? "" : "s") : "Unknown",
+      name: d.adapter === "Fielddesk" ? "Fielddesk" : "Destination",
+      value: read
+        ? count +
+          (d.adapter === "Fielddesk" ? " draft" : " job") +
+          (count === 1 ? "" : "s")
+        : "Unknown",
       state: crm,
     },
   ] as const;
@@ -168,8 +172,9 @@ export function Evidence({
           <dd>{new Date(d.received).toLocaleString()}</dd>
         </dl>
         <p className="hint">
-          A single job with this enquiry ID, requested branch and an owner is
-          due within five minutes.
+          {d.adapter === "Fielddesk"
+            ? "The expected return is a reviewed draft for this exact request. Its contents must match a checked run."
+            : "A single job with this enquiry ID, requested branch and an owner is due within five minutes."}
         </p>
       </section>
     );
@@ -178,12 +183,13 @@ export function Evidence({
       <section className="evidence-block">
         <h3>
           <Workflow />
-          Automation attempts
+          {d.adapter === "Fielddesk" ? "Model checks" : "Automation attempts"}
         </h3>
         {!d.attempts.length ? (
           <p className="hint">
-            No workflow events were included. An export alone cannot tell us
-            whether automation ran.
+            {d.adapter === "Fielddesk"
+              ? "Process the request in Fielddesk to record an attempt."
+              : "No workflow events were included. An export alone cannot tell us whether automation ran."}
           </p>
         ) : (
           d.attempts.map((a) => (
@@ -195,20 +201,21 @@ export function Evidence({
           ))
         )}
         <p className="hint">
-          An attempt records transport status. Use the destination check to
-          confirm delivery.
+          {d.adapter === "Fielddesk"
+            ? "Success means the AI checks passed. Only the saved receipt confirms a return."
+            : "An attempt records transport status. Use the destination check to confirm delivery."}
         </p>
       </section>
     );
   const fields = [
     {
-      label: "Jobs",
+      label: d.adapter === "Fielddesk" ? "Drafts" : "Jobs",
       expected: "1",
       actual: String(jobs.length),
       pass: jobs.length === 1,
     },
     {
-      label: "Branch",
+      label: d.adapter === "Fielddesk" ? "Project" : "Branch",
       expected: row.branch,
       actual: jobs.map((j) => j.branch).join(", "),
       pass: jobs.length > 0 && jobs.every((j) => j.branch === row.branch),

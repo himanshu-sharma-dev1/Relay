@@ -88,11 +88,30 @@ Stop only the processes started in this shell with `kill "$WEB_PID" "$BEAT_PID" 
 
 Follow [Agent studio](BUILD.md) to build a versioned prompt and query your own documents.
 
-Double-click **Relay Live.command** to open the private console at [127.0.0.1:1654](http://127.0.0.1:1654). The launcher pairs your default browser. A direct link from an unsigned browser requires a fresh launch.
+Double-click **Relay Live.command** to open the private console at [127.0.0.1:1654](http://127.0.0.1:1654). The launcher pairs your default browser. The pairing link expires after 90 seconds and works once. The paired session lasts up to 12 hours. From an unsigned browser, open the launcher again.
 
-Use [the project walkthrough](PROJECTS.md) for the separate, loopback-only personal profile. Start the private server with an approved repository and open **Agent lab → Set up Gemini** to validate one key. Keep it out of the shell command line, source control, screenshots and logs. Project instructions and inspected text go to Google when Run is pressed. Optional scoring sends another request. For the distinct redacted planning path and non-personal configuration, see [Agent lab](AGENT_LAB.md).
+Use [the project walkthrough](PROJECTS.md) for the separate, loopback-only personal profile. Repository sync is optional. Start without an allowlist or add `--repo owner/repository` and an Actions read credential. Open **Agent lab → Set up Gemini** to validate one key. Keep it out of the shell command line, source control, screenshots and logs. Project instructions and inspected text go to Google when Run is pressed. Optional scoring sends another request. For the distinct redacted planning path and non-personal configuration, see [Agent lab](AGENT_LAB.md).
 
 The sandbox and private database are isolated. The n8n demo runs via `python3 scripts/lab.py --install` on first use. This starts Relay, a disposable n8n instance and a simulated destination. Stop a plain server on port 8765 first. See [the integration boundaries](OPERATE.md).
+
+### Verify the personal workspace
+
+1. Choose **Take a tour** on Home. For a clean profile, use **Install sample project** and **Fielddesk → Load four examples**. See [the starter](WORKSPACE.md). Never publish private example files or local credential values.
+2. Choose **Sync Fielddesk** to reconcile the standalone queue. Use **View handoff** to open the inbox. A verified local draft has a matching run in the receipt. Review the [monitor rules](OPERATE.md) before treating any overdue case as a defect.
+3. For an actual model call, inspect the selected input and the daily counter. The private default is `gemini-3.1-flash-lite` and 40 reservations each day. A judge call is another reservation. A provider 503 can leave a failed stage. A 404 may indicate an unavailable model. Verify the model in the selected agent version and start a new, intentional test if appropriate. No provider switch or local inference occurs.
+4. Use **Team access → App permissions** to see scope, record counts and key history. A published agent key calls its pinned version. A trace key accepts spans. Both are local. Credentials shown at issuance must be stored in the client environment.
+5. In **Plugins → n8n**, **Check services** probes only loopback ports 5679, 8766 and 8765. It reports reachability. **Connect a published agent** opens the manual workflow instructions for port 1654. **Download lab workflow** is the separate simulator exercise.
+
+### Run the checks
+
+Use `bash scripts/check.sh` for formatting, docs, the Node client, SQLite tests, deterministic replay and a frontend build. With isolated test PostgreSQL settings and Chrome available, run the following from the checkout.
+
+```sh
+RELAY_AI_PROVIDER=off RELAY_DEMO=1 .venv/bin/python manage.py test
+RELAY_DEMO=1 .venv/bin/python manage.py test tests.browser_team
+```
+
+The browser suite uses temporary workspaces and controlled AI responses. It exercises the guided tour, two-person sandbox approval, pairing, project checks, previewing an invoice without credentials, offline rescoring and an external Node client. Run `RELAY_TEST_LAB=1 npm --prefix frontend test` with the separate disposable lab running on 8765 to exercise actual n8n and the CRM simulator. Keep the lab separate from personal data.
 
 ## Compose preview
 

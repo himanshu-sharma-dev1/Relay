@@ -7,20 +7,24 @@ import { versionName, type Trial, type Cell } from "./types";
 import { resultsCSV } from "./files";
 import type { PageProps } from "../operations/shared";
 import Release from "./Release";
+import { Editor } from "./Datasets";
 export default function Scorecard({
   desk,
   run,
   busy,
   resume,
   pause,
+  rescore,
 }: PageProps & {
   run: Trial;
   busy: boolean;
   resume: () => void;
   pause: () => void;
+  rescore: (copy: object) => Promise<void>;
 }) {
   const [focus, set] = useState(0),
     [failures, filter] = useState(false);
+  const [scoring, toggle] = useState(false);
   const n = run.versions.length;
   const todo = run.versions.reduce(
     (s, v, i) =>
@@ -67,6 +71,20 @@ export default function Scorecard({
             </button>
           </div>
         </div>
+        {run.rescored_from && (
+          <p>
+            Rescored from #{run.rescored_from} · No new Gemini calls. Cost and
+            latency describe the original runs.
+          </p>
+        )}
+        {run.complete && !scoring && (
+          <div className="wb-row">
+            <small>Test different labels using these responses.</small>
+            <button disabled={busy} onClick={() => toggle(true)}>
+              Rescore saved answers
+            </button>
+          </div>
+        )}
         {!run.complete && (
           <div className="wb-row">
             <small>
@@ -87,6 +105,16 @@ export default function Scorecard({
           </div>
         )}
       </section>
+      {scoring && (
+        <Editor
+          desk={desk}
+          seed={run}
+          busy={busy}
+          save={rescore}
+          scoring
+          cancel={() => toggle(false)}
+        />
+      )}
       {run.complete && <Release key={run.id} desk={desk} run={run} />}
       <div className={n === 2 ? "wb-two" : "wb-stack"}>
         {run.versions.map((v, i) => {
@@ -189,6 +217,8 @@ export default function Scorecard({
                     <b>Expect {c.passed ? "pass" : "hold"}</b>
                     <code>{JSON.stringify(c.expect)}</code>
                     {c.contains && <small>Includes “{c.contains}”</small>}
+                    {c.excludes && <small>Excludes “{c.excludes}”</small>}
+                    {c.reference && <small>Cites “{c.reference}”</small>}
                   </div>
                   <div className={n === 2 ? "wb-two" : "wb-stack"}>
                     {cells.map((cell, j) => (

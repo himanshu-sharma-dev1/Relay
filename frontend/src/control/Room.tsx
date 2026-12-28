@@ -25,6 +25,7 @@ import {
 import { clock, heading, type Criteria } from "../api";
 import { type PageProps, openCase, mutable } from "../operations/shared";
 import { Tag } from "../Identity";
+import Sync from "../fielddesk/Sync";
 import { usePulse } from "./usePulse";
 import {
   type Instrument,
@@ -72,7 +73,11 @@ function Actions({ desk, data }: { data: Pulse } & PageProps) {
         <ScanSearch />
         <span>
           <b>Trace silent failures</b>
-          <small>Compare workflow and job</small>
+          <small>
+            {desk.box?.connection === "Fielddesk"
+              ? "Compare checks and receipts"
+              : "Compare workflow and job"}
+          </small>
         </span>
         <ArrowUpRight />
       </button>
@@ -251,6 +256,9 @@ export default function Room({ desk }: PageProps) {
               <Radio />
               {sync ? "Monitoring" : "Resume monitoring"}
             </button>
+            {box.personal && box.connection === "Fielddesk" && (
+              <Sync desk={desk} />
+            )}
             {sandbox && mutable(desk) ? (
               <button
                 className="primary"

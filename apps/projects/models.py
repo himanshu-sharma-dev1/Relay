@@ -76,6 +76,9 @@ class Dataset(models.Model):
 
 
 class Experiment(models.Model):
+    rescored_from = models.ForeignKey(
+        "self", null=True, on_delete=models.SET_NULL, related_name="+"
+    )
     dataset = models.ForeignKey(Dataset, on_delete=models.CASCADE, related_name="experiments")
     actor = models.CharField(max_length=150)
     baseline = models.ForeignKey(AgentRevision, on_delete=models.CASCADE, related_name="+")

@@ -94,8 +94,10 @@ def accept(grant, body):
     return {"id": trace.id, "trace_id": trace.trace_id, "stored": True, "spans": len(spans)}
 
 
-def recent(ws):
-    rows = ExternalTrace.objects.filter(grant__workspace=ws).select_related("grant")[:100]
+def recent(ws, grant=None):
+    rows = ExternalTrace.objects.filter(grant__workspace=ws).select_related("grant")
+    if grant:
+        rows = rows.filter(grant=grant)
     return [
         {
             "id": x.pk,
@@ -104,5 +106,5 @@ def recent(ws):
             "created": x.created,
             **x.payload,
         }
-        for x in rows
+        for x in rows[:100]
     ]

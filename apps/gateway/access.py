@@ -4,6 +4,7 @@ import hashlib
 import secrets
 
 from django.conf import settings
+from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
@@ -74,15 +75,39 @@ def issue(ws, body):
 def developer(request):
     ws, actor = owner(request)
     if request.method == "GET":
-        grants = ws.grants.select_related("revision__agent").order_by("-id")
+        selected = request.query_params.get("grant")
+        grant = None
+        if selected is not None:
+            check(
+                selected.isascii()
+                and selected.isdigit()
+                and len(selected) <= 19
+                and 0 < int(selected) < 2**63,
+                "Choose a client.",
+            )
+            grant = get_object_or_404(ws.grants, pk=int(selected))
+        grants = (
+            ws.grants.select_related("revision__agent")
+            .annotate(
+                calls=Count("requests", distinct=True),
+                trace_count=Count("traces", distinct=True),
+            )
+            .order_by("-id")
+        )
         return Response(
             {
                 "clients": [
-                    {**details(g), "created": g.created, "last": g.last_used, "revoked": g.revoked}
+                    {
+                        **details(g),
+                        "created": g.created,
+                        "last": g.last_used,
+                        "revoked": g.revoked,
+                        "records": g.calls if g.kind == "invoke" else g.trace_count,
+                    }
                     for g in grants
                 ],
-                "traces": recent(ws),
-                "requests": activity(ws, actor),
+                "traces": recent(ws, grant),
+                "requests": activity(ws, actor, grant),
             }
         )
     body = request.data
@@ -95,8 +120,7 @@ def developer(request):
         "Choose a client to revoke.",
     )
     grant = get_object_or_404(ws.grants, pk=key)
-    grant.revoked = timezone.now()
-    grant.save(update_fields=["revoked"])
+    ws.grants.filter(pk=grant.pk, revoked__isnull=True).update(revoked=timezone.now())
     return Response({"revoked": True})
 
 

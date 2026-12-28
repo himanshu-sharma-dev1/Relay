@@ -75,8 +75,13 @@ export function Snippet({ value }: { value: string }) {
     </div>
   );
 }
-export default function Guide() {
-  const [selected, pick] = useState<keyof typeof recipes>("Python SDK");
+export default function Guide({ initial }: { initial?: string }) {
+  const [selected, pick] = useState<keyof typeof recipes>(
+    () =>
+      (Object.keys(recipes) as (keyof typeof recipes)[]).find(
+        (key) => key === initial,
+      ) ?? "Python SDK",
+  );
   const item = recipes[selected];
   return (
     <section className="wb-stack wb-card">

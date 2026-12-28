@@ -53,7 +53,20 @@ type Result = {
     records?: number | null;
   }[];
 };
+const guides: Record<string, string> = {
+  mcp: "MCP",
+  langchain: "LangChain",
+  otel: "OpenTelemetry",
+  invoke: "Python SDK",
+  n8n: "n8n",
+};
 const icons: Record<string, [typeof Boxes, string]> = {
+  actions: [GitFork, "#85c1fa"],
+  invoke: [Plug, "#c2f96a"],
+  otel: [Activity, "#ffb956"],
+  langchain: [Route, "#aa9aff"],
+  mcp: [Boxes, "#72dcca"],
+  fielddesk: [FileSpreadsheet, "#bafd75"],
   hubspot: [Route, "#ff8757"],
   sheets: [FileSpreadsheet, "#55d69e"],
   airtable: [Grid2X2, "#ffce60"],
@@ -91,29 +104,66 @@ function Settings({ entry, desk }: { entry: Entry } & PageProps) {
           <li key={step}>{step}</li>
         ))}
       </ol>
-      <div className="env-keys">
-        <div className="between">
-          <span>
-            <LockKeyhole /> Server settings
-          </span>
-          <button
-            className="plain"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(template);
-                copied("Copied");
-              } catch {
-                copied("Select keys below");
-              }
-            }}
-          >
-            {copy === "Copied" ? <Check /> : <Copy />}
-            {copy || "Copy template"}
-          </button>
+      {entry.fields.length > 0 && (
+        <div className="env-keys">
+          <div className="between">
+            <span>
+              <LockKeyhole /> Server settings
+            </span>
+            <button
+              className="plain"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(template);
+                  copied("Copied");
+                } catch {
+                  copied("Select keys below");
+                }
+              }}
+            >
+              {copy === "Copied" ? <Check /> : <Copy />}
+              {copy || "Copy template"}
+            </button>
+          </div>
+          <pre>{template}</pre>
         </div>
-        <pre>{template}</pre>
-      </div>
+      )}
       <div className="toolbar">
+        {entry.key === "fielddesk" && (
+          <button onClick={() => desk.go("fielddesk")}>
+            Open Fielddesk <ArrowUpRight />
+          </button>
+        )}
+        {desk.box?.personal && entry.key === "gemini" && (
+          <button onClick={() => desk.go("assistant")}>
+            Gemini settings <ArrowUpRight />
+          </button>
+        )}
+        {entry.key === "actions" && (
+          <button onClick={() => desk.go("builds")}>
+            Open Build monitor <ArrowUpRight />
+          </button>
+        )}
+        {desk.box?.personal && guides[entry.key] && (
+          <button
+            onClick={() => desk.jump("developer", "guide-" + guides[entry.key])}
+          >
+            {entry.key === "n8n"
+              ? "Connect a published agent"
+              : "Open " + guides[entry.key] + " guide"}{" "}
+            <ArrowUpRight />
+          </button>
+        )}
+        {entry.key === "invoke" && (
+          <button onClick={() => desk.jump("developer", "requests")}>
+            View client requests <ArrowUpRight />
+          </button>
+        )}
+        {entry.category === "Tracing" && (
+          <button onClick={() => desk.jump("developer", "spans")}>
+            Inspect app traces <ArrowUpRight />
+          </button>
+        )}
         {["plugin", "n8n"].includes(entry.key) && (
           <a
             className="plugin-file"
@@ -123,7 +173,7 @@ function Settings({ entry, desk }: { entry: Entry } & PageProps) {
             <Download />
             {entry.key === "plugin"
               ? "Download example reader"
-              : "Download workflow"}
+              : "Download lab workflow"}
           </a>
         )}
         {entry.key === "n8n" && entry.state === "enabled" && (
@@ -303,7 +353,9 @@ export default function Plugins({ desk }: PageProps) {
               <div className="plugin-check">
                 <div className="between">
                   <h3>
-                    {entry.action === "lab" ? "Local services" : "Test a read"}
+                    {entry.action !== "probe"
+                      ? "Local services"
+                      : "Test a read"}
                   </h3>
                   {result && <small>{clock(result.at)}</small>}
                 </div>
@@ -345,7 +397,9 @@ export default function Plugins({ desk }: PageProps) {
                         <span>
                           {title(i.status)}
                           {i.records != null
-                            ? " · " + i.records + " records"
+                            ? " · " +
+                              i.records +
+                              (i.records === 1 ? " record" : " records")
                             : ""}
                         </span>
                         <code>{i.ms} ms</code>
@@ -353,13 +407,32 @@ export default function Plugins({ desk }: PageProps) {
                     ))}
                   </div>
                 )}
+                {entry.action === "local" && (
+                  <p>
+                    Checks the separate automation lab on this computer. The lab
+                    uses synthetic records and a CRM simulator.
+                  </p>
+                )}
+                {entry.action === "local" &&
+                  result?.items.some(
+                    (i) => i.name === "Relay lab" && i.status === "reachable",
+                  ) && (
+                    <a
+                      className="plugin-file"
+                      href="http://127.0.0.1:8765/?view=connections"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Open local lab <ArrowUpRight />
+                    </a>
+                  )}
                 <button
                   className="primary"
                   disabled={busy || (entry.action === "probe" && !cases.length)}
                   onClick={check}
                 >
                   {busy ? <LoaderCircle className="spin" /> : <Activity />}
-                  {entry.action === "lab"
+                  {entry.action !== "probe"
                     ? "Check services"
                     : "Probe destination"}
                 </button>

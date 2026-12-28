@@ -34,3 +34,14 @@ def decide(*, enquiry_id, branch, age_seconds, complete, fresh, jobs):
     if job["branch"] != branch:
         return Outcome("mismatch", "The CRM assigned the wrong branch.")
     return Outcome("mismatch", "The CRM job has no assigned owner.")
+
+
+def receipt_outcome(outcome):
+    """Use Fielddesk language while keeping the same five-minute outcome rules."""
+    reasons = {
+        "verified": "The reviewed draft matches the original request and a checked run.",
+        "pending": "Waiting up to five minutes for a reviewed draft in Fielddesk.",
+        "missing": "No reviewed draft was returned to Fielddesk within five minutes.",
+        "unknown": "The source or return could not be verified. Inspect Fielddesk before retrying.",
+    }
+    return Outcome(outcome.status, reasons.get(outcome.status, outcome.reason))

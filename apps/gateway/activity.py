@@ -27,11 +27,13 @@ def summarize(job):
     }
 
 
-def activity(ws, actor):
+def activity(ws, actor, grant=None):
     jobs = (
         Invocation.objects.filter(grant__workspace=ws, grant__revision__agent__workspace=ws)
         .filter(Q(run__isnull=True) | Q(run__in=history_for(ws, actor)))
         .select_related("grant__revision__agent", "run")
-        .order_by("-id")[:100]
+        .order_by("-id")
     )
-    return [summarize(job) for job in jobs]
+    if grant:
+        jobs = jobs.filter(grant=grant)
+    return [summarize(job) for job in jobs[:100]]

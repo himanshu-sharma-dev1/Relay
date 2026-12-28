@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   Archive,
   ArchiveRestore,
@@ -103,6 +103,10 @@ export default function Chat({ desk }: PageProps) {
       wait(false);
     }
   }
+  useEffect(() => {
+    const target = desk.entry?.match(/^thread-(\d+)$/);
+    if (target) void open(Number(target[1]));
+  }, [desk.entry]);
   async function action(op: string) {
     const next = await post<Thread>({
       op,

@@ -1,8 +1,40 @@
 # Relay
 
-**Run an AI task, inspect its trace, evaluate the result and verify the handoff.** Relay connects a private Gemini workspace to GitHub Actions and a small standalone support and invoice queue. A separate automation lab demonstrates why a successful workflow can still fail its customer.
+**Relay helps engineers decide whether to ship an AI change and verify what happened after a client used it.** Build a Gemini agent, compare its answers against labeled cases, follow each tool and model call, then check the result in the receiving app.
+
+[Try the starter](docs/WORKSPACE.md) · [Connect your app](docs/DEVELOPER.md) · [See what was tested](docs/RELEASE.md) · [GitHub Actions](https://github.com/himanshu-sharma-dev1/Relay/actions)
 
 [Product direction](docs/RELAY_ONE.md) · [Connected walkthrough](docs/PROJECTS.md) · [Build](docs/BUILD.md) · [Observe](docs/OBSERVE.md) · [Evaluate](docs/EVALUATE.md) · [Operate](docs/OPERATE.md)
+
+## Start on port 1654
+
+Install Python 3.12, uv, Node.js 22.17+ and npm. Open **Relay Live.command** on macOS, or run these commands from the checkout.
+
+```sh
+uv sync --frozen
+npm --prefix frontend ci
+npm --prefix frontend run build
+.venv/bin/python scripts/live.py --open
+```
+
+In a fresh **AI workspace**, choose **Install sample project**. Inspect a customer question, compare two versions of a copilot and preview a review pipeline without credentials. For hosted runs, add a Gemini key in **Agent lab**. Use approved inputs only. The private launcher keeps credentials on the server and runs no local model.
+
+To present a run, choose **AI workspace → Take a tour**. Follow a request from its source through model checks, approvals and independent read-back. The full tour covers all 28 sidebar entries. Navigation alone makes no model calls.
+
+To explore the operations screens with your own data, create a ticket or invoice in **Fielddesk**. **Load four examples** adds the same fictional inputs as the standalone client. Each draft starts unprocessed. **Make test case** opens editable labels derived from the source.
+
+![Two versions of the training assistant with a highlighted prompt change and typed variables](docs/images/prompt-comparison.png)
+
+*An editable training example. Each comparison can open a labeled experiment with the two selected versions.*
+
+| Stage | What you can do |
+| --- | --- |
+| Build | Create immutable agent versions, compose prompts with variables, attach searchable documents and chat with citations. Chain up to five steps with conditions and human checkpoints. |
+| Observe | Inspect stage timings and errors, review answers, compare provider token counts and estimate spend by model, task, agent or day. Trace external code through the SDK or OpenTelemetry. |
+| Evaluate | Import labeled cases, run two versions side by side, add a Gemini judge and check for regressions, high latency or excessive spend before publishing. |
+| Operate | Invoke a published revision, inspect receipt reads and replays, approve a checked local draft and verify the result in Fielddesk. |
+
+Connect [Python, Node.js, LangChain callbacks, OpenTelemetry, MCP or local n8n](docs/DEVELOPER.md) through the Developer hub. The private workspace runs on this machine. Hosted Zapier, Make and third-party CRM accounts are separate integrations.
 
 ## Start with a real task
 
@@ -12,7 +44,7 @@
 | Support desk | Import a Fielddesk ticket, change the prompt and compare two replies | A valid policy reference and a reviewed draft received by the separate client |
 | Document intelligence | Run a valid and an inconsistent invoice | The arithmetic check blocks the incorrect total even if extraction earns a perfect judge score |
 
-For the private AI workspace on port 1654 follow the [setup guide](docs/PROJECTS.md). After setup, open **Relay Live.command** on macOS. Generation uses your Gemini access. GitHub is optional for support and invoices. Use synthetic or explicitly approved text. No model runs on the local machine.
+Follow [the three-project walkthrough](docs/PROJECTS.md) to connect a repository, seed the independent queue and inspect the returned drafts. GitHub is optional for support and invoices.
 
 ### Why a perfect score can still be a failure
 
@@ -60,6 +92,8 @@ This is an engineering preview. Use synthetic records. No production CRM mutatio
 
 ## Engineering guides
 
+- [Private workspace tutorial](docs/WORKSPACE.md)
+- [Client API, tracing and integration examples](docs/DEVELOPER.md)
 - [Real GitHub Actions monitor](docs/BUILD_MONITOR.md)
 - [Agent lab and Gemini setup](docs/AGENT_LAB.md)
 - [Connector catalog](docs/PLUGINS.md)

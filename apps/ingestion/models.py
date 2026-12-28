@@ -12,6 +12,8 @@ class Enquiry(models.Model):
     next_check = models.DateTimeField(null=True, db_index=True)
     run = models.CharField(max_length=50, blank=True)
     scenario = models.CharField(max_length=80, blank=True)
+    # Bind a local request to its original content without duplicating the text.
+    source_digest = models.CharField(max_length=64, blank=True, default="")
 
     class Meta:
         constraints = [

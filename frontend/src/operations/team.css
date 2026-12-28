@@ -167,3 +167,33 @@
 .person .inline button:not(.plain) {
   color: var(--body);
 }
+
+.client-access > p,
+.client-access small {
+  color: var(--muted);
+  line-height: 1.55;
+  font-size: 12px;
+}
+.client-access .active {
+  color: var(--green);
+}
+.client-access .between {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.client-access .person-title {
+  overflow-wrap: anywhere;
+}
+.client-access .person-title > svg {
+  color: var(--purple);
+  flex-shrink: 0;
+}
+.client-access .person .inline {
+  flex-wrap: wrap;
+}
+.client-access button {
+  font-size: 12px;
+}
+.client-access {
+  margin-top: 18px;
+}

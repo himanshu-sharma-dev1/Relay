@@ -4,9 +4,15 @@
 
 ## Trace explorer
 
-Open **Trace explorer** in the personal workspace. Filter the latest 250 project and custom agent runs by source text in the title, prompt, answer, note, task or outcome. Select a bar to open its waterfall. The browser receives newline-delimited stage events as generation and judgment run. The completed report is saved as a unit. This MVP streams progress, not individual tokens. A disconnected browser can interrupt processing.
+Open **Trace explorer** in the personal workspace. Filter the latest 250 project and custom agent runs by source text in the title, prompt, answer, note, task or outcome. Select a bar to open its waterfall. The browser receives newline-delimited stage events as generation and judgment run. The completed report is saved as a unit. This MVP streams stage progress. Token-by-token text and resumable streaming remain future work. A disconnected browser can interrupt processing.
 
 **Cost & usage** groups by agent, task, model or UTC day. The p95 uses nearest rank among selected runs. Estimates include only fully priced runs, while token totals use stages with complete counts. The local daily counter includes reserved attempts from other workspace tools. **Review queue** saves a private rating and note. It cannot override checks, send drafts or change publication. The **Agent lab traces** tab shows the latest 30 investigations and their tool results, with project spend kept separate.
+
+### App traces and receipts
+
+[Developer hub](DEVELOPER.md) lists the latest 100 app traces per workspace. The Python context manager, LangChain callback, Node.js client and OpenTelemetry receiver accept external timing metadata. Select a trace to inspect parent and child durations, model usage and failures. A partial OpenTelemetry trace can acquire missing parents in a later upload. Refresh after the exporter flushes. Client-reported timing and usage have a separate total to avoid charging the same generation twice.
+
+The **Client requests** view identifies the request that reached a published revision. Select the trace button to open the exact run, even if it has aged out of the normal 250-run window. Replays and receipt reads are counted separately. The receipt is an application response. For a reviewed Fielddesk handoff, check the independent result file.
 
 ## Current trace contract
 
@@ -17,7 +23,7 @@ Open **AI projects → Observe**. The last 60 accessible project records supply 
 | Local preparation | Policy retrieval, invoice text preparation or normalized build evidence | Excludes the prior GitHub sync and browser upload |
 | Generate | Time around budget reservation and Gemini request | Includes network overhead |
 | Verify fields | Required keys and task-specific independent checks | A pass establishes only those checks |
-| Judge | Optional independent request to the same model | A missing score stays unavailable |
+| Judge | Optional scoring request to the selected Gemini judge | A missing score stays unavailable |
 | Run time | Wall duration of the processing pipeline | Excludes human review and the later Fielddesk handoff |
 | Tokens | Sum of provider-reported prompt and completion counts across model stages | If a required count is absent the aggregate is unavailable |
 | Estimated USD | Sum of per-stage standard text estimates | Excludes caching discounts, credits, tax, free tiers and unrelated calls |
@@ -30,7 +36,7 @@ Relay multiplies reported tokens by the [standard Gemini text prices](https://ai
 | Gemini 3.1 Flash-Lite | 0.25 | 1.50 |
 | Gemini 2.5 Flash-Lite (historical) | 0.10 | 0.40 |
 
- This is a reference estimate. The provider account determines actual charges. Unknown models show a dash. Retain historic recorded amounts when a rate changes.
+This is a reference estimate. The provider account determines actual charges. Unknown models show a dash. Retain historic recorded amounts when a rate changes.
 
 [Agent lab](AGENT_LAB.md) has its own trace of read tools, elapsed time and reported usage. [Build monitor](BUILD_MONITOR.md) has job timings. They are separate evidence stores today. A flow rehearsal has no inference cost because it traverses deterministic rules.
 
@@ -49,7 +55,7 @@ Persist transitions before sending updates. A worker appends events. Server-sent
 
 ### Developer SDK and OpenTelemetry
 
-Begin with Python decorators and a context manager for custom spans. Propagate trace context through HTTP clients and Celery task headers. Accept bounded batches at an authenticated ingest endpoint. Deduplicate by workspace and event ID, return per-record rejection reasons and drop sensitive attributes at source. Offer OTLP export after validating sampling and retention. The current product does not install a tracing hook into an external agent automatically.
+The SDK and OTLP HTTP ingress are available now. Future work includes propagating context across Celery task headers, per-record rejection details, sampling controls and outbound OTLP export. External applications opt into instrumentation explicitly.
 
 ### Operator views
 

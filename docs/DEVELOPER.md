@@ -1,6 +1,6 @@
 # Connect an app to Relay
 
-[Start the private workspace](PROJECTS.md) · [Python client](../clients/python/relay_sdk/client.py) · [Evidence and estimates](OBSERVE.md)
+[Start the private workspace](PROJECTS.md) · [Python client](../clients/python/relay_sdk/client.py) · [Node.js client](../clients/node/index.mjs) · [Evidence and estimates](OBSERVE.md)
 
 Use the paired [Developer hub](http://127.0.0.1:1654/?view=developer) on the same machine. This is a private development API. The sample automation workspace on port 8765 has no access to private agent credentials.
 
@@ -9,7 +9,7 @@ Use the paired [Developer hub](http://127.0.0.1:1654/?view=developer) on the sam
 | Permission | Operations | What the caller can learn |
 | --- | --- | --- |
 | Invoke a published agent | `status`, `invoke`, `receipt` | Client label, pinned version, generated output, stage timing, checks, judge and token counts |
-| Write app traces | `status`, `traces` | Its permission and a receipt for the submitted metadata |
+| Write app traces | `status`, `traces` and the OTLP/HTTP receiver | Its permission and a receipt for the submitted metadata |
 
 1. In **Agent studio** save and publish a custom assistant, support or invoice version. A trace-only client needs no agent. Keep repository inspection inside the signed-in workspace.
 2. Select **Developer hub → Clients**, choose a permission, give it a name and create the key. Copy it once. Test key only reads status. A new grant is issued for each client. Relay stores a fingerprint of the randomly generated secret.
@@ -39,6 +39,36 @@ Send a JSON object by POST to `http://127.0.0.1:1654/api/v1/sdk/<operation>`. Se
 | `traces` | Named trace with elapsed milliseconds and 1–150 spans | Stored trace ID and span count |
 
 Choose a unique request ID up front. Keep it for read-back. The same key, ID and text yield the existing result, including a provider failure. A changed input with the same ID conflicts. If a connection drops, read the receipt first. A 409 can mean processing has not completed. Inspect the local run history before deliberately retrying with a new ID. HTTP success only means Relay supplied a receipt. Check `passed`, individual checks, and any stage errors before relying on an answer.
+
+### Check what the client received
+
+In **Developer hub → Client requests**, search the latest 100 invocations by client, ID, agent, model or run number. Open a trace from its row. A replay reuses the stored result for the same key, request ID and text. A receipt read records a successful lookup on the separate receipt endpoint. The client still needs to compare the two responses. Earlier versions did not track these counts. Zero recorded reads cannot establish that the application failed to receive the first response.
+
+If an invocation disconnects, look up the same ID. A reserved request without a result can return 409. Inspect it before retrying. A revoked key cannot read receipts. Changing the published version disables invocation keys pinned to other revisions. Publishing an earlier version can restore access for its unrevoked keys.
+
+## Node.js and TypeScript
+
+The [Node client](../clients/node/index.mjs) has no third-party runtime dependency. It includes [TypeScript declarations](../clients/node/index.d.mts). Import it from the checkout or install the local directory into a server project with `npm install /path/to/Relay/clients/node`. Use Node 22+. Keep credentials in server processes.
+
+With the two environment variables above, try the [connected Node example](../examples/fielddesk/connected.mjs) against a published copilot. The first run can call Gemini. The second with identical arguments and credentials replays the result and emits a separate client trace.
+
+```sh
+node examples/fielddesk/connected.mjs node-parcel-001 "My parcel arrived damaged."
+```
+
+```js
+import { RelayClient } from "@relay-local/client"
+
+const agent = new RelayClient()
+const observer = new RelayClient({ key: process.env.RELAY_TRACE_KEY })
+const { result, receipt } = await observer.trace("Support ticket", async span => {
+  const answer = await span("Read result", "http", () => agent.receipt("node-parcel-001"))
+  return answer.passed
+})
+console.log(result, receipt.trace_id)
+```
+
+The callback can open nested spans with its first argument. The client transmits names, timing and optional model usage. Function inputs, values returned by the callback and error strings stay in the process. Use generic labels. If trace delivery fails after a model request, check the invocation receipt before sending again.
 
 ## Python
 
@@ -90,6 +120,21 @@ Only timing, names, parent indices, failure flags and optional usage are accepte
 ```json
 {"name":"Intake","trace_id":"example-01","ms":20,"spans":[{"name":"Route","kind":"chain","start":0,"ms":18},{"name":"Normalize","kind":"tool","parent":0,"start":1,"ms":3}]}
 ```
+
+## OpenTelemetry over HTTP
+
+Use a trace-only key. The private listener accepts uncompressed binary OTLP/HTTP at `http://127.0.0.1:1654/api/v1/otlp/v1/traces` with `Content-Type: application/x-protobuf` and the same Bearer header. Use that full URL for the traces-specific endpoint in your exporter. The [invoice example](../examples/fielddesk/otel.py) uses the official Python SDK and HTTP exporter. Run it in a client environment with `RELAY_TRACE_KEY` set.
+
+```sh
+python -m pip install opentelemetry-sdk opentelemetry-exporter-otlp-proto-http
+python examples/fielddesk/otel.py
+# After returning sample-3 from Fielddesk, also compare the stored draft
+python examples/fielddesk/otel.py --verify-return
+```
+
+Look up the printed ID under **Developer hub → App traces**. Each child can arrive in a different request. An absent parent gives a partial tree until the parent arrives. Relay merges spans by grant, trace ID and span ID. Repeating identical span evidence is safe. Reusing an ID for conflicting retained data fails the request. A trace and an upload may each contain up to 150 spans. The HTTP body limit is 128 KiB. Keep batches below both limits.
+
+The receiver keeps IDs, parent links, span names, timing, failure flags and selected model and usage fields. It reads `gen_ai.request.model`, `gen_ai.response.model`, `gen_ai.usage.input_tokens` and `gen_ai.usage.output_tokens` when present. Resource attributes, status messages, events and prompt attributes are discarded before storage. Span names and model strings stay visible. Strip sensitive data at the source. External durations and usage are client reports, excluded from Relay's own model cost totals. Compression, OTLP JSON, gRPC, logs and metrics are outside this receiver.
 
 ## MCP over stdio
 

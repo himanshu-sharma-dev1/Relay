@@ -26,6 +26,8 @@ Use [the release guide](docs/RELEASE.md) and [the runbook](docs/RUNBOOK.md) for 
 
 - Keep personal inputs and Gemini credentials isolated from the anonymous lab. Use only hosted Gemini for these projects. CI runs with controlled responses and no personal files. Never run local inference.
 - Check explicit input inspection, same-input comparison, stale source rejection, missing token usage, provider failure and conflicting returns. Judge scores are advisory. Keep the intentionally inconsistent invoice blocked even when extraction is perfect.
+- Preserve the walkthrough as a read-only guide. Exercise connected sources and the empty starter. A navigation step must never submit a prompt, run a workflow, publish an agent or change a receipt.
+- When a feature adds a screen, cover its entry, its failure state and how to reach the underlying record. Keep usage estimates tied to original model runs. Rescoring must not add spend or overwrite earlier labels.
 - Preserve the four project stages and avoid adding a new destination until it has an independent verification path. Prefer an end-to-end example with a proven receipt to a disconnected settings panel.
 
 ## Design and accessibility

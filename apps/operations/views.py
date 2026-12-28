@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db.models import F, OuterRef, Q, Subquery
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
@@ -60,11 +61,31 @@ def activity(request):
             "actor", "action", "created_at", "enquiry_id", key=F("enquiry__external_id")
         )[:300]
     )
-    items = case_items + list(events.values("actor", "action", "created_at")[:300])
+    group = request.query_params.get("group", "")
+    if group not in ("", "operations", "runs", "pipelines", "experiments", "access"):
+        raise ValidationError({"detail": "Choose an activity group."})
+    items = []
+    total = 0
+    if group in ("", "operations"):
+        items = case_items + list(events.values("actor", "action", "created_at")[:300])
+        total = events.count() + case_events.count()
+    if settings.RELAY_PERSONAL and group != "operations":
+        from apps.projects.access import owner
+        from apps.projects.activity import timeline
+
+        try:
+            personal, actor = owner(request)
+        except PermissionDenied:
+            if group:
+                raise
+        else:
+            additions, n = timeline(personal, actor, group, q)
+            items += additions
+            total += n
     return Response(
         {
             "items": sorted(items, key=lambda item: item["created_at"], reverse=True)[:300],
-            "total": events.count() + case_events.count(),
+            "total": total,
         }
     )
 

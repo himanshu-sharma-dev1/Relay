@@ -18,6 +18,7 @@ import Board from "./operations/Board";
 import Rules from "./operations/Rules";
 import { ActivityLog, Approvals } from "./operations/History";
 import { useInbox } from "./useInbox";
+import { WalkBar } from "./home/Walkthrough";
 import { Navigation } from "./Navigation";
 import Queue from "./Queue";
 import CasePanel from "./CasePanel";
@@ -59,6 +60,10 @@ function App() {
       <div className="app">
         <Navigation desk={desk} />
         <main>
+          {desk.walk && box?.personal && (
+            <WalkBar desk={desk} walk={desk.walk} />
+          )}
+
           {error && (
             <div role="alert">
               {error} <button onClick={() => location.reload()}>Reload</button>
@@ -93,6 +98,7 @@ function App() {
                     box={box}
                     refresh={() => load()}
                     back={desk.back}
+                    jump={desk.jump}
                   />
                 ) : (
                   <div className="empty placeholder">
@@ -113,7 +119,12 @@ function App() {
                     </div>
                   }
                 >
-                  <Section desk={desk} key={view} />
+                  <Section
+                    desk={desk}
+                    key={
+                      view + (view === "developer" ? (desk.entry ?? "") : "")
+                    }
+                  />
                 </Suspense>
               )
             ))

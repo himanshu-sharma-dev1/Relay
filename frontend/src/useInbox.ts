@@ -15,6 +15,7 @@ import {
   type Screen,
 } from "./api";
 
+import type { Walk } from "./home/walks";
 const url = new URLSearchParams(location.search);
 const initial = {
   status: (Object.keys(labels).find((k) => k === url.get("status")) ||
@@ -29,6 +30,7 @@ const firstScreen = (Object.keys(screens).find((k) => k === url.get("view")) ||
     : "control")) as Screen;
 type LoadMode = "replace" | "poll" | "append";
 export function useInbox() {
+  const [walk, setWalk] = useState<Walk>();
   const focusedBuild = useRef<
     { id: number; watch: number; key: string } | undefined
   >(undefined);
@@ -254,6 +256,20 @@ export function useInbox() {
   }, [row?.id, row?.revision, view, version]);
   return {
     box,
+    walk,
+    stopWalk: () => setWalk(undefined),
+    follow: (next: Walk) => {
+      setWalk(next);
+      const item = next.steps[next.index];
+      go(
+        item.screen,
+        item.screen === "inbox"
+          ? { status: item.status ?? "all", q: item.q ?? "" }
+          : undefined,
+      );
+      if (item.screen === "inbox" && item.enquiry) open(item.enquiry);
+      if (item.target) focus(String(item.target));
+    },
     detail,
     row,
     criteria,

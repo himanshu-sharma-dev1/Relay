@@ -11,6 +11,7 @@ from rest_framework.response import Response
 
 from apps.investigations.providers import configured
 
+from . import handoffs
 from .access import history_for, owner
 from .contracts import PROMPTS, prepare
 from .execution import inspect, process, process_stages
@@ -57,7 +58,10 @@ def projects(request):
             type(pk) is int and 0 < pk < 2**63 and body.get("confirmed") is True,
             "Confirm this draft first.",
         )
-        return Response(deliver(get_object_or_404(history, pk=pk)))
+        run = get_object_or_404(history, pk=pk)
+        receipt = deliver(run)
+        handoffs.monitor(ws, run.source)
+        return Response(receipt)
     task = inspect(ws, actor, body)
     if body.get("op") == "inspect":
         return Response({"data": prepare(task.project, task.data), "signature": task.signature})

@@ -4,6 +4,7 @@ import { api } from "../api";
 import { mutable } from "../operations/shared";
 import {
   arrange,
+  returnsFlow,
   templates,
   ports,
   remove,
@@ -25,7 +26,10 @@ import { readFile, type External } from "./exchange";
 
 export type Tab = "test" | "edit" | "history" | "library";
 export default function useEditor(desk: Desk) {
-  const [draft, set] = useState(desk.flowDraft.current || templates[0]);
+  const local = desk.box?.personal && desk.box.connection === "Fielddesk";
+  const [draft, set] = useState(
+    desk.flowDraft.current || (local ? returnsFlow : templates[0]),
+  );
   const [selected, select] = useState<string>();
   const [sample, pick] = useState<number>();
   const [before, past] = useState<Draft[]>([]),
@@ -77,8 +81,11 @@ export default function useEditor(desk: Desk) {
                   (prev) =>
                     prev ??
                     (
-                      d.cases.find((c) => c.scenario === "no-owner") ||
-                      d.cases[0]
+                      d.cases.find((c) =>
+                        local
+                          ? c.status === "missing"
+                          : c.scenario === "no-owner",
+                      ) || d.cases[0]
                     )?.id,
                 );
             }

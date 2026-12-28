@@ -8,7 +8,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from .access import owner
-from .contracts import PROMPTS
+from .contracts import PROMPTS, suggested_checks
 from .sources import check, source
 
 
@@ -36,6 +36,18 @@ def validate_case(ws, project, case, index):
     )
     passed = case.get("passed", True)
     contains = case.get("contains", "")
+    excludes = case.get("excludes", "")
+    reference = case.get("reference", "")
+    check(
+        isinstance(excludes, str) and len(excludes) <= 400,
+        "Use up to 400 characters for the forbidden phrase.",
+    )
+    check(
+        isinstance(reference, str)
+        and len(reference) <= 120
+        and (not reference or project == "assistant"),
+        "Only a custom assistant can be scored against a knowledge document title.",
+    )
     check(
         type(passed) is bool and isinstance(contains, str) and len(contains) <= 400,
         "Choose a verdict and a short phrase.",
@@ -47,6 +59,8 @@ def validate_case(ws, project, case, index):
         "expect": expected,
         "passed": passed,
         "contains": contains.strip(),
+        "excludes": excludes.strip(),
+        "reference": reference.strip(),
     }
 
 
@@ -70,7 +84,29 @@ def datasets(request):
             {"datasets": [serialize(d) for d in ws.evaluation_sets.order_by("-id")[:50]]}
         )
     body = request.data
+    if isinstance(body, dict) and body.get("op") == "capture":
+        project = body.get("project")
+        key = body.get("key")
+        check(
+            project in ("devops", "support", "invoice") and isinstance(key, str) and key,
+            "Choose a connected source.",
+        )
+        _, data, name, _ = source(ws, project, key, None)
+        expect, passed = suggested_checks(project, data)
+        case = {
+            "name": name,
+            "text": data.get("text", ""),
+            "key": key if project == "devops" else "",
+            "expect": expect,
+            "passed": passed,
+            "contains": "",
+        }
+        return Response({"name": name + " checks", "project": project, "cases": [case]})
     check(isinstance(body, dict) and body.get("op") == "save", "Save a new dataset.")
+    return Response(serialize(create(ws, body)))
+
+
+def create(ws, body):
     project = body.get("project")
     name = body.get("name")
     rows = body.get("cases")
@@ -81,9 +117,7 @@ def datasets(request):
     )
     check(isinstance(rows, list) and 1 <= len(rows) <= 20, "Include between 1 and 20 test cases.")
     cases = [validate_case(ws, project, row, i) for i, row in enumerate(rows, 1)]
-    return Response(
-        serialize(ws.evaluation_sets.create(name=name.strip(), project=project, cases=cases))
-    )
+    return ws.evaluation_sets.create(name=name.strip(), project=project, cases=cases)
 
 
 def assess(run, case):
@@ -102,5 +136,14 @@ def assess(run, case):
             case["contains"].casefold() in v.casefold()
             for v in output.values()
             if isinstance(v, str)
+        )
+    if excluded := case.get("excludes"):
+        tests["Forbidden phrase absent"] = all(
+            excluded.casefold() not in v.casefold() for v in output.values() if isinstance(v, str)
+        )
+    if reference := case.get("reference"):
+        tests["Cited document"] = any(
+            paper.get("ref") == output.get("citation") and paper["title"] == reference
+            for paper in report.get("references", [])
         )
     return {"run": run.pk, "matched": all(tests.values()), "tests": tests}

@@ -177,6 +177,13 @@ def main():
     from django.db import connections
 
     prepare()
+    if not args.sync_only:
+        from apps.projects.handoffs import enabled, sync
+        from apps.workspaces.models import Workspace
+
+        workspace = Workspace.objects.get(source="engineering")
+        if enabled(workspace):
+            sync(workspace)
     if not args.sync_only and not (ROOT / "frontend/dist/index.html").exists():
         raise SystemExit("Build the frontend first. See docs/RUNBOOK.md.")
     try:

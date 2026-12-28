@@ -10,13 +10,14 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from . import sources
+from . import handoffs, sources
 from .access import history_for, owner
-from .sources import check, digest
+from .receipts import verified_read
+from .sources import check
 from .views import serialize
 
 
-def submit(body):
+def submit(body, key=None):
     check(isinstance(body, dict) and body.get("op") == "submit", "Submit a new request.")
     project = body.get("project")
     text = body.get("text")
@@ -28,7 +29,7 @@ def submit(body):
     folder = sources.folder()
     check(not folder.is_symlink(), "Fielddesk is unavailable.")
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-    key = uuid4().hex[:12]
+    key = key or uuid4().hex[:12]
     with tempfile.NamedTemporaryFile(mode="w", dir=folder) as handle:
         json.dump({"project": project, "text": text}, handle)
         handle.flush()
@@ -36,49 +37,29 @@ def submit(body):
     return {"id": key, "project": project}
 
 
-def receipt(key):
-    path = sources.folder() / (key + ".result")
-    if path.is_symlink():
-        return False
-    if not path.exists():
-        return None
-    try:
-        with path.open("rb") as handle:
-            value = json.loads(handle.read(64000))
-            return value if isinstance(value, dict) and type(value.get("run")) is int else False
-    except (ValueError, OSError, RecursionError):
-        return False
+def examples(ws):
+    from examples.fielddesk.desk import SAMPLES
+
+    count = 0
+    for i, (project, text) in enumerate(SAMPLES, 1):
+        key = f"sample-{i}"
+        if os.path.lexists(sources.folder() / (key + ".result")):
+            continue
+        try:
+            submit({"op": "submit", "project": project, "text": text}, key)
+        except FileExistsError:
+            continue
+        count += 1
+    if handoffs.enabled(ws):
+        handoffs.sync(ws)
+    return {"added": count}
 
 
-def describe(key, history, detail=False):
+def describe(key, history, detail=False, original=None):
     data = sources.read(key)
-    signature = digest([data["project"], data["text"]])
-    complete = receipt(key)
-    runs = [
-        r
-        for r in history
-        if r.project == data["project"] and r.report.get("source_digest", r.signature) == signature
-    ]
-    result = None
-    if complete is not None:
-        run = next((r for r in runs if complete and r.pk == complete["run"]), None)
-        if (
-            run
-            and run.report["passed"]
-            and complete
-            == {
-                "run": run.pk,
-                "project": run.project,
-                "status": "reviewed draft",
-                "output": run.report["output"],
-            }
-        ):
-            result = complete
-        state = "verified" if result else "conflict"
-    elif not runs:
-        state = "queued"
-    else:
-        state = "ready" if runs[0].report["passed"] else "blocked"
+    state, result, runs = verified_read(key, data, history)
+    if original and original != sources.digest([data["project"], data["text"]]):
+        state, result = "conflict", None
     row = {
         "id": key,
         "project": data["project"],
@@ -97,17 +78,29 @@ def describe(key, history, detail=False):
 def fielddesk(request):
     ws, actor = owner(request)
     if request.method == "POST":
-        return Response(submit(request.data))
+        if isinstance(request.data, dict) and request.data.get("op") == "sync":
+            check(handoffs.enabled(ws), "Fielddesk monitoring needs the private local reader.")
+            return Response(handoffs.sync(ws))
+        if isinstance(request.data, dict) and request.data.get("op") == "examples":
+            return Response(examples(ws))
+        request_info = submit(request.data)
+        handoffs.monitor(ws, request_info["id"])
+        return Response(request_info)
     key = request.query_params.get("key")
     history = history_for(ws, actor)
     if key is not None:
-        return Response(describe(key, history.filter(source=key), True))
-    return Response({"items": listing(history)})
+        item = describe(
+            key, history.filter(source=key), True, sources.pinned_requests(ws, [key]).get(key)
+        )
+        item["enquiry"] = handoffs.enquiry_id(ws, key)
+        return Response(item)
+    return Response({"items": listing(ws, history), "monitor": handoffs.enabled(ws)})
 
 
-def listing(history):
+def listing(ws, history):
     index = [item["id"] for item in sources.fielddesk_items()]
     selected = {key: [] for key in index}
     for run in history.filter(source__in=index):
         selected[run.source].append(run)
-    return [describe(key, selected[key]) for key in index]
+    pinned = sources.pinned_requests(ws, index)
+    return [describe(key, selected[key], original=pinned.get(key)) for key in index]

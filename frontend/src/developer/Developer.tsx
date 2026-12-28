@@ -28,14 +28,21 @@ const modes = [
   "Integration guide",
 ] as const;
 export default function Developer({ desk }: PageProps) {
-  const clients = useData<Connections>("developer", desk),
+  const source = desk.entry?.match(/^(requests|spans)-(\d+)$/);
+  const [scoped, restrict] = useState(source?.[2]);
+  const clients = useData<Connections>(
+      scoped ? "developer?grant=" + scoped : "developer",
+      desk,
+    ),
     registry = useData<Registry>("registry", desk);
   const [mode, change] = useState<(typeof modes)[number]>(
-    desk.entry === "requests"
+    desk.entry === "requests" || source?.[1] === "requests"
       ? "Client requests"
-      : desk.entry === "spans"
+      : desk.entry === "spans" || source?.[1] === "spans"
         ? "App traces"
-        : "Clients",
+        : desk.entry?.startsWith("guide")
+          ? "Integration guide"
+          : "Clients",
   );
   const [kind, select] = useState<"invoke" | "ingest">("invoke"),
     [name, type] = useState(""),
@@ -93,6 +100,7 @@ export default function Developer({ desk }: PageProps) {
             value={mode}
             onChange={(value) => {
               clear();
+              restrict(undefined);
               change(value);
             }}
           />
@@ -101,8 +109,19 @@ export default function Developer({ desk }: PageProps) {
             {traces.length} recent app traces
           </small>
         </div>
+        {scoped && (
+          <div className="wb-row wb-indent">
+            <b>
+              Client #{scoped} ·{" "}
+              {grants.find((g) => g.id === Number(scoped))?.name}
+            </b>
+            <button onClick={() => restrict(undefined)}>
+              Show all clients
+            </button>
+          </div>
+        )}
         {mode === "Integration guide" ? (
-          <Guide />
+          <Guide initial={desk.entry?.slice(6)} />
         ) : mode === "Request tester" ? (
           <Tester refresh={() => desk.load()} />
         ) : mode === "Client requests" ? (

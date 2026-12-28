@@ -347,6 +347,13 @@ export function template(
   ];
   return { name, graph: arrange({ nodes, edges }) };
 }
+export const returnsFlow = template(
+  "Review overdue returns",
+  "status",
+  "missing",
+  "tag",
+  "needs-review",
+);
 export const templates = [
   template("Escalate silent failures", "silent", "yes", "escalate"),
   template("Claim unassigned incidents", "unassigned", "yes", "assign"),
@@ -359,6 +366,7 @@ export const templates = [
   ),
   template("Flag uncertain reads", "status", "unknown", "priority", "high"),
   template("Prioritize overdue work", "overdue", "yes", "priority", "critical"),
+  returnsFlow,
   {
     name: "New flow",
     graph: arrange({

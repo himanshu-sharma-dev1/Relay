@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -71,6 +72,7 @@ def summary(exp):
         "id": exp.pk,
         "name": exp.dataset.name,
         "dataset": exp.dataset_id,
+        "rescored_from": exp.rescored_from_id,
         "created": exp.created,
         "steps": len(exp.signatures),
         "done": len(exp.cells),
@@ -120,6 +122,35 @@ def advance(ws, actor, exp, step, guard):
         Experiment.objects.filter(pk=exp.pk, lease=now).update(lease=None)
 
 
+def rescore(ws, actor, original, dataset):
+    """Grade captured outputs again without executing the agents or changing old evidence."""
+    check(original.complete, "Finish the comparison before rescoring it.")
+    check(original.dataset_id != dataset.pk, "Choose a new copy of the dataset.")
+
+    def inputs(d):
+        return [(row["key"], row["text"]) for row in d.cases]
+
+    check(
+        original.dataset.project == dataset.project and inputs(original.dataset) == inputs(dataset),
+        "Use the same project and inputs in exactly the original order.",
+    )
+    evidence = history_for(ws, actor).in_bulk([cell["run"] for cell in original.cells])
+    check(all(c["run"] in evidence for c in original.cells), "A saved run is no longer available.")
+    width = len(original.versions)
+    return Experiment.objects.create(
+        dataset=dataset,
+        actor=actor,
+        baseline=original.baseline,
+        candidate=original.candidate,
+        signatures=original.signatures,
+        rescored_from=original,
+        cells=[
+            datasets.assess(evidence[c["run"]], dataset.cases[i // width])
+            for i, c in enumerate(original.cells)
+        ],
+    )
+
+
 @api_view(["GET", "POST"])
 @permission_classes([AllowAny])
 @csrf_protect
@@ -141,6 +172,15 @@ def experiments(request):
         return Response(detail(ws, actor, get_object_or_404(history, pk=key(int(value)))))
     body = request.data
     check(isinstance(body, dict), "Choose an experiment.")
+    if body.get("op") == "rescore":
+        original = get_object_or_404(history, pk=key(body.get("id")))
+        with transaction.atomic():
+            dataset = (
+                datasets.create(ws, body["copy"])
+                if isinstance(body.get("copy"), dict)
+                else get_object_or_404(ws.evaluation_sets, pk=key(body.get("dataset")))
+            )
+            return Response(detail(ws, actor, rescore(ws, actor, original, dataset)))
     if body.get("op") == "advance":
         exp = get_object_or_404(history, pk=key(body.get("id")))
         return Response(
