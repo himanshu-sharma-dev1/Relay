@@ -4,6 +4,8 @@
 
 ## What was exercised
 
+[Flow builder](PLAYBOOKS.md) supports versioned local incident flows, bounded dry runs, read-only n8n and Langflow diagrams and approval of a single case. The browser test inspects the resulting board and exported CSV. External file import never runs an external workflow.
+
 - The deterministic verifier matched all 15 synthetic expectations. A timeout after a successful save produced a verified outcome. A disconnected provider stayed unknown.
 - PostgreSQL tests cover signed intake, conflict quarantine, read pagination, workspace isolation, CSRF, authentication, stale evidence, expiry, concurrent approvals, worker lease recovery and model response validation.
 - A local n8n workflow received a synthetic enquiry, wrote it to a standalone HTTP simulator and returned the job ID. Celery Beat scheduled an independent read through Redis. The worker persisted the verified result in PostgreSQL. A second enquiry was tested through the direct adapter path.

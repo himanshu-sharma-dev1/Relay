@@ -4,6 +4,8 @@
 
 ## Local preview
 
+See [Flow builder](PLAYBOOKS.md) for a walkthrough of editing, comparing and approving incident workflows. This uses the same server.
+
 Run `bash scripts/start.sh` from the repository root. The preview listens on loopback. A browser session owns one synthetic workspace. Resetting it removes only that session's synthetic records. The fixtures use a frozen clock, so a pending fixture remains pending until you change its scenario. The self-contained preview uses SQLite and requires no workers.
 
 Use a separate browser profile for simultaneous demonstrations. The first page load creates a workspace. Avoid exposing this local demo to the internet. Expired sessions do not automatically purge workspaces.

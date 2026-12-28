@@ -12,6 +12,7 @@ export const screens = {
   inbox: "Enquiries",
   control: "Control room",
   assistant: "Agent lab",
+  flows: "Flow builder",
   builds: "Build monitor",
   overview: "Overview",
   board: "Incidents",

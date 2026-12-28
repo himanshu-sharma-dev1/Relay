@@ -1,3 +1,4 @@
+import type { Draft } from "./flows/model";
 import type { StudioDraft } from "./studio/model";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -34,6 +35,16 @@ export function useInbox() {
   const focusedCase = useRef<{ id: number; key: string } | undefined>(
     undefined,
   );
+  const flowDraft = useRef<Draft | undefined>(undefined);
+  useEffect(() => {
+    function guard(e: BeforeUnloadEvent) {
+      if (!flowDraft.current?.dirty) return;
+      e.preventDefault();
+      e.returnValue = true;
+    }
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, []);
   const studioDraft = useRef<StudioDraft | undefined>(undefined);
   const [box, setBox] = useState<Inbox>(),
     [detail, setDetail] = useState<Detail>(),
@@ -86,6 +97,7 @@ export function useInbox() {
     if (e instanceof DOMException && e.name === "AbortError") return;
     if (e instanceof ApiError && e.status === 403) {
       studioDraft.current = undefined;
+      flowDraft.current = undefined;
       focusedBuild.current = undefined;
       focusedCase.current = undefined;
       setBox(undefined);
@@ -180,6 +192,7 @@ export function useInbox() {
       setBox(undefined);
       setDetail(undefined);
       studioDraft.current = undefined;
+      flowDraft.current = undefined;
       focusedBuild.current = undefined;
       focusedCase.current = undefined;
       if (reset) await api("demo/runs", {});
@@ -251,6 +264,7 @@ export function useInbox() {
     load,
     switchData,
     studioDraft,
+    flowDraft,
     focusedBuild,
     focusedCase,
     back: () => setMobile(false),

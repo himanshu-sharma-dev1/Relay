@@ -36,6 +36,7 @@ This is an engineering preview. Use synthetic records. No production CRM mutatio
 
 ## Engineering guides
 
+- [Flow builder and read-only rehearsals](docs/PLAYBOOKS.md)
 - [Runbook and integration setup](docs/RUNBOOK.md)
 - [Test results and scope](docs/RELEASE.md)
 - [Features and future scope](docs/FEATURES.md)

@@ -4,6 +4,7 @@ import {
   Inbox,
   Waypoints,
   RadioTower,
+  Workflow,
   Orbit,
   GitPullRequestArrow,
   Kanban,
@@ -177,6 +178,7 @@ export function Navigation({ desk }: { desk: Desk }) {
           ["control", RadioTower],
           ["builds", GitPullRequestArrow],
           ["assistant", Orbit],
+          ["flows", Workflow],
           ["overview", Waypoints],
           ["insights", ChartNoAxesCombined],
         ])}

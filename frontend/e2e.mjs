@@ -1,3 +1,4 @@
+import { testFlows } from "./flows.e2e.mjs";
 import { testAgent } from "./agent.e2e.mjs";
 import { testControl } from "./control.e2e.mjs";
 import { testOverview } from "./overview.e2e.mjs";
@@ -51,6 +52,7 @@ try {
   await shot("inbox");
   await fits();
   await testAgent({ page, button, shot, fits });
+  await testFlows({ page, button, shot, fits });
   await testStudio({ page, button, shot, fits });
   await testPlugins({ page, button, shot, fits });
   await testOperations({ page, button, shot, fits });
