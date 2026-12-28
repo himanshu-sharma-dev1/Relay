@@ -375,7 +375,7 @@ export default function Projects({ desk }: PageProps) {
                           </p>
                           <p>Baseline instructions · {other.prompt}</p>
                           <p>Selected instructions · {run.prompt}</p>
-                          <Output run={other} />
+                          <Output desk={desk} run={other} />
                         </>
                       ) : (
                         <p>
@@ -414,7 +414,7 @@ export default function Projects({ desk }: PageProps) {
                     </section>
                   </>
                 )}
-                <Output run={run} />
+                <Output desk={desk} run={run} />
                 {tab === "Operate" && (
                   <section className="pj-card">
                     <h3>

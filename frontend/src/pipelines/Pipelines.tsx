@@ -201,6 +201,7 @@ export default function Pipelines({ desk }: PageProps) {
           {mode === "Run history" ? (
             current ? (
               <Timeline
+                desk={desk}
                 value={current}
                 busy={locked}
                 act={(op, all = false) =>
@@ -366,10 +367,11 @@ function Starter({
   );
 }
 function Timeline({
+  desk,
   value: r,
   busy,
   act,
-}: {
+}: PageProps & {
   value: Session;
   busy: boolean;
   act: (op: string, all?: boolean) => void;
@@ -462,7 +464,7 @@ function Timeline({
             <b>
               Step {r.done - i} · {label(r.steps[r.done - i - 1])}
             </b>
-            <Output run={answer} />
+            <Output desk={desk} run={answer} />
             {i === 0 && r.state === "review" && (
               <div className="wb-card wb-row">
                 <p>Allow this output to proceed?</p>

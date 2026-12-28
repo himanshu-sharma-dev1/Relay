@@ -39,6 +39,32 @@ class PersonalCase(TestCase):
 
 
 class StudioAgentTests(PersonalCase):
+    def test_source_history_requires_visible_runs_and_the_original_passage(self):
+        doc = self.post("knowledge", "add", title="Support", text="File within five days.").json()
+        key = doc["id"]
+        ref = {"ref": f"D{key}.1", "title": doc["title"], "text": "File within five days."}
+
+        def record(actor=ACTOR, source=ref):
+            return self.ws.project_runs.create(
+                actor=actor,
+                project="assistant",
+                source="private",
+                report={"references": [source], "output": {"citation": ref["ref"]}, "passed": True},
+            )
+
+        visible = record()
+        record(actor="another-actor")
+        record(source={**ref, "text": "The rules have changed."})
+        record(source={**ref, "ref": f"D{key}0.1"})
+        record(source={**ref, "title": "Different source"})
+        url = ROOT + f"knowledge?id={key}"
+        data = self.client.get(url).json()["evidence"]
+        self.assertEqual([item["id"] for item in data], [visible.pk])
+        foreign = Workspace.objects.create(source="other", name="Other")
+        private = foreign.reference_docs.create(title="Hidden", text="private", pieces=["private"])
+        self.assertEqual(self.client.get(ROOT + f"knowledge?id={private.pk}").status_code, 404)
+        self.assertNotIn("evidence", self.client.get(ROOT + "knowledge").json()["documents"][0])
+
     def test_versions_require_a_head_and_can_be_pinned(self):
         a = self.make_agent()
         b = self.make_agent(agent=a["agent"], head=1, prompt="Second revision")
@@ -88,7 +114,18 @@ class StudioAgentTests(PersonalCase):
         model.return_value = ({"answer": "Dispatch", "citation": "unknown", "team": "Dispatch"}, {})
         r = self.post("projects", "run", signature=inspect["signature"], **source).json()
         self.assertFalse(r["passed"])
+        # A passage delivered to the model is distinct from a valid citation.
+        url = ROOT + "knowledge?id=" + str(doc["id"])
+        evidence = self.client.get(url).json()["evidence"]
+        self.assertEqual([item["cited"] for item in evidence], [None, hit["ref"]])
+        self.assertEqual([item["passed"] for item in evidence], [False, True])
+        self.assertEqual(evidence[0]["id"], r["id"])
+        self.assertEqual(evidence[0]["passages"], [hit["ref"]])
+        self.assertEqual(evidence[1]["agent"]["id"], a["id"])
+        self.assertNotIn(source["text"], str(evidence))
+        self.assertNotIn("output", evidence[0])
         self.post("knowledge", "archive", id=doc["id"])
+        self.assertEqual(self.client.get(url).json()["evidence"], evidence)
         self.assertEqual(
             self.post("projects", "run", signature=inspect["signature"], **source).status_code, 400
         )

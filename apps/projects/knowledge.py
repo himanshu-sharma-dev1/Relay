@@ -10,6 +10,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from .access import history_for, owner
 from .sources import check
 
 STOP = set(
@@ -90,19 +91,58 @@ def retrieve(ws, query, ids=None, limit=4):
     return [item for _, item in hits[:limit]]
 
 
+def evidence_for(ws, actor, doc):
+    """Match saved retrieval snapshots, never a fresh search against mutable text."""
+    pieces = {f"D{doc.pk}.{n}": text for n, text in enumerate(doc.pieces, 1)}
+    recent = history_for(ws, actor).values_list(
+        "pk",
+        "created",
+        "report__agent",
+        "report__references",
+        "report__output__citation",
+        "report__passed",
+    )[:100]
+    rows = []
+    for pk, created, agent, refs, citation, passed in recent:
+        matches = [
+            item["ref"]
+            for item in refs or []
+            if item["ref"] in pieces
+            and pieces[item["ref"]] == item["text"]
+            and item["title"] == doc.title
+        ]
+        if matches:
+            rows.append(
+                {
+                    "id": pk,
+                    "created": created,
+                    "agent": agent,
+                    "passages": matches,
+                    "cited": citation if citation in matches else None,
+                    "passed": passed,
+                }
+            )
+    return rows
+
+
 @api_view(["GET", "POST"])
 @permission_classes([AllowAny])
 @csrf_protect
 def knowledge(request):
-    from .access import owner
-
-    ws, _ = owner(request)
+    ws, actor = owner(request)
     if request.method == "GET":
         if "id" in request.GET:
             key = request.GET["id"]
             check(key.isascii() and key.isdigit() and len(key) <= 18, "Choose a document.")
             d = get_object_or_404(ws.reference_docs, pk=int(key))
-            return Response({**document(d), "text": d.text, "pieces": d.pieces})
+            return Response(
+                {
+                    **document(d),
+                    "text": d.text,
+                    "pieces": d.pieces,
+                    "evidence": evidence_for(ws, actor, d),
+                }
+            )
         return Response(
             {"documents": [document(d) for d in ws.reference_docs.order_by("-pk")[:100]]}
         )

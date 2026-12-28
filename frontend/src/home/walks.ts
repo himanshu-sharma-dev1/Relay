@@ -2,6 +2,8 @@ import { labels, screens, type Screen, type Filter } from "../api";
 
 export type WalkTargets = {
   thread?: number | null;
+  revision?: number | null;
+  citation?: string | null;
   request?: { id: string; run: number | null; enquiry: number | null } | null;
   pipeline?: number;
   experiment?: number;
@@ -20,7 +22,14 @@ export const titleFor = (step: Step) =>
   step.label ?? (step.status ? labels[step.status] : screens[step.screen]);
 
 // Navigation only. Do not call a model, probe a service or approve work here.
-export function walks({ thread, request, pipeline, experiment }: WalkTargets) {
+export function walks({
+  thread,
+  revision,
+  citation,
+  request,
+  pipeline,
+  experiment,
+}: WalkTargets) {
   const inspect: Step[] = [
     {
       screen: "fielddesk",
@@ -63,10 +72,12 @@ export function walks({ thread, request, pipeline, experiment }: WalkTargets) {
   const improve: Step[] = [
     {
       screen: "knowledge",
+      target: citation ?? undefined,
       hint: "Search the source passages available to an agent and inspect their reference IDs.",
     },
     {
       screen: "agents",
+      target: revision ? "revision-" + revision : undefined,
       hint: "Compare saved instructions and tools. Each version keeps its own configuration.",
     },
     {

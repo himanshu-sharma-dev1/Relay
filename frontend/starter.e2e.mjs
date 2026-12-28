@@ -120,6 +120,19 @@ try {
     await page.screenshot({
       path: process.env.RELAY_SCREENSHOTS + "/invoice-case-matrix.png",
     });
+  await button("Scenario studio").click();
+  await button("Capture returns").click();
+  await page.getByText("4 of 4 passed").waitFor();
+  assert.equal(await page.locator("button.suite-line").count(), 4);
+  await page.getByLabel("Suite name").fill("Training returns");
+  await button("Save suite").click();
+  await page.getByText("Saved Training returns · v1").waitFor();
+  await page.getByLabel("Test collection").selectOption("");
+  await page
+    .getByLabel("Test collection")
+    .selectOption({ label: "Training returns · v1" });
+  await button("Run suite").click();
+  await page.getByText("4 of 4 passed").waitFor();
   assert.deepEqual(issues, []);
 } finally {
   await browser.close();

@@ -26,9 +26,13 @@ export default function Experiments({ desk }: PageProps) {
     [busy, loading] = useState(false),
     [message, warn] = useState("");
   const stop = useRef(false);
+  const initialized = useRef(false);
   useEffect(() => {
-    if (Number(desk.entry) > 0) void open(Number(desk.entry));
-  }, [desk.entry]);
+    if (initialized.current || (!desk.entry && !data)) return;
+    initialized.current = true;
+    const target = desk.entry ? Number(desk.entry) : data?.history[0]?.id;
+    if (target && target > 0) void open(target);
+  }, [desk.entry, data]);
   useEffect(
     () => () => {
       stop.current = true;
@@ -94,7 +98,8 @@ export default function Experiments({ desk }: PageProps) {
             disabled={busy}
             className="primary"
             onClick={() => {
-              desk.go("experiments");
+              initialized.current = true;
+              desk.jump("experiments", "new");
               show(undefined);
               warn("");
             }}

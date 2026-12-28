@@ -182,6 +182,9 @@ def run(ws, actor, row_id, plan, ticket):
     WorkspaceEvent.objects.create(
         workspace=ws,
         actor=actor,
-        action=f"Ran flow · {plan.name} · {evidence[0].external_id} · {result['effects']} changes",
+        action=(
+            f"Ran flow · {plan.name} · {evidence[0].external_id} · "
+            f"{result['effects']} {'change' if result['effects'] == 1 else 'changes'}"
+        ),
     )
     return receipt(execution)

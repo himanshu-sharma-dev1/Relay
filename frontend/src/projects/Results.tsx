@@ -1,7 +1,8 @@
 import { CheckCircle2, CircleAlert, Download, ArrowRight } from "lucide-react";
 import { stamp, title } from "../api";
+import type { PageProps } from "../operations/shared";
 import { total, price, download, outcome, type Run } from "./types";
-export function Output({ run }: { run: Run }) {
+export function Output({ desk, run }: PageProps & { run: Run }) {
   return (
     <section className="pj-card">
       <header>
@@ -31,6 +32,9 @@ export function Output({ run }: { run: Run }) {
             {s.ref} · {s.title}
           </summary>
           <p>{s.text}</p>
+          <button onClick={() => desk.jump("knowledge", s.ref)}>
+            Open {s.ref} in Knowledge base <ArrowRight />
+          </button>
         </details>
       ))}
       {run.policy && (

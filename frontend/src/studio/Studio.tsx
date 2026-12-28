@@ -100,18 +100,25 @@ export default function Studio({ desk }: PageProps) {
     );
     if (result) replace(result.pack, result);
   }
-  async function run(imported?: unknown) {
+  async function run(imported?: unknown, capture = false) {
+    if (capture && !discard()) return;
     alert("");
     say("");
     const result = await post<Report>(
-      { operation: "run", pack: imported ?? pack },
+      capture
+        ? { operation: "capture-fielddesk" }
+        : { operation: "run", pack: imported ?? pack },
       false,
     );
     if (!result) return;
-    if (imported) {
+    if (imported || capture) {
       replace(result.pack);
       changed(true);
-      say("Loaded a local suite. Save it to share with your workspace.");
+      say(
+        capture
+          ? "Built a draft from up to 30 recent Fielddesk checks, one per request. Names and IDs are replaced. Ages use 299 or 300 seconds to preserve the deadline. Review the expected outcomes before saving."
+          : "Loaded a local suite. Save it to share with your workspace.",
+      );
     }
     upload.current?.closest(".workspace-page")?.scrollTo({ top: 0 });
     update(result);
@@ -176,6 +183,15 @@ export default function Studio({ desk }: PageProps) {
               e.target.value = "";
             }}
           />
+          {desk.box?.personal && desk.box.connection === "Fielddesk" && (
+            <button
+              disabled={busy || !data}
+              onClick={() => run(undefined, true)}
+              title="Replay saved Fielddesk checks with synthetic identifiers"
+            >
+              <CopyPlus /> Capture returns
+            </button>
+          )}
           <button disabled={busy} onClick={() => upload.current?.click()}>
             <Upload />
             Import

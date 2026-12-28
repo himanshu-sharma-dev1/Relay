@@ -10,6 +10,14 @@ Use the same decision rules in the console, command line and live verification w
 4. Select **Run suite**. Open the failing row, fix the evidence or expected outcome, and run again. Adjusting a workflow attempt alone should leave the decision unchanged.
 5. In demo mode, **Save to inbox** materializes a new isolated case. It uses a new reference, runs local routing rules and retains the synthetic snapshot. Retrying the same request token cannot create the same case twice. The action is disabled for all live and CSV workspaces.
 
+## Replay Fielddesk outcomes
+
+Open **Fielddesk** in the private workspace and sync the requests. Go to **Scenario studio → Capture returns**. Relay builds a draft from up to 30 recent Fielddesk observations, one per request. It keeps the project, check completeness, freshness, ownership state and recorded verdict. The workflow attempt is the latest one on file. No request text, source IDs, run IDs, timestamps or operator names are copied. A captured case represents an observation just before the deadline (299 seconds) or at the deadline (300 seconds).
+
+Inspect the expected outcomes before saving. They describe previous decisions. A passing replay shows that the current rules agree with those decisions. It does not establish that a draft was correct or that the client still has it. A new Fielddesk sync performs that independent check.
+
+For a quick regression, open a captured missing case, change the age to 299 and run the suite. Pending now differs from the expected missing outcome. Return to 300 seconds and rerun. Save a named collection or export the cases for the CLI. Capture and replay read saved evidence and never approve a draft.
+
 ## Share a suite
 
 Use **Duplicate** and edit the new scenario to build variants. Give each scenario a unique name. A suite contains 1 to 30 scenarios and a scenario accepts up to 12 jobs. The clock slider covers ten minutes. The numeric field accepts up to seven days. The fixed business deadline is 300 seconds.

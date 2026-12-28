@@ -58,6 +58,13 @@ def home(request):
         .order_by("-updated")
         .first()
     )
+    citation = None
+    if thread:
+        latest = runs.filter(exchange__conversation=thread).only("report").first()
+        if latest:
+            ref = latest.report.get("output", {}).get("citation")
+            if ref and any(item["ref"] == ref for item in latest.report.get("references", [])):
+                citation = ref
     selected = next((i for i in items if i["state"] in ("blocked", "conflict")), None) or next(
         iter(items), None
     )
@@ -90,7 +97,12 @@ def home(request):
     return Response(
         {
             "checked": timezone.now(),
-            "walkthrough": {"thread": thread.pk if thread else None, "request": example},
+            "walkthrough": {
+                "thread": thread.pk if thread else None,
+                "revision": thread.revision_id if thread else None,
+                "citation": citation,
+                "request": example,
+            },
             "totals": totals,
             "runs": [compact(r) for r in runs[:100]],
             "recent": [experiments.summary(r) for r in experiments_qs.order_by("-id")[:3]],

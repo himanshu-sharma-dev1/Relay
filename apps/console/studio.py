@@ -31,6 +31,13 @@ def studio(request):
         if role not in ("demo", "operator", "reviewer", "manager"):
             raise PermissionDenied()
         return Response(store_suite(ws, actor, data))
+    if op == "capture-fielddesk":
+        from apps.projects.access import owner
+        from apps.projects.replay import snapshot
+
+        private, _ = owner(request)
+        pack = snapshot(private)
+        return Response({**run(pack), "pack": pack})
     if op == "run":
         pack = validate(Pack(data=data.get("pack")))
         return Response({**run(pack), "pack": pack})

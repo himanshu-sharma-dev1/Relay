@@ -75,6 +75,8 @@ Relay currently exposes three scoped tools over [MCP stdio](DEVELOPER.md). A fut
 
 ### Knowledge and memory
 
+Open a reference from chat or a saved run to inspect the matching passage in **Knowledge base**. The document view matches the ID, title and saved passage text against the latest 100 visible runs by the same operator. It counts each run once, even when the model received several passages. Citation matching is independent of the other checks. Archiving a document prevents new retrieval while preserving past evidence. The history uses saved snapshots and never repeats a search or calls Gemini.
+
 The built-in support policy selector uses a small dictionary. Custom agents can search uploaded documents and include checked chat history. Possible extensions include source synchronization, hosted embeddings, PostgreSQL full-text search and pgvector. Retain page and section references. Filter by document access before ranking and again before rendering. Evaluate recall with labeled source IDs. Remove obsolete chunks on supersession and deletion. Keep scratch reasoning out of durable history. Store explicit user preferences separately from short-lived session messages.
 
 ### Workflow runtime

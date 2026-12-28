@@ -388,7 +388,7 @@ function Case({
               ))}
             </select>
           )}
-          <Output run={run} />
+          <Output desk={desk} run={run} />
           <Checks run={run} />
           {!locked && (
             <div className="wb-row wb-card">

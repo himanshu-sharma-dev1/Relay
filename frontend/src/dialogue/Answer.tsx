@@ -53,6 +53,9 @@ export default function Answer({
               {ref.ref === citation && <Check />} {ref.ref} · {ref.title}
             </summary>
             <p>{ref.text}</p>
+            <button onClick={() => desk.jump("knowledge", ref.ref)}>
+              Open {ref.ref} in Knowledge base <ArrowUpRight />
+            </button>
           </details>
         ))}
         <div className="wb-row">

@@ -22,7 +22,9 @@ Use **AI workspace → Take a tour → Follow a handoff** in the [workspace guid
 
 ![The approvals queue shows a pipeline waiting for review and an invoice with a verified receipt](images/connected-approvals.png)
 
-On this release, 155 backend tests passed on PostgreSQL. SQLite skipped the two PostgreSQL-only cases. Five browser workflows passed against PostgreSQL with controlled provider responses, including the 30-stop tour of all 28 sidebar entries and a no-key invoice example. The hosted smoke run above is separate from these repeatable checks.
+**Knowledge base** links passages to matching saved agent runs. Open a citation from chat to see the original passage and inspect the trace. **Scenario studio → Capture returns** turns recorded Fielddesk verdicts into portable tests with synthetic IDs and deadline-relative ages. These two features use local evidence without additional inference.
+
+On this release, 157 backend tests passed on PostgreSQL. SQLite skipped the two PostgreSQL-only cases. Five browser workflows passed against PostgreSQL with controlled provider responses, including the 30-stop tour of all 28 sidebar entries and a no-key invoice example. The hosted smoke run above is separate from these repeatable checks.
 
 ## What was exercised
 

@@ -33,6 +33,8 @@ export async function testTour({ page, button, sizes }) {
     await active.waitFor({ state: "attached" });
     const label = (await active.innerText()).replace(/\d+$/, "").trim();
     seen.add(label);
+    if (label === "Knowledge base")
+      await page.locator('.source-passages [aria-current="true"]').waitFor();
     if (label === "Agent chat")
       await button("Make test case").first().waitFor();
     if (label === "Experiments")

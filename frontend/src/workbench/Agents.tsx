@@ -92,7 +92,13 @@ export default function Agents({ desk }: PageProps) {
   const [q, filter] = useState(""),
     [notice, say] = useState("");
   const [field, write] = useState("");
-  const rev = selected ?? (isNew ? undefined : data?.agents[0]?.versions[0]);
+  const pinned = Number(desk.entry?.match(/^revision-(\d+)$/)?.[1]);
+  const requested = pinned
+    ? data?.agents.flatMap((a) => a.versions).find((v) => v.id === pinned)
+    : undefined;
+  const rev =
+    selected ??
+    (isNew ? undefined : (requested ?? data?.agents[0]?.versions[0]));
   const agent = data?.agents.find((a) => a.id === rev?.agent);
   const d = draft ?? rev ?? initial(data);
   const docs = refs.data?.documents.filter((i) => !i.archived) ?? [];

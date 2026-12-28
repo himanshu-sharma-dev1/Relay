@@ -21,6 +21,18 @@ class DeskTests(PersonalCase):
         self.root = Path(folder.name)
         self.enterContext(patch("apps.projects.sources.folder", return_value=self.root))
 
+    def capture(self):
+        return self.client.post(
+            ROOT + "studio",
+            {"operation": "capture-fielddesk"},
+            content_type="application/json",
+        )
+
+    def test_capture_is_private_and_requires_observations(self):
+        self.assertEqual(self.capture().status_code, 400)
+        with override_settings(RELAY_PERSONAL=False):
+            self.assertEqual(self.capture().status_code, 403)
+
     @patch("apps.projects.runtime.structured")
     def test_web_round_trip_and_broken_receipt(self, model):
         body = {"project": "support", "text": "I was charged twice."}
@@ -63,6 +75,20 @@ class DeskTests(PersonalCase):
             self.post("projects", "return", id=run["id"], confirmed=True).json()["verified"]
         )
         self.assertEqual(handoff.observations.count(), 3)
+        sample = self.capture().json()
+        self.assertEqual(sample["passed"], 1)
+        (case,) = sample["pack"]["cases"]
+        self.assertEqual(case["expected"], "verified")
+        self.assertEqual(case["attempt"], "success")
+        self.assertEqual(case["jobs"][0]["owner"], "reviewer")
+        for private in (
+            handoff.external_id,
+            self.user.username,
+            body["text"],
+            proof.jobs[0]["job_id"],
+        ):
+            self.assertNotIn(private, json.dumps(sample))
+        self.assertFalse(self.ws.suites.exists())
         (self.root / (key + ".result")).write_text('{"run":true}')
         self.assertFalse(lookup(self.ws.source, handoff.external_id)["complete"])
         self.post("fielddesk", "sync")
@@ -79,6 +105,19 @@ class DeskTests(PersonalCase):
         self.assertEqual(self.post("fielddesk", "sync").json()["checked"], 1)
         item = self.ws.enquiry_set.get()
         self.assertEqual(item.observations.get().status, "missing")
+        frozen = self.capture().json()
+        self.assertEqual(frozen["passed"], 1)
+        (case,) = frozen["pack"]["cases"]
+        self.assertEqual((case["expected"], case["branch"]), ("missing", "invoice"))
+        self.assertNotIn("FD-local", json.dumps(frozen))
+        case["age_seconds"] = 299
+        changed = self.client.post(
+            ROOT + "studio",
+            {"operation": "run", "pack": frozen["pack"]},
+            content_type="application/json",
+        ).json()
+        self.assertEqual(changed["passed"], 0)
+        self.assertEqual(changed["results"][0]["actual"], "pending")
         self.assertEqual(item.incident.owner, self.user.username)
         self.assertEqual(self.client.get(ROOT + "outcomes?status=mine").json()["total"], 1)
         self.assertEqual(self.client.get(ROOT + "plugins").json()["action"], "probe")

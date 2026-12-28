@@ -290,8 +290,9 @@ function Workbench({ desk }: { desk: Desk }) {
 }
 function Library({ desk }: { desk: Desk }) {
   const { catalog, run, active, result, target, write } = useInvestigation();
-  const [library, choose] = useState(false);
+  const [selected, choose] = useState<boolean>();
   const history = catalog?.history || [];
+  const library = selected ?? (!!desk.walk && history.length > 0);
   const recipes = catalog?.recipes ?? [];
   return (
     <aside className="agent-library">

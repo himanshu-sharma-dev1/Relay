@@ -410,7 +410,10 @@ export function Test({ ed }: { ed: Editor }) {
             {trace.blocked
               ? "Blocked · no changes"
               : trace.id
-                ? "Applied · " + trace.effects + " local changes"
+                ? "Applied · " +
+                  trace.effects +
+                  " local change" +
+                  (trace.effects === 1 ? "" : "s")
                 : trace.effects +
                   " proposed local change" +
                   (trace.effects === 1 ? "" : "s")}

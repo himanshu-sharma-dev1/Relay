@@ -1,0 +1,69 @@
+.source-passages {
+  max-height: 300px;
+  overflow: auto;
+  scroll-padding: 5px;
+}
+.source-passages [aria-current="true"] {
+  border-color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 5%, var(--canvas));
+  outline-offset: -3px;
+}
+.source-counters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.source-counters button {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  text-align: left;
+  padding: 12px;
+  min-width: 0;
+}
+.source-counters b {
+  font: 500 18px var(--mono);
+}
+.source-counters button[aria-pressed="true"],
+.source-refs button.is-cited {
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 7%, var(--canvas));
+  border-color: color-mix(in srgb, var(--tone) 45%, var(--line));
+}
+.source-audit article {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.source-audit article:last-child {
+  padding-bottom: 0;
+}
+.source-audit small {
+  display: block;
+  margin-top: 3px;
+}
+.source-refs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.source-refs button {
+  font: 11px var(--mono);
+  min-height: 29px;
+}
+.source-history {
+  container-type: inline-size;
+}
+@container (max-width: 590px) {
+  .source-counters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .source-audit article {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .source-audit article > div:first-child {
+    grid-column: 1/-1;
+  }
+}

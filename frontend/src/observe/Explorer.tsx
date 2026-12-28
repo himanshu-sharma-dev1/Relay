@@ -292,7 +292,9 @@ export default function Explorer({ desk }: PageProps) {
                       ))}
                     </aside>
                     <div className="wb-stack">
-                      {mode === "Review queue" && <Output run={run} />}
+                      {mode === "Review queue" && (
+                        <Output desk={desk} run={run} />
+                      )}
                       {mode !== "Review queue" && <Trace run={run} />}
                       <Feedback
                         key={run.id + "-" + run.review?.updated}
@@ -303,7 +305,9 @@ export default function Explorer({ desk }: PageProps) {
                         }
                       />
                       <div className="wb-two">
-                        {mode !== "Review queue" && <Output run={run} />}
+                        {mode !== "Review queue" && (
+                          <Output desk={desk} run={run} />
+                        )}
                         <Checks run={run} />
                       </div>
                       {mode === "Review queue" && <Trace run={run} />}

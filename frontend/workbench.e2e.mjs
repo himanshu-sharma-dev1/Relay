@@ -40,7 +40,7 @@ export async function testWorkbench({ page, button }) {
   await button("Archive document").waitFor();
   await page.getByLabel("Search knowledge").fill("transit damage");
   await button("Search").click();
-  await page.getByText("1 matching passages").waitFor();
+  await page.getByText("1 matching passage").waitFor();
   await sizes("knowledge");
   await page
     .locator(".sidebar")
@@ -251,6 +251,39 @@ export async function testWorkbench({ page, button }) {
   await button("Archive").click();
   await button("Restore").click();
   await button("Archive").waitFor();
+  const note = page
+    .locator(".chat-exchange")
+    .last()
+    .locator("details.wb-passage")
+    .first();
+  await note.locator("summary").click();
+  await note.getByRole("button", { name: /in Knowledge base/ }).click();
+  const history = page.getByRole("region", { name: "Retrieval history" });
+  await history.locator("article").first().waitFor();
+  await page
+    .locator('.source-passages [aria-current="true"]')
+    .getByText(/within five days/)
+    .waitFor();
+  await history.getByRole("button", { name: /^Cited \d/ }).click();
+  await history.locator(".is-cited").first().waitFor();
+  await sizes("source-receipts");
+  const jump = history.getByRole("button", { name: /Trace #/ }).first();
+  const runId = (await jump.innerText()).match(/#(\d+)/)[1];
+  await jump.click();
+  await button("Inspect run " + runId).waitFor();
+  await page
+    .locator(".pj-card")
+    .getByRole("button", { name: /in Knowledge base/ })
+    .first()
+    .click();
+  await page.locator('.source-passages [aria-current="true"]').waitFor();
+  await page
+    .locator(".sidebar")
+    .getByRole("button", { name: "Experiments", exact: true })
+    .click();
+  await button("Rescore saved answers").waitFor();
+  await button("New experiment").click();
+  await button("Inspect matrix").waitFor();
   await button("AI workspace").click();
   await page.getByText("Build, test and run AI agents").waitFor();
   await sizes("workspace-home");

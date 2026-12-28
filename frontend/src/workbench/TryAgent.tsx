@@ -161,7 +161,7 @@ export default function TryAgent({
       </section>
       {run && (
         <>
-          <Output run={run} />
+          <Output desk={desk} run={run} />
           <Checks run={run} />
           <Trace run={run} />
         </>

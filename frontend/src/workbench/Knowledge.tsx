@@ -1,42 +1,67 @@
 import { useState } from "react";
 import {
-  Archive,
   BookOpen,
   FileText,
   Plus,
   Search,
   Upload,
-  RotateCcw,
   ArrowUpRight,
 } from "lucide-react";
-import { api, stamp } from "../api";
+import { stamp } from "../api";
 import { useData, type PageProps } from "../operations/shared";
 import { Frame, Tabs, type Knowledge, type Source } from "./shared";
+import SourceHistory from "./SourceHistory";
 
 type Passage = { ref: string; title: string; text: string };
-type DocumentView = Source & { pieces: string[] };
+type Tab = "Documents" | "Archive";
 export default function KnowledgeBase({ desk }: PageProps) {
   const { data, post, error, busy } = useData<Knowledge>("knowledge", desk);
-  const [tab, show] = useState<"Documents" | "Archive">("Documents");
+  const target = desk.entry?.match(/^D(\d+)\.(\d+)$/);
+  const [requested, show] = useState<Tab>();
+  const [selected, pick] = useState<number | undefined>(() =>
+    target ? Number(target[1]) : undefined,
+  );
+  const [anchor, point] = useState(target?.[0]);
   const [q, query] = useState(""),
     [filter, find] = useState("");
   const [name, title] = useState(""),
     [body, write] = useState(""),
     [message, say] = useState("");
   const [adding, add] = useState(false),
-    [doc, open] = useState<DocumentView>(),
     [matches, set] = useState<Passage[]>();
   const docs = data?.documents || [],
     active = docs.filter((d) => !d.archived);
-  async function inspect(id: number) {
-    try {
-      const d = await api<DocumentView>("knowledge?id=" + id);
-      open(d);
-      add(false);
-      set(undefined);
-      say("");
-    } catch (e) {
-      say((e as Error).message);
+  const passages = active.reduce((s, d) => s + d.chunks, 0);
+  const tab =
+    requested ??
+    (docs.find((d) => d.id === selected)?.archived ? "Archive" : "Documents");
+  const visible = docs.filter(
+    (d) =>
+      d.archived === (tab === "Archive") &&
+      d.title.toLowerCase().includes(filter.toLowerCase()),
+  );
+  const id = selected ?? visible[0]?.id;
+  function inspect(id?: number, passage?: string) {
+    pick(id);
+    point(passage);
+    add(false);
+    set(undefined);
+    say("");
+  }
+  function browse(name: Tab) {
+    show(name);
+    find("");
+    inspect();
+  }
+  function jump(ref: string) {
+    show("Documents");
+    find("");
+    inspect(Number(ref.slice(1).split(".")[0]), ref);
+  }
+  async function archive(doc: Source) {
+    if (await post({ op: doc.archived ? "restore" : "archive", id: doc.id })) {
+      browse(doc.archived ? "Documents" : "Archive");
+      inspect(doc.id);
     }
   }
   async function load(file: File) {
@@ -60,12 +85,11 @@ export default function KnowledgeBase({ desk }: PageProps) {
       title("");
       find("");
       show("Documents");
-      await inspect(d.id);
+      inspect(d.id);
     }
   }
   function begin() {
     add(true);
-    open(undefined);
     say("");
     set(undefined);
   }
@@ -77,7 +101,6 @@ export default function KnowledgeBase({ desk }: PageProps) {
     if (result) {
       set(result.matches);
       add(false);
-      open(undefined);
     }
   }
   return (
@@ -86,9 +109,11 @@ export default function KnowledgeBase({ desk }: PageProps) {
       title="Knowledge base"
       description={
         active.length +
-        " active documents · " +
-        active.reduce((s, d) => s + d.chunks, 0) +
-        " passages · local keyword search"
+        (active.length === 1 ? " active document · " : " active documents · ") +
+        passages +
+        (passages === 1
+          ? " passage · local keyword search"
+          : " passages · local keyword search")
       }
       tools={
         <>
@@ -109,36 +134,43 @@ export default function KnowledgeBase({ desk }: PageProps) {
           <Tabs
             tabs={["Documents", "Archive"] as const}
             value={tab}
-            onChange={show}
+            onChange={browse}
           />
           <input
             aria-label="Filter documents"
             placeholder="Filter by title"
             value={filter}
-            onChange={(e) => find(e.target.value)}
+            onChange={(e) => {
+              find(e.target.value);
+              inspect();
+            }}
           />
-          {docs
-            .filter(
-              (d) =>
-                d.archived === (tab === "Archive") &&
-                d.title.toLowerCase().includes(filter.toLowerCase()),
-            )
-            .map((d) => (
-              <button
-                key={d.id}
-                aria-pressed={doc?.id === d.id}
-                onClick={() => inspect(d.id)}
-              >
-                <FileText />
-                <span>
-                  <b>{d.title}</b>
-                  <small>
-                    {d.chunks} passages · {stamp(d.created)}
-                  </small>
-                </span>
-              </button>
-            ))}
-          {!docs.length && (
+          {visible.map((d) => (
+            <button
+              key={d.id}
+              aria-pressed={!adding && !matches && id === d.id}
+              onClick={() => inspect(d.id)}
+            >
+              <FileText />
+              <span>
+                <b>{d.title}</b>
+                <small>
+                  {d.chunks} {d.chunks === 1 ? "passage" : "passages"} ·{" "}
+                  {stamp(d.created)}
+                </small>
+              </span>
+            </button>
+          ))}
+          {data && docs.length > 0 && !visible.length && (
+            <p>
+              {filter
+                ? "No matching titles."
+                : tab === "Archive"
+                  ? "No archived documents."
+                  : "No active documents."}
+            </p>
+          )}
+          {data && !docs.length && (
             <p>
               Attach policies, runbooks or product notes to an agent. Only the
               matching passages go to Gemini when you run it.
@@ -165,56 +197,37 @@ export default function KnowledgeBase({ desk }: PageProps) {
           </form>
           {matches && (
             <section className="wb-card wb-stack">
-              <h3>{matches.length} matching passages</h3>
+              <h3>
+                {matches.length} matching{" "}
+                {matches.length === 1 ? "passage" : "passages"}
+              </h3>
               {!matches.length && (
                 <p>Try a specific term from an active document.</p>
               )}
               {matches.map((m) => (
                 <div className="wb-passage" key={m.ref}>
-                  <small>
-                    {m.ref} · {m.title}
-                  </small>
+                  <div className="wb-row">
+                    <small>
+                      {m.ref} · {m.title}
+                    </small>
+                    <button onClick={() => jump(m.ref)}>
+                      Open {m.ref} <ArrowUpRight />
+                    </button>
+                  </div>
                   <p>{m.text}</p>
                 </div>
               ))}
             </section>
           )}
-          {doc && (
-            <section className="wb-card wb-stack">
-              <div className="wb-row">
-                <h3>{doc.title}</h3>
-                <button
-                  disabled={busy}
-                  onClick={async () => {
-                    if (
-                      await post({
-                        op: doc.archived ? "restore" : "archive",
-                        id: doc.id,
-                      })
-                    ) {
-                      open(undefined);
-                      show(doc.archived ? "Documents" : "Archive");
-                    }
-                  }}
-                >
-                  {doc.archived ? <RotateCcw /> : <Archive />}
-                  {doc.archived ? "Restore" : "Archive document"}
-                </button>
-              </div>
-              <p>
-                {doc.length.toLocaleString()} characters · {doc.chunks}{" "}
-                passages. Archived sources must be restored before an attached
-                agent can use them.
-              </p>
-              {doc.pieces.map((p, i) => (
-                <div className="wb-passage" key={i}>
-                  <small>
-                    D{doc.id}.{i + 1}
-                  </small>
-                  <p>{p}</p>
-                </div>
-              ))}
-            </section>
+          {!adding && !matches && id !== undefined && (
+            <SourceHistory
+              key={id + "-" + (anchor ?? "")}
+              desk={desk}
+              id={id}
+              initial={anchor}
+              busy={busy}
+              onArchive={archive}
+            />
           )}
           {adding ? (
             <section className="wb-card wb-stack">
@@ -278,7 +291,10 @@ export default function KnowledgeBase({ desk }: PageProps) {
             </section>
           ) : (
             !matches &&
-            !doc && (
+            !!data &&
+            id === undefined &&
+            tab === "Documents" &&
+            !filter && (
               <section className="wb-card wb-empty">
                 <BookOpen />
                 <h3>Give your agents a source to cite</h3>

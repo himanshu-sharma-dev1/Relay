@@ -65,9 +65,17 @@ The examples above use up to eight calls plus key validation. An optional judge 
 
 A grounded reply should ask for a photo and order ID, give the five-day reporting window and route to Dispatch. Verify the answer against the source yourself. A valid reference proves that the cited passage was available. It does not certify every sentence. Select **Make test case** to turn a question into an independently labeled example. Supply enough wording for the case to stand alone without chat history.
 
+### Check a citation without another model call
+
+Expand a reference below a chat answer or in a saved output, then choose **Open D… in Knowledge base**. The highlighted passage is the one provided to that run. **Retrieval history** shows the runs in your last 100 that included a matching passage. Use **Cited** to find answers that named a matching reference, or **Uncited** to see where an agent received the source without citing it. **Needs review** filters by the run’s checks. It can include an answer that cited the right document but failed a different check.
+
+Select a passage ID to see its wording or **Trace #…** to inspect the run. You can also start from **AI workspace → Take a tour → Improve an agent**. When available, the tour opens the source cited in the latest active chat and the agent version used in that chat.
+
+![A synthetic Dispatch guide passage and the agent runs that cited it](images/source-history.png)
+
 ## 4. Decide whether to release
 
-Follow the generated run into **Trace explorer**. Inspect the stages, usage, model, cost and checks, then record feedback. In **Experiments**, inspect each miss, including cases where the agent passed schema checks but gave the wrong team. Expand **Review limits**, set minimum matches, maximum p95 latency and maximum estimated candidate spend, and choose **Check release**.
+Follow the generated run into **Trace explorer**. Inspect the stages, usage, model, cost and checks, then record feedback. **Experiments** reopens the latest saved scorecard. **New experiment** opens a blank comparison. Inspect each miss, including cases where the agent passed schema checks but gave the wrong team. Expand **Review limits**, set minimum matches, maximum p95 latency and maximum estimated candidate spend, and choose **Check release**.
 
 A passing result enables a separate, explicit publication action when the tested version is eligible. Review which keys would stop working or become active. Publication only changes the active version in this local workspace. The [evaluation guide](EVALUATE.md) covers release criteria and the offline report command. Two training cases establish that the path works. Use a separate held-out set for a quality claim.
 
@@ -77,6 +85,8 @@ A passing result enables a separate, explicit publication action when the tested
 - **Fielddesk** queues a plain-text ticket or invoice. Inspect, process and explicitly return a checked draft. Use the [standalone client](../examples/fielddesk/desk.py) to verify the file independently. No customer is contacted and no funds move.
 - **Build monitor** can read real GitHub Actions attempts after you allowlist a repository. [DevOps Copilot](PROJECTS.md) uses job and step outcomes. The original scripts and logs stay outside its input.
 - The [separate n8n lab](RUNBOOK.md) on port 8765 tests lost responses, partial delivery and recovery with a CRM simulator. It has a separate data store and no personal agent keys.
+
+For a model-free regression test, choose **Scenario studio → Capture returns** to replay recent Fielddesk decisions using synthetic IDs. Inspect the expected outcomes, change an age or read condition, and run the suite again. [Scenario studio](STUDIO.md) explains what was copied into the cases.
 
 ## 6. Understand what is stored
 
