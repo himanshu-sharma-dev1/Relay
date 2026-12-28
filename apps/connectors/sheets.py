@@ -6,13 +6,11 @@ from threading import Lock
 
 from django.conf import settings
 
+from .sdk import MissingCredential
+
 HEADERS = ["job_id", "enquiry_id", "branch", "owner"]
 SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly"
 _lock = Lock()
-
-
-class MissingCredential(Exception):
-    pass
 
 
 @lru_cache(maxsize=1)

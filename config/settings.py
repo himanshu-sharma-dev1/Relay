@@ -132,7 +132,41 @@ RELAY_AI_REDACTED = os.getenv("RELAY_AI_REDACTED") == "1"
 RELAY_SHEETS_SOURCE = os.getenv("RELAY_SHEETS_SOURCE", "")
 RELAY_SHEETS_ID = os.getenv("RELAY_SHEETS_ID", "")
 RELAY_SHEETS_CREDENTIALS_FILE = os.getenv("RELAY_SHEETS_CREDENTIALS_FILE", "")
-if RELAY_SHEETS_SOURCE and RELAY_SHEETS_SOURCE == RELAY_HUBSPOT_SOURCE:
-    raise ImproperlyConfigured("Choose a single destination per Relay source.")
+RELAY_AIRTABLE_SOURCE = os.getenv("RELAY_AIRTABLE_SOURCE", "")
+RELAY_AIRTABLE_BASE = os.getenv("RELAY_AIRTABLE_BASE", "")
+RELAY_AIRTABLE_TABLE = os.getenv("RELAY_AIRTABLE_TABLE", "")
+RELAY_AIRTABLE_TOKEN = os.getenv("RELAY_AIRTABLE_TOKEN", "")
+RELAY_GITHUB_SOURCE = os.getenv("RELAY_GITHUB_SOURCE", "")
+RELAY_GITHUB_REPOSITORY = os.getenv("RELAY_GITHUB_REPOSITORY", "")
+RELAY_GITHUB_TOKEN = os.getenv("RELAY_GITHUB_TOKEN", "")
+RELAY_POSTGRES_SOURCE = os.getenv("RELAY_POSTGRES_SOURCE", "")
+RELAY_POSTGRES_DSN = os.getenv("RELAY_POSTGRES_DSN", "")
+RELAY_CONNECTOR_PLUGINS = json.loads(os.getenv("RELAY_CONNECTOR_PLUGINS") or "{}")
+
+
+def check_reader_settings():
+    if any(
+        not isinstance(d, dict)
+        for d in [RELAY_CONNECTOR_PLUGINS, RELAY_CRM_URLS, RELAY_SOURCE_KEYS]
+    ):
+        raise ImproperlyConfigured("Connector mappings must be JSON objects.")
+    sources = [
+        s
+        for s in [
+            RELAY_SHEETS_SOURCE,
+            RELAY_HUBSPOT_SOURCE,
+            RELAY_AIRTABLE_SOURCE,
+            RELAY_GITHUB_SOURCE,
+            RELAY_POSTGRES_SOURCE,
+            *RELAY_CONNECTOR_PLUGINS,
+            *RELAY_CRM_URLS,
+        ]
+        if s
+    ]
+    if len(set(sources)) != len(sources):
+        raise ImproperlyConfigured("Choose a single destination per Relay source.")
+
+
+check_reader_settings()
 
 INSTALLED_APPS += ["apps.operations"]

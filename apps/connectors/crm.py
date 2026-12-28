@@ -7,8 +7,9 @@ from django.conf import settings
 from django.utils import timezone
 from rest_framework import serializers
 
-from .hubspot import deals
-from .sheets import MissingCredential, read_sheet
+from .registry import adapter_name as adapter_name
+from .registry import binding
+from .sdk import MissingCredential, ReadRequest, ReadResult, Unavailable
 
 
 class Job(serializers.Serializer):
@@ -16,16 +17,6 @@ class Job(serializers.Serializer):
     enquiry_id = serializers.CharField(max_length=80)
     branch = serializers.CharField(max_length=80)
     owner = serializers.CharField(max_length=100, allow_null=True, allow_blank=True)
-
-
-def adapter_name(source):
-    if source and source == settings.RELAY_HUBSPOT_SOURCE:
-        return "HubSpot"
-    if source and source == settings.RELAY_SHEETS_SOURCE:
-        return "Google Sheets"
-    if settings.RELAY_CRM_URLS.get(source):
-        return "HTTP CRM"
-    return "No CRM configured"
 
 
 def unknown(issue):
@@ -64,21 +55,41 @@ def read_http(client, base, key):
     return unknown("incomplete")
 
 
+def validate_read(result, key):
+    if not isinstance(result, ReadResult):
+        return unknown("invalid")
+    if result.complete is not True:
+        return unknown("incomplete")
+    if not isinstance(result.as_of, datetime) or timezone.is_naive(result.as_of):
+        return unknown("invalid")
+    if not -5 <= (timezone.now() - result.as_of).total_seconds() <= 60:
+        return unknown("stale")
+    if not isinstance(result.jobs, list) or len(result.jobs) > 1000:
+        return unknown("invalid")
+    rows = Job(data=result.jobs, many=True)
+    if not rows.is_valid() or any(r["enquiry_id"] != key for r in rows.validated_data):
+        return unknown("invalid")
+    return {"jobs": rows.validated_data, "fresh": True, "complete": True}
+
+
 def lookup(source, key):
-    adapter = adapter_name(source)
+    adapter = binding(source)
     try:
         with httpx.Client(timeout=5, follow_redirects=False, trust_env=False) as client:
-            if adapter in ("HubSpot", "Google Sheets"):
-                if adapter == "HubSpot" and not settings.RELAY_HUBSPOT_TOKEN:
-                    return unknown("credentials")
-                reader = deals if adapter == "HubSpot" else read_sheet
-                rows = Job(data=reader(client, key), many=True)
-                if not rows.is_valid():
-                    return unknown("invalid")
-                return dict(jobs=rows.validated_data, fresh=True, complete=True)
-            if adapter == "HTTP CRM":
+            if adapter.key == "http":
                 return read_http(client, settings.RELAY_CRM_URLS[source], key)
-            return unknown("configuration")
+            if adapter.plugin:
+                result = adapter.plugin.read(ReadRequest(source=source, key=key, client=client))
+            elif adapter.reader:
+                if adapter.key == "hubspot" and not settings.RELAY_HUBSPOT_TOKEN:
+                    return unknown("credentials")
+                start = timezone.now()
+                result = ReadResult(jobs=adapter.reader(client, key), as_of=start, complete=True)
+            else:
+                return unknown("configuration")
+            return validate_read(result, key)
+    except Unavailable:
+        return unknown("unreachable")
     except MissingCredential:
         return unknown("credentials")
     except httpx.HTTPStatusError as exc:
@@ -93,3 +104,7 @@ def lookup(source, key):
         return unknown("unreachable")
     except (ValueError, TypeError, KeyError, OverflowError, AttributeError):
         return unknown("invalid")
+    except Exception:
+        if adapter.plugin:
+            return unknown("plugin")
+        raise
