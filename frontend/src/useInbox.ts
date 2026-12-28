@@ -28,6 +28,12 @@ const firstScreen = (Object.keys(screens).find((k) => k === url.get("view")) ||
     : "control")) as Screen;
 type LoadMode = "replace" | "poll" | "append";
 export function useInbox() {
+  const focusedBuild = useRef<
+    { id: number; watch: number; key: string } | undefined
+  >(undefined);
+  const focusedCase = useRef<{ id: number; key: string } | undefined>(
+    undefined,
+  );
   const studioDraft = useRef<StudioDraft | undefined>(undefined);
   const [box, setBox] = useState<Inbox>(),
     [detail, setDetail] = useState<Detail>(),
@@ -80,6 +86,8 @@ export function useInbox() {
     if (e instanceof DOMException && e.name === "AbortError") return;
     if (e instanceof ApiError && e.status === 403) {
       studioDraft.current = undefined;
+      focusedBuild.current = undefined;
+      focusedCase.current = undefined;
       setBox(undefined);
       setDetail(undefined);
     }
@@ -172,6 +180,8 @@ export function useInbox() {
       setBox(undefined);
       setDetail(undefined);
       studioDraft.current = undefined;
+      focusedBuild.current = undefined;
+      focusedCase.current = undefined;
       if (reset) await api("demo/runs", {});
       setSelected(0);
       setMobile(false);
@@ -241,6 +251,8 @@ export function useInbox() {
     load,
     switchData,
     studioDraft,
+    focusedBuild,
+    focusedCase,
     back: () => setMobile(false),
   };
 }

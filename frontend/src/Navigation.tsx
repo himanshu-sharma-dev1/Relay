@@ -1,8 +1,10 @@
+import { Ask } from "./assistant/Console";
 import { useEffect, useRef, useState } from "react";
 import {
   Inbox,
   Waypoints,
   RadioTower,
+  Orbit,
   GitPullRequestArrow,
   Kanban,
   GitBranch,
@@ -42,6 +44,7 @@ const folders = [
   ["review", CircleDotDashed],
 ] as const;
 const commands = [
+  ["⌘ / Ctrl + J", "Ask Relay"],
   ["/", "Search enquiries"],
   ["J", "Next enquiry"],
   ["K", "Previous enquiry"],
@@ -173,6 +176,7 @@ export function Navigation({ desk }: { desk: Desk }) {
         {links([
           ["control", RadioTower],
           ["builds", GitPullRequestArrow],
+          ["assistant", Orbit],
           ["overview", Waypoints],
           ["insights", ChartNoAxesCombined],
         ])}
@@ -329,6 +333,7 @@ export function Navigation({ desk }: { desk: Desk }) {
           )}
         </div>
         <div className="inline utilities">
+          {box && <Ask desk={desk} />}
           <button
             className="plain keys"
             aria-label="Keyboard shortcuts"

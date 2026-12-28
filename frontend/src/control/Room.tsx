@@ -145,6 +145,14 @@ export default function Room({ desk }: PageProps) {
       : 0;
   const index = focus < 0 ? Math.max(0, first) : focus;
   const current = feed[index];
+  useEffect(() => {
+    desk.focusedCase.current = current
+      ? { id: current.id, key: current.key }
+      : undefined;
+    return () => {
+      desk.focusedCase.current = undefined;
+    };
+  }, [current?.id]);
   const drill = (criteria: Partial<Criteria>) => desk.go("inbox", criteria);
   function pick(id: number) {
     play(false);

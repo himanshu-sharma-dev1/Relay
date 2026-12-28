@@ -101,8 +101,12 @@ export function useBuilds(desk: Desk) {
   const [data, set] = useState<Monitor>(),
     [busy, mark] = useState(""),
     [error, fail] = useState("");
-  const [watch, choose] = useState<number>(),
-    [selected, select] = useState<number>(),
+  const [watch, choose] = useState<number | undefined>(
+      desk.focusedBuild.current?.watch,
+    ),
+    [selected, select] = useState<number | undefined>(
+      desk.focusedBuild.current?.id,
+    ),
     [version, refresh] = useState(0);
   const [info, show] = useState<Detail>(),
     [auto, watching] = useState(false);
@@ -111,6 +115,23 @@ export function useBuilds(desk: Desk) {
     data?.items.find((i) => i.id === selected) ??
     data?.items.find((i) => failed(i) && i.inspected) ??
     data?.items[0];
+  useEffect(() => {
+    if (current && data?.watch)
+      desk.focusedBuild.current = {
+        id: current.id,
+        watch: data.watch.id,
+        key: key(current),
+      };
+    function focus() {
+      const target = desk.focusedBuild.current;
+      if (target) {
+        select(target.id);
+        choose(target.watch);
+      }
+    }
+    window.addEventListener("relay:build", focus);
+    return () => window.removeEventListener("relay:build", focus);
+  }, [current?.id, data?.watch?.id]);
   const detail =
     info?.id === current?.id && info?.version === current?.version
       ? info

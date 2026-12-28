@@ -1,3 +1,5 @@
+import { AgentProvider } from "./assistant/useInvestigation";
+import { AgentPage } from "./assistant/Console";
 import Room from "./control/Room";
 import { lazy, Suspense, type ComponentType } from "react";
 import type { PageProps } from "./operations/shared";
@@ -23,6 +25,7 @@ import WorkspacePage from "./WorkspacePage";
 
 const sections = {
   control: Room,
+  assistant: AgentPage,
   builds: lazy(() => import("./builds/Builds")),
   overview: Overview,
   board: Board,
@@ -40,70 +43,72 @@ function App() {
   const { box, row, detail, view, pending, load, error, loading } = desk;
   const Section = view === "inbox" ? null : sections[view];
   return (
-    <div className="app">
-      <Navigation desk={desk} />
-      <main>
-        {error && (
-          <div role="alert">
-            {error} <button onClick={() => location.reload()}>Reload</button>
-            {!box && (
-              <button onClick={() => location.assign("/")}>Open home</button>
-            )}
-          </div>
-        )}
-        {pending && (
-          <button className="notice" onClick={() => load()}>
-            <RefreshCw />
-            New data available · Refresh to review
-          </button>
-        )}
-        {!box && !error ? (
-          <div className="empty">
-            <LoaderCircle className="spin" />
-            Opening workspace…
-          </div>
-        ) : (
-          box &&
-          (view === "inbox" ? (
-            <div className={"desk" + (desk.mobile && row ? " focus" : "")}>
-              <Queue desk={desk} />
-              {row &&
-              detail?.id === row.id &&
-              detail.revision === row.revision ? (
-                <CasePanel
-                  key={row.id}
-                  row={row}
-                  d={detail}
-                  box={box}
-                  refresh={() => load()}
-                  back={desk.back}
-                />
-              ) : (
-                <div className="empty placeholder">
-                  <Inbox />
-                  {loading || row
-                    ? "Retrieving evidence…"
-                    : "Choose a different view to inspect a handoff."}
-                </div>
+    <AgentProvider desk={desk}>
+      <div className="app">
+        <Navigation desk={desk} />
+        <main>
+          {error && (
+            <div role="alert">
+              {error} <button onClick={() => location.reload()}>Reload</button>
+              {!box && (
+                <button onClick={() => location.assign("/")}>Open home</button>
               )}
             </div>
+          )}
+          {pending && (
+            <button className="notice" onClick={() => load()}>
+              <RefreshCw />
+              New data available · Refresh to review
+            </button>
+          )}
+          {!box && !error ? (
+            <div className="empty">
+              <LoaderCircle className="spin" />
+              Opening workspace…
+            </div>
           ) : (
-            Section && (
-              <Suspense
-                fallback={
-                  <div className="empty">
-                    <LoaderCircle className="spin" />
-                    Opening…
+            box &&
+            (view === "inbox" ? (
+              <div className={"desk" + (desk.mobile && row ? " focus" : "")}>
+                <Queue desk={desk} />
+                {row &&
+                detail?.id === row.id &&
+                detail.revision === row.revision ? (
+                  <CasePanel
+                    key={row.id}
+                    row={row}
+                    d={detail}
+                    box={box}
+                    refresh={() => load()}
+                    back={desk.back}
+                  />
+                ) : (
+                  <div className="empty placeholder">
+                    <Inbox />
+                    {loading || row
+                      ? "Retrieving evidence…"
+                      : "Choose a different view to inspect a handoff."}
                   </div>
-                }
-              >
-                <Section desk={desk} key={view} />
-              </Suspense>
-            )
-          ))
-        )}
-      </main>
-    </div>
+                )}
+              </div>
+            ) : (
+              Section && (
+                <Suspense
+                  fallback={
+                    <div className="empty">
+                      <LoaderCircle className="spin" />
+                      Opening…
+                    </div>
+                  }
+                >
+                  <Section desk={desk} key={view} />
+                </Suspense>
+              )
+            ))
+          )}
+        </main>
+      </div>
+    </AgentProvider>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
