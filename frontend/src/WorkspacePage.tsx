@@ -141,7 +141,7 @@ function Insights({ data, desk }: Props) {
       </section>
       <p className="hint">
         One latest decision per recorded enquiry.{" "}
-        {data.role === "demo"
+        {data.role === "demo" || data.training
           ? "These are synthetic examples."
           : data.role === "snapshot"
             ? "Coverage relies on the completeness of your exports."
@@ -157,7 +157,7 @@ function Connections({ data: d, desk }: Props) {
     location.origin +
     "/api/v1/events/" +
     encodeURIComponent(d.source || "form");
-  const demo = d.role === "demo",
+  const demo = d.role === "demo" || d.training,
     snapshot = d.role === "snapshot",
     live = !demo && !snapshot;
   const lastIssue = d.lastIssue && issues[d.lastIssue];

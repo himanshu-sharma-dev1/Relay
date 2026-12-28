@@ -11,3 +11,6 @@ python manage.py makemigrations --check --dry-run
 RELAY_DEMO=1 RELAY_AI_PROVIDER=off RELAY_AI_KEY='' python manage.py test
 python manage.py replay
 npm --prefix frontend run build
+if [[ "${GITHUB_ACTIONS:-}" == "true" || "${RELAY_TEST_TEAM:-0}" == "1" ]]; then
+  python manage.py test tests.browser_team
+fi

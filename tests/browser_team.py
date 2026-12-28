@@ -3,12 +3,15 @@
 import os
 import secrets
 import subprocess
+from io import StringIO
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.core.management import call_command
 from django.test import override_settings
 
+from apps.recovery.models import Plan
 from apps.workspaces.models import Membership, Workspace
 
 
@@ -24,25 +27,45 @@ class TeamBrowserTest(StaticLiveServerTestCase):
         external = Workspace.objects.create(name="West desk", source="west")
         Membership.objects.create(user=manager, workspace=office, role="manager")
         Membership.objects.create(user=manager, workspace=external, role="viewer")
-        env = {
-            key: os.environ[key]
-            for key in ("PATH", "TMPDIR", "HOME", "RELAY_BROWSER", "RELAY_SCREENSHOTS")
-            if key in os.environ
-        }
-        env.update(
-            RELAY_URL=self.live_server_url,
-            RELAY_TEST_LOGIN=manager.username,
-            RELAY_TEST_PASSWORD=login,
-        )
-        subprocess.run(
-            ["node", "frontend/team.e2e.mjs"],
-            cwd=settings.BASE_DIR,
-            env=env,
-            check=True,
-            timeout=100,
-        )
+        self.exercise("team", RELAY_TEST_LOGIN=manager.username, RELAY_TEST_PASSWORD=login)
         result = Membership.objects.get(workspace=office, user=colleague)
         self.assertTrue(result.active)
         self.assertEqual(result.role, "viewer")
         self.assertEqual(office.events.count(), 4)
         self.assertFalse(external.events.exists())
+
+    def test_independent_review(self):
+        env = {}
+        for role in ("operator", "reviewer"):
+            password = secrets.token_urlsafe(26)
+            get_user_model().objects.create_user(role, password=password)
+            call_command(
+                "enroll",
+                role,
+                source="shared",
+                name="Training desk",
+                training=True,
+                role=role,
+                stdout=StringIO(),
+            )
+            env["RELAY_" + role.upper() + "_PASSWORD"] = password
+        self.exercise("review", **env)
+        plan = Plan.objects.get()
+        self.assertEqual(plan.proposer.username, "operator")
+        self.assertEqual(plan.reviewer.username, "reviewer")
+        self.assertEqual(plan.state, "verified")
+
+    def exercise(self, script, **values):
+        env = {
+            key: os.environ[key]
+            for key in ("PATH", "TMPDIR", "HOME", "RELAY_BROWSER", "RELAY_SCREENSHOTS")
+            if key in os.environ
+        }
+        env.update(RELAY_URL=self.live_server_url, **values)
+        subprocess.run(
+            ["node", f"frontend/{script}.e2e.mjs"],
+            cwd=settings.BASE_DIR,
+            env=env,
+            check=True,
+            timeout=100,
+        )

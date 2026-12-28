@@ -51,7 +51,7 @@ type Action =
   | "cancel";
 
 export default function CasePanel({ row, box, d, refresh, back }: Props) {
-  const demo = box.role === "demo",
+  const demo = box.role === "demo" || box.training,
     snapshot = box.role === "snapshot",
     write = box.role !== "viewer" && !snapshot;
   const [tab, setTab] = useState("Evidence"),
@@ -281,7 +281,7 @@ export default function CasePanel({ row, box, d, refresh, back }: Props) {
         ) : (
           <Investigation d={d} report={report} onCite={select} />
         )}
-        {demo && !d.lab && (
+        {demo && write && !d.lab && (
           <div className="simulation between">
             <label htmlFor="scenario">
               <FlaskConical />
@@ -391,37 +391,51 @@ export default function CasePanel({ row, box, d, refresh, back }: Props) {
                 ? "Only the loopback CRM simulator receives this change."
                 : "No external records or messages are affected."}
             </p>
-            <label>
-              Review reason
-              <input
-                value={reason}
-                maxLength={200}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="What did you confirm?"
-              />
-            </label>
-            {expired && (
-              <p role="alert">
-                This plan expired. Close it and preview a new change.
-              </p>
+            <p>
+              {box.training
+                ? "Proposed by " + d.plan.author + "."
+                : "This demo simulates a second reviewer."}
+            </p>
+            {d.plan.canReview ? (
+              <>
+                <label>
+                  Review reason
+                  <input
+                    value={reason}
+                    maxLength={200}
+                    onChange={(e) => setReason(e.target.value)}
+                    placeholder="What did you confirm?"
+                  />
+                </label>
+                {expired && (
+                  <p role="alert">
+                    This plan expired. Close it and preview a new change.
+                  </p>
+                )}
+                {error && <p role="alert">{error}</p>}
+                <div className="dialog-actions">
+                  <button
+                    disabled={!reason.trim() || !!busy}
+                    onClick={() => act("cancel")}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    className="primary"
+                    disabled={!reason.trim() || !!busy || expired}
+                    onClick={() => act("approve")}
+                  >
+                    <Check />
+                    Approve &amp; verify
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="notice">
+                Waiting for a different account with the reviewer role. They can
+                open this proposal from Approvals.
+              </div>
             )}
-            {error && <p role="alert">{error}</p>}
-            <div className="dialog-actions">
-              <button
-                disabled={!reason.trim() || !!busy}
-                onClick={() => act("cancel")}
-              >
-                Cancel
-              </button>
-              <button
-                className="primary"
-                disabled={!reason.trim() || !!busy || expired}
-                onClick={() => act("approve")}
-              >
-                <Check />
-                Approve &amp; verify
-              </button>
-            </div>
           </>
         )}
       </dialog>

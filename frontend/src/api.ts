@@ -49,6 +49,7 @@ export type Row = {
   nextCheck: string | null;
 };
 export type Context = {
+  training: boolean;
   workspace: string;
   actor: string;
   role: string;
@@ -117,7 +118,14 @@ export type Detail = {
     captured_at: string;
     issue: string;
   }[];
-  plan: null | { id: number; owner: string; expires: string; target: string };
+  plan: null | {
+    author: string;
+    canReview: boolean;
+    id: number;
+    owner: string;
+    expires: string;
+    target: string;
+  };
 };
 export type Report = {
   citations: string[];

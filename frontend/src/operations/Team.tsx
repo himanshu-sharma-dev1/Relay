@@ -218,8 +218,8 @@ export default function Team({ desk }: PageProps) {
             </dd>
             <dt>Reviewer</dt>
             <dd>
-              Shares operator permissions in live workspaces. Approval exercises
-              are limited to the sandbox.
+              Can approve another account’s proposal in shared training.
+              Approval exercises are limited to the sandbox.
             </dd>
             <dt>Manager</dt>
             <dd>

@@ -140,7 +140,13 @@ export function Navigation({ desk }: { desk: Desk }) {
         <span>
           <b>{box?.workspace || "Workspace"}</b>
           <small>
-            {demo ? "Sandbox" : snapshot ? "Read-only audit" : "Integration"}
+            {box?.training
+              ? "Training"
+              : demo
+                ? "Sandbox"
+                : snapshot
+                  ? "Read-only audit"
+                  : "Integration"}
           </small>
         </span>
         <ChevronsUpDown />
@@ -211,7 +217,11 @@ export function Navigation({ desk }: { desk: Desk }) {
             </span>
             <small>
               {box.intelligence} ·{" "}
-              {demo ? "Fixtures" : snapshot ? "Snapshot" : "Read only"}
+              {demo || box?.training
+                ? "Fixtures"
+                : snapshot
+                  ? "Snapshot"
+                  : "Read only"}
             </small>
           </button>
         )}

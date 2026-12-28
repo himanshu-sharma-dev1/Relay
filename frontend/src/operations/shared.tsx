@@ -79,7 +79,7 @@ export function Page({
           <div>
             <small>
               {desk.box?.workspace} /{" "}
-              {desk.box?.role === "demo"
+              {desk.box?.role === "demo" || desk.box?.training
                 ? "SANDBOX"
                 : desk.box?.role === "snapshot"
                   ? "SNAPSHOT"

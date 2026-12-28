@@ -37,9 +37,26 @@ The top workspace selector lists only the signed-in user's active memberships. E
 | --- | --- |
 | Viewer | Read the workspace, inspect evidence and run synthetic previews |
 | Operator | Viewer actions plus triage, routing, investigation, destination probes, rechecks and shared test suites |
-| Reviewer | Operator actions in live workspaces |
+| Reviewer | Operator actions plus independent review in a shared training workspace |
 | Manager | Operator actions plus granting and suspending access for existing Django users |
 
 Use **Team access** to grant a viewer, operator or reviewer role. No invitation email is sent. Only a server administrator can grant or modify manager roles. Suspending access or switching to viewer releases the member's open assignments, pauses active rules assigned to that user and writes an audit entry. Restoring access preserves the paused state. A disabled Django account needs separate reactivation by the server administrator.
 
 Run `python manage.py test tests.browser_team` after building the frontend to exercise manager controls, tab isolation and sign-out with a disposable database and two workspaces.
+
+## Two-account training
+
+Use authenticated mode with an explicit server secret, the current migrations and two existing Django accounts. The first enrolment creates a shared synthetic workspace and seeds 15 test cases. Later enrolments preserve existing cases and history.
+
+```sh
+python manage.py enroll dispatch --training --source practice --name "Training desk" --role operator
+python manage.py enroll supervisor --training --source practice --role reviewer
+```
+
+1. In one browser profile, sign in as the operator. Choose the training desk, open **No owner** and preview the change. The operator can inspect the proposal and cannot approve it.
+2. In a different browser profile, sign in as the reviewer. Select the same workspace, open **Approvals** and check the before and after values. State the reason and approve or cancel.
+3. Refresh the operator's view and inspect the timeline. A successful simulated assignment records a new verification revision. The proposal expires in ten minutes. A changed target or revision requires a new preview.
+
+Review requires an active reviewer and a different account ID from the proposer. A manager can add members but cannot approve as a manager. Shared training uses local synthetic records, never the live worker, intake keys or the n8n write path. A shared workspace cannot be converted into a live workspace by enrolling with a different flag. Use separate source slugs.
+
+Run `RELAY_TEST_TEAM=1 bash scripts/check.sh` with Chrome installed. The authenticated tests create a disposable server and database, exercise both accounts in separate browser contexts and verify the saved reviewer ID. The personal demo retains a simulated reviewer for single-person walkthroughs.

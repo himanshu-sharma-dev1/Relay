@@ -296,7 +296,12 @@ export default function Studio({ desk }: PageProps) {
                 item={item}
                 change={patch}
                 busy={busy}
-                send={desk.box?.role === "demo" ? send : undefined}
+                send={
+                  desk.box?.role === "demo" ||
+                  (desk.box?.training && mutable(desk))
+                    ? send
+                    : undefined
+                }
               />
             </>
           ) : (
