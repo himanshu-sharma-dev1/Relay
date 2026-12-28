@@ -169,4 +169,4 @@ def check_reader_settings():
 
 check_reader_settings()
 
-INSTALLED_APPS += ["apps.operations"]
+INSTALLED_APPS += ["apps.operations", "apps.flows"]
