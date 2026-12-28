@@ -16,6 +16,7 @@ export const screens = {
   activity: "Activity log",
   insights: "Insights",
   connections: "Connections",
+  plugins: "Plugins",
 };
 export type Screen = keyof typeof screens;
 export type Criteria = {

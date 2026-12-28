@@ -1,0 +1,346 @@
+.plugin-area {
+  display: grid;
+  grid-template-columns: minmax(350px, 0.9fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: clamp(20px, 2.6vw, 43px);
+}
+.registry {
+  min-width: 0;
+}
+.registry .toolbar {
+  flex-wrap: nowrap;
+  margin-bottom: 15px;
+  gap: 8px;
+}
+.registry .toolbar .search {
+  min-width: 120px;
+  max-width: none;
+}
+.registry .toolbar select {
+  width: 132px;
+  height: 38px;
+}
+.catalog-list {
+  display: grid;
+  gap: 3px;
+}
+.catalog-entry {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  justify-items: start;
+  text-align: left;
+  padding: 12px;
+  gap: 14px;
+  border-radius: 11px;
+  border-color: transparent;
+  background: none;
+  min-width: 0;
+}
+.catalog-entry > span:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+.catalog-entry strong {
+  font-size: 14px;
+}
+.catalog-entry small {
+  display: block;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+  margin-top: 3px;
+}
+.catalog-entry > svg {
+  grid-column: 4;
+  color: var(--faint);
+}
+.catalog-entry[aria-pressed="true"] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.catalog-entry[aria-pressed="true"] > svg {
+  color: var(--lime);
+}
+.plugin-mark {
+  display: inline-grid;
+  place-items: center;
+  height: 40px;
+  width: 40px;
+  border: 1px solid color-mix(in srgb, var(--hue) 25%, var(--line));
+  color: color-mix(in srgb, var(--hue) 74%, var(--ink));
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--hue) 9%, var(--paper));
+}
+.plugin-mark svg {
+  width: 21px;
+  height: 21px;
+}
+.plugin-status {
+  font: 11px var(--mono);
+  color: var(--muted);
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+}
+.plugin-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.plugin-status.enabled,
+.plugin-status.configured {
+  color: var(--green);
+}
+.plugin-status.incomplete {
+  color: var(--amber);
+}
+.panel.plugin-detail {
+  --inset: clamp(17px, 2.4vw, 32px);
+  padding: var(--inset);
+  position: sticky;
+  top: 0;
+  overflow: hidden;
+}
+.plugin-banner {
+  background:
+    radial-gradient(circle, var(--line) 0.8px, transparent 1px) 0 0/15px 15px,
+    radial-gradient(ellipse at top right, var(--halo), transparent 90%);
+  padding: var(--inset);
+  margin: calc(0px - var(--inset)) calc(0px - var(--inset)) 23px;
+  border-bottom: 1px solid var(--line);
+}
+.plugin-banner > small {
+  display: block;
+  margin-top: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.plugin-banner .plugin-mark {
+  width: 54px;
+  height: 54px;
+  border-radius: 15px;
+}
+.plugin-banner .plugin-mark svg {
+  height: 28px;
+  width: 28px;
+}
+.plugin-banner h2 {
+  margin-top: 5px;
+  font-size: 30px;
+}
+.plugin-detail p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--body);
+  margin: 6px 0 0;
+}
+.plugin-check {
+  margin-bottom: 25px;
+  padding-bottom: 23px;
+  border-bottom: 1px solid var(--line);
+}
+.plugin-check select {
+  margin-top: 12px;
+  display: block;
+  max-width: 100%;
+}
+.plugin-check button {
+  margin-top: 15px;
+}
+.plugin-detail h3 {
+  letter-spacing: -0.025em;
+}
+.probe-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  padding-top: 12px;
+  flex-wrap: wrap;
+}
+.probe-row svg {
+  color: var(--green);
+}
+.probe-row svg.warning {
+  color: var(--amber);
+}
+.probe-row span {
+  margin-left: auto;
+  color: var(--body);
+}
+.probe-row code {
+  color: var(--muted);
+  font-size: 11px;
+}
+.plugin-steps {
+  counter-reset: step;
+  list-style: none;
+  padding: 0;
+  margin: 17px 0;
+  display: grid;
+  gap: 14px;
+}
+.plugin-steps li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  font-size: 13px;
+  line-height: 1.62;
+  align-items: start;
+  gap: 10px;
+  color: var(--body);
+}
+.plugin-steps li:before {
+  counter-increment: step;
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  background: var(--raised);
+  border-radius: 50%;
+  width: 21px;
+  height: 21px;
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+.env-keys {
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.env-keys .between {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 13px;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.env-keys span,
+.env-keys .plain {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.env-keys .plain {
+  color: var(--body);
+  padding: 5px 0;
+}
+.env-keys svg {
+  width: 14px;
+}
+.env-keys pre {
+  white-space: pre-wrap;
+  user-select: all;
+  padding: 11px 14px;
+  margin: 0;
+  font: 12px/1.7 var(--mono);
+  color: var(--body);
+}
+.plugin-detail .toolbar {
+  margin: 15px 0 0;
+}
+.plugin-detail .toolbar:empty {
+  display: none;
+}
+.plugin-file {
+  display: inline-flex;
+  align-items: center;
+  color: var(--body);
+  gap: 6px;
+  text-decoration: none;
+  padding: 8px 12px;
+  background: var(--raised);
+  border: 1px solid var(--strong);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.plugin-file:hover {
+  color: var(--lime);
+}
+.plugin-back {
+  display: none;
+}
+@media (max-width: 1180px) {
+  .plugin-area {
+    grid-template-columns: minmax(287px, 0.85fr) minmax(0, 1.25fr);
+  }
+  .catalog-entry {
+    gap: 10px;
+  }
+  .catalog-entry .plugin-status {
+    font-size: 0;
+    gap: 0;
+  }
+  .registry .toolbar {
+    flex-wrap: wrap;
+  }
+  .registry .toolbar select {
+    flex: 1;
+    width: auto;
+  }
+}
+@media (max-width: 970px) {
+  .plugin-area {
+    display: block;
+  }
+  .plugin-area.chosen .registry,
+  .plugin-area:not(.chosen) .plugin-detail {
+    display: none;
+  }
+  .plugin-area .plugin-detail {
+    position: relative;
+    top: auto;
+    padding: var(--inset);
+  }
+  .plugin-back {
+    display: inline-flex;
+    margin: 0 0 calc(var(--inset) + 10px);
+    z-index: 2;
+  }
+  .catalog-entry .plugin-status {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .registry .toolbar .search {
+    flex: 1 1 200px;
+  }
+  .registry .toolbar select {
+    flex: 0 1 135px;
+  }
+}
+@media (max-width: 490px) {
+  .catalog-entry {
+    padding: 10px 6px;
+  }
+  .registry .toolbar select {
+    flex: 1 1 100%;
+  }
+  .plugin-banner .plugin-mark {
+    width: 43px;
+    height: 43px;
+  }
+  .plugin-banner .plugin-mark svg {
+    width: 23px;
+    height: 23px;
+  }
+  .catalog-entry .plugin-status {
+    font-size: 10px;
+    gap: 6px;
+  }
+  .plugin-check button {
+    width: 100%;
+  }
+  .plugin-area .plugin-detail {
+    padding: 16px;
+    --inset: 16px;
+  }
+}
+@media (max-width: 366px) {
+  .catalog-entry .plugin-status {
+    font-size: 0;
+    gap: 0;
+  }
+}

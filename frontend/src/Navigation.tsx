@@ -9,6 +9,7 @@ import {
   CircleDotDashed,
   ChartNoAxesCombined,
   Cable,
+  Blocks,
   ChevronsUpDown,
   Sun,
   Moon,
@@ -156,6 +157,7 @@ export function Navigation({ desk }: { desk: Desk }) {
             ["activity", History],
             ["insights", ChartNoAxesCombined],
             ["connections", Cable],
+            ["plugins", Blocks],
           ] as const
         ).map(([name, Icon]) => (
           <button

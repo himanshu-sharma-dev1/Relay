@@ -1,3 +1,4 @@
+import Plugins from "./plugins/Plugins";
 import { createRoot } from "react-dom/client";
 import { RefreshCw, Inbox, LoaderCircle } from "lucide-react";
 import "@fontsource-variable/manrope";
@@ -61,6 +62,8 @@ function App() {
                 </div>
               )}
             </div>
+          ) : view === "plugins" ? (
+            <Plugins desk={desk} />
           ) : view === "board" ? (
             <Board desk={desk} />
           ) : view === "rules" ? (

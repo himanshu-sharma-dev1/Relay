@@ -1,3 +1,4 @@
+import { testPlugins } from "./plugins.e2e.mjs";
 import { testOperations } from "./operations.e2e.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -43,6 +44,7 @@ try {
     );
   };
   await fits();
+  await testPlugins({ page, button, shot, fits });
   await testOperations({ page, button, shot, fits });
   await page.locator(".route .stop").first().click();
   await page.getByText("Source record").waitFor();
