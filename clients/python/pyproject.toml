@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "relay-workspace-client"
+version = "0.1.0"
+description = "Local client for Relay agents, traces and verification receipts"
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+langchain = ["langchain-core>=1,<2"]
+mcp = ["mcp>=1.13,<2"]
+
+[project.scripts]
+relay-mcp = "relay_sdk.mcp_server:main"
+
+[tool.setuptools]
+packages = ["relay_sdk"]
