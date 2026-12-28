@@ -31,6 +31,7 @@ class ExternalTrace(models.Model):
     grant = models.ForeignKey(Grant, on_delete=models.CASCADE, related_name="traces")
     trace_id = models.CharField(max_length=96)
     payload = models.JSONField()
+    fragments = models.JSONField(default=dict)
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -9,6 +9,7 @@ from apps.agents.views import assistant
 from apps.builds.views import builds
 from apps.console import imports, overview, plugins, pulse, studio, views
 from apps.flows.views import flows
+from apps.gateway import otlp
 from apps.gateway.access import developer
 from apps.gateway.views import sdk
 from apps.ingestion.views import Receive
@@ -58,6 +59,7 @@ urlpatterns += [
     path("api/v1/traces", traces),
     path("api/v1/developer", developer),
     path("api/v1/sdk/<slug:operation>", sdk),
+    path("api/v1/otlp/v1/traces", otlp.traces),
     path("api/v1/datasets", datasets),
     path("api/v1/dialogues", dialogues),
     path("api/v1/starter", starter),
