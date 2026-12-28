@@ -2,6 +2,21 @@
 
 [Product direction](RELAY_ONE.md) · [Observe](OBSERVE.md) · [Operate](OPERATE.md)
 
+## Labeled experiments on port 1654
+
+1. Save two versions of an agent in **Agent studio**. Both must share a task type. Publishing is optional.
+2. Open **Datasets**, select **New dataset**, choose the task, and add cases or import JSON or CSV. The Fielddesk example expects a custom assistant with a `team` output and an appropriate handbook. The invoice example expects the second case to be held. A build case points to an inspected build.
+3. Pick one or two saved versions in **Experiments**. **Inspect matrix** shows the inputs, instructions and maximum hosted requests including judge calls. **Run experiment** explicitly starts the batch. Each completed cell has its own trace. Pause between cells or return via History. A changed source requires a fresh preview. A provider failure stops the batch and remains visible.
+4. Inspect each response and its expected fields. Export the complete report for replaying the release check. Treat the inputs, prompts, passages and answers in exports as private data.
+
+A case matches when the generation is usable, the response contract is valid, the independent verdict equals the expected verdict and all optional field and phrase assertions match. An expected hold still needs a valid generation. Values in `expect` use exact type and value comparisons. The phrase search ignores case. A regression is a baseline match followed by a candidate miss. Compare timings, estimated prices and judge scores separately.
+
+```sh
+python scripts/check_experiment.py /path/to/relay-experiment-1.json --min-match 0.95 --max-p95-ms 12000 --max-usd 0.01
+```
+
+The offline command checks the candidate, or the baseline for a one-column experiment. It emits one JSON verdict. Exit 0 means pass, 1 means a failed gate and 2 means unavailable or invalid evidence. It always rejects regressions. A requested spend ceiling requires complete pricing. Thresholds above are examples. The file is an owner-provided report, without cryptographic attestation.
+
 ## Run the current checks
 
 In **AI projects** inspect an input, edit the instruction and leave the optional judge enabled. Run, open Evaluate and inspect each check. Choose **Reuse instructions**, change one instruction and re-run the same input. Compare the recorded outputs, prompts and latency. Observe shows tokens and estimated costs for each. Comparison uses the same input fingerprint, which includes the build ID for GitHub. Results vary even with identical prompts.

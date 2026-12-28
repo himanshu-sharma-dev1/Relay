@@ -1,5 +1,7 @@
 from unittest.mock import patch
 
+from scripts.check_experiment import grade
+
 from .test_studio_agents import ROOT, PersonalCase
 
 
@@ -42,6 +44,10 @@ class ExperimentTests(PersonalCase):
         result = self.post("experiments", "advance", id=run["id"], step=1).json()
         self.assertTrue(result["complete"])
         self.assertEqual(result["regressions"], 1)
+        self.assertEqual(grade(result, min_match=0)["regression_rows"], [1])
+        self.assertFalse(grade(result, min_match=0)["passed"])
+        with self.assertRaises(ValueError):
+            grade(first)
         self.assertFalse(result["cells"][1]["tests"]["Field · team"])
         self.assertTrue(result["cells"][1]["run"]["passed"])
         self.assertEqual(model.call_count, 2)

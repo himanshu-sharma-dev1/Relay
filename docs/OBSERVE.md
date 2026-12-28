@@ -2,6 +2,12 @@
 
 [Product direction](RELAY_ONE.md) · [Build](BUILD.md) · [Evaluate](EVALUATE.md)
 
+## Trace explorer
+
+Open **Trace explorer** in the personal workspace. Filter the latest 250 project and custom agent runs by source text in the title, prompt, answer, note, task or outcome. Select a bar to open its waterfall. The browser receives newline-delimited stage events as generation and judgment run. The completed report is saved as a unit. This MVP streams progress, not individual tokens. A disconnected browser can interrupt processing.
+
+**Cost & usage** groups by agent, task, model or UTC day. The p95 uses nearest rank among selected runs. Estimates include only fully priced runs, while token totals use stages with complete counts. The local daily counter includes reserved attempts from other workspace tools. **Review queue** saves a private rating and note. It cannot override checks, send drafts or change publication. The **Agent lab traces** tab shows the latest 30 investigations and their tool results, with project spend kept separate.
+
 ## Current trace contract
 
 Open **AI projects → Observe**. The last 60 accessible project records supply history. Select a run to inspect its instructions, normalized output, outcome, checks and stage waterfall. Export the selected trace as JSON. The original pasted text stays out of the trace record, but prompts and generated results can contain confidential details. Keep exports private.
