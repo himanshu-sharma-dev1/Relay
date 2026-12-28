@@ -18,6 +18,9 @@ class Invocation(models.Model):
     grant = models.ForeignKey(Grant, on_delete=models.CASCADE, related_name="requests")
     request_id = models.CharField(max_length=96)
     fingerprint = models.CharField(max_length=64)
+    reads = models.PositiveIntegerField(default=0)
+    replays = models.PositiveIntegerField(default=0)
+    read_at = models.DateTimeField(null=True)
     run = models.OneToOneField("projects.ProjectRun", on_delete=models.CASCADE, null=True)
     created = models.DateTimeField(auto_now_add=True)
 

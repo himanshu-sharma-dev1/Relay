@@ -1,5 +1,6 @@
 """No cookie authorization. Each call needs a scoped client credential."""
 
+from django.db.models import F
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -41,7 +42,9 @@ def invoke(grant, request, body):
     if prior:
         if prior.fingerprint != fingerprint:
             raise Stale("Choose a new request ID for different input.")
-        return receipt(prior)
+        data = receipt(prior)
+        grant.requests.filter(pk=prior.pk).update(replays=F("replays") + 1)
+        return data
     task = inspect(
         ws, ACTOR, {"project": rev.agent.project, "text": body["text"], "revision": rev.id}
     )
@@ -76,9 +79,9 @@ def sdk(request, operation):
     elif operation == "invoke" and grant.kind == "invoke":
         data = invoke(grant, request, body)
     elif operation == "receipt" and grant.kind == "invoke":
-        data = receipt(
-            get_object_or_404(grant.requests, request_id=identifier(body.get("request_id")))
-        )
+        item = get_object_or_404(grant.requests, request_id=identifier(body.get("request_id")))
+        data = receipt(item)
+        grant.requests.filter(pk=item.pk).update(reads=F("reads") + 1, read_at=timezone.now())
     else:
         raise PermissionDenied("This permission does not include that operation.")
     grant.last_used = timezone.now()

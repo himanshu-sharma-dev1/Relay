@@ -18,6 +18,7 @@ from apps.projects.sources import check
 from apps.workspaces.models import Membership
 from apps.workspaces.personal import ACTOR
 
+from .activity import activity
 from .models import Grant
 from .telemetry import recent
 
@@ -71,7 +72,7 @@ def issue(ws, body):
 @permission_classes([AllowAny])
 @csrf_protect
 def developer(request):
-    ws, _ = owner(request)
+    ws, actor = owner(request)
     if request.method == "GET":
         grants = ws.grants.select_related("revision__agent").order_by("-id")
         return Response(
@@ -81,6 +82,7 @@ def developer(request):
                     for g in grants
                 ],
                 "traces": recent(ws),
+                "requests": activity(ws, actor),
             }
         )
     body = request.data

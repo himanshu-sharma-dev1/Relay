@@ -40,10 +40,19 @@ def traces(request):
     ws, actor = owner(request)
     history = history_for(ws, actor)
     if request.method == "GET":
+        focus = request.query_params.get("focus")
+        focused = None
+        if focus is not None:
+            check(
+                focus.isascii() and focus.isdigit() and len(focus) <= 19 and 0 < int(focus) < 2**63,
+                "Choose a run.",
+            )
+            focused = annotated(get_object_or_404(history, pk=int(focus)))
         return Response(
             {
                 "budget": budget(),
                 "total": history.count(),
+                "focused": focused,
                 "runs": [annotated(r) for r in history.select_related("review")[:250]],
                 "investigations": catalog(ws, actor, {})["history"],
             }
