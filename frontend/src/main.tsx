@@ -1,3 +1,4 @@
+import Overview from "./monitor/Overview";
 import Studio from "./studio/Studio";
 import Plugins from "./plugins/Plugins";
 import { createRoot } from "react-dom/client";
@@ -63,6 +64,8 @@ function App() {
                 </div>
               )}
             </div>
+          ) : view === "overview" ? (
+            <Overview desk={desk} />
           ) : view === "plugins" ? (
             <Plugins desk={desk} />
           ) : view === "studio" ? (

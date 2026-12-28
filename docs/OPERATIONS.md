@@ -18,3 +18,11 @@ Choose an outcome and optional exact branch. Set a priority, first-response targ
 **Approvals** shows the latest 200 proposals with their evidence revision, expiry and review outcome. Reopen a proposal from the queue and inspect the evidence before approving or cancelling. Recovery is limited to unassigned jobs in a supported sandbox. Live workspaces cannot dispatch changes.
 
 **Activity log** searches actions, actors and enquiry IDs across the workspace. Select a case ID to inspect its evidence. The list and CSV export include the latest 300 matching events. Keep exports private. Resetting the sandbox replaces its session data.
+
+## Handoff overview
+
+A new visit starts with a map of the latest workflow attempt and the latest destination outcome for each distinct enquiry. Pick a branch and time window. The period applies to submission time, relative to the snapshot clock for CSVs. Activate a workflow node, destination node or connecting line with the mouse or keyboard to inspect its exact intersection in the inbox. The inbox sidebar counts always represent the whole workspace.
+
+**Silent failures** count reported successes with missing, duplicate or mismatched jobs. **Verified after warnings** counts verified records whose latest attempt timed out or returned an error. Unknown and pending reads remain separate. A successful transport alone is insufficient to classify an outcome. CSV records without workflow events appear as **No report**.
+
+The next-response list shows the first five outstanding response targets. The workload panel groups open work by operator, including unassigned cases. Select a finding to see matching reasons. The printable overview and text shift brief use the active period and branch. Treat the brief as sensitive because it includes case references and assignees.

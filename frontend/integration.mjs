@@ -34,6 +34,7 @@ try {
     0,
   );
   if (process.env.RELAY_EXPECT_ID) {
+    await page.getByRole("button", { name: /All enquiries/ }).click();
     await page.getByLabel("Search enquiries").fill(process.env.RELAY_EXPECT_ID);
     await page
       .locator(".case-top code")

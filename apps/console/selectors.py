@@ -24,7 +24,7 @@ class InboxQuery(serializers.Serializer):
     status = serializers.ChoiceField(choices=(*OUTCOMES, "all", "review", "mine"), default="all")
     period = serializers.ChoiceField(choices=("all", "24h", "7d", "30d"), default="all")
     branch = serializers.CharField(max_length=80, allow_blank=True, default="")
-    q = serializers.CharField(max_length=120, allow_blank=True, default="")
+    q = serializers.CharField(max_length=180, allow_blank=True, default="")
     pin = serializers.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     before = serializers.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     limit = serializers.IntegerField(min_value=1, max_value=100, default=50)
@@ -77,6 +77,22 @@ def scoped_rows(ws, params):
     if params["branch"]:
         rows = rows.filter(branch=params["branch"])
     if q := params["q"]:
+        if q == "attempt:unreported":
+            return rows.filter(transport__isnull=True)
+        if q == "attempt:warning":
+            return rows.filter(transport__in=["timeout", "error"])
+        if q.startswith("reason:"):
+            return rows.filter(verdict=q.removeprefix("reason:").strip())
+        if q.startswith("assigned:"):
+            return rows.filter(
+                incident__status="open", incident__owner=q.removeprefix("assigned:").strip()
+            )
+        if q == "sla:overdue":
+            return rows.filter(
+                incident__status="open",
+                incident__due_at__lte=timezone.now(),
+                incident__acknowledged_at__isnull=True,
+            )
         if q.startswith("attempt:"):
             return rows.filter(transport=q.removeprefix("attempt:").strip())
         rows = rows.filter(
@@ -108,6 +124,13 @@ def inbox_data(ws, role, actor, query):
     counts = totals(rows)
     mine = Q(incident__owner=actor, incident__status="open")
     counts["mine"] = rows.filter(mine).count()
+    folders = {name: counts[name] for name in ("all", "mine", "review")}
+    if params["q"] or params["branch"] or params["period"] != "all":
+        folders = rows_with_outcome(ws).aggregate(
+            all=Count("pk"),
+            mine=Count("pk", filter=mine),
+            review=Count("pk", filter=Q(outcome__in=REVIEW)),
+        )
     status = params["status"]
     if status == "mine":
         rows = rows.filter(mine)
@@ -125,6 +148,7 @@ def inbox_data(ws, role, actor, query):
     return {
         **base(ws, role, actor),
         "pinned": summary(pinned) if pinned else None,
+        "folders": folders,
         "counts": counts,
         "total": counts[status],
         "branches": list(

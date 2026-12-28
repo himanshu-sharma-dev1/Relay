@@ -1052,3 +1052,17 @@ dialog .pick input[type="file"] {
     padding: 17px;
   }
 }
+.rail .overview-link {
+  margin-top: 18px;
+}
+@media (max-height: 940px) {
+  .rail h3 {
+    padding-top: 19px;
+  }
+  .rail button {
+    min-height: 36px;
+  }
+  .rail .overview-link {
+    margin-top: 12px;
+  }
+}

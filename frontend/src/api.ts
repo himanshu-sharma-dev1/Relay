@@ -10,6 +10,7 @@ export type Status = (typeof outcomes)[number];
 export type Filter = Status | "all" | "review" | "mine";
 export const screens = {
   inbox: "Enquiries",
+  overview: "Overview",
   board: "Incidents",
   approvals: "Approvals",
   rules: "Routing rules",
@@ -59,6 +60,7 @@ export type Context = {
 };
 export type Inbox = Context & {
   rows: Row[];
+  folders: Record<"all" | "mine" | "review", number>;
   pinned: Row | null;
   total: number;
   counts: Record<Filter, number>;

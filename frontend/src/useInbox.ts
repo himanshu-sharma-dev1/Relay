@@ -22,7 +22,7 @@ const initial = {
   q: url.get("q") || "",
 };
 const firstScreen = (Object.keys(screens).find((k) => k === url.get("view")) ||
-  "inbox") as Screen;
+  (url.size ? "inbox" : "overview")) as Screen;
 type LoadMode = "replace" | "poll" | "append";
 export function useInbox() {
   const studioDraft = useRef<StudioDraft | undefined>(undefined);
@@ -64,6 +64,11 @@ export function useInbox() {
     setView(page);
     setMobile(false);
     if (filter) {
+      if (view !== "inbox") {
+        controller.current?.abort();
+        setBox(undefined);
+        setDetail(undefined);
+      }
       setCriteria({ ...defaults, ...filter });
       setSelected(0);
     }

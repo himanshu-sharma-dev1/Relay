@@ -38,7 +38,7 @@ export default function Queue({ desk }: { desk: Desk }) {
             <input
               type="search"
               value={criteria.q}
-              maxLength={120}
+              maxLength={180}
               aria-label="Search enquiries"
               placeholder="Search enquiries"
               onChange={(e) => change({ q: e.target.value })}

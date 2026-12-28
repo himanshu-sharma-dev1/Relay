@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Inbox,
+  Waypoints,
   Kanban,
   GitBranch,
   ShieldCheck,
@@ -137,6 +138,17 @@ export function Navigation({ desk }: { desk: Desk }) {
         <ChevronsUpDown />
       </button>
       <nav aria-label="Primary" className="rail">
+        <button
+          className="overview-link"
+          aria-pressed={view === "overview"}
+          onClick={() => {
+            go("overview");
+            drawer.current?.close();
+          }}
+        >
+          <Waypoints />
+          Overview
+        </button>
         <h3>Inbox</h3>
         {folders.map(([status, Icon]) => (
           <button
@@ -146,7 +158,7 @@ export function Navigation({ desk }: { desk: Desk }) {
           >
             <Icon />
             {labels[status]}
-            <code>{box?.counts[status] ?? "–"}</code>
+            <code>{box?.folders[status] ?? "–"}</code>
           </button>
         ))}
         <h3>Operations</h3>

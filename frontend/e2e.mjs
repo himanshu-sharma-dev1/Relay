@@ -1,3 +1,4 @@
+import { testOverview } from "./overview.e2e.mjs";
 import { testStudio } from "./studio.e2e.mjs";
 import { testPlugins } from "./plugins.e2e.mjs";
 import { testOperations } from "./operations.e2e.mjs";
@@ -26,9 +27,6 @@ try {
         fullPage: true,
       });
   };
-  await button("Preview change").waitFor();
-  await page.evaluate(() => document.fonts.ready);
-  await shot("inbox");
   const fits = async () => {
     assert.ok(
       await page.evaluate(
@@ -44,6 +42,10 @@ try {
       ),
     );
   };
+  await testOverview({ page, button, shot, fits });
+  await button("Preview change").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  await shot("inbox");
   await fits();
   await testStudio({ page, button, shot, fits });
   await testPlugins({ page, button, shot, fits });
