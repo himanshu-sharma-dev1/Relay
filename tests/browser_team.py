@@ -80,6 +80,43 @@ class TeamBrowserTest(StaticLiveServerTestCase):
             self.exercise("builds", RELAY_TEST_LOGIN=manager.username, RELAY_TEST_PASSWORD=login)
         self.assertEqual(office.watches.get().builds.get(number=18).note, "Check compiler version")
 
+    @override_settings(
+        RELAY_PERSONAL=True, RELAY_ACTIONS_SOURCE="engineering", RELAY_GEMINI_KEY="fixture"
+    )
+    def test_ai_projects(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        from apps.investigations.providers import Provider
+        from apps.workspaces.personal import ACTOR, ticket
+
+        user = get_user_model().objects.create_user(ACTOR)
+        ws = Workspace.objects.create(name="Team", source="engineering")
+        Membership.objects.create(user=user, workspace=ws, role="manager")
+        usage = {"prompt_tokens": 111, "completion_tokens": 34}
+        answers = [
+            (
+                {
+                    "category": "billing",
+                    "citation": "billing",
+                    "reply": "Please provide a reference.",
+                },
+                usage,
+            ),
+            ({"score": 5, "reason": "Correct route."}, usage),
+        ]
+        provider = Provider("Gemini", "test", "https://example.invalid", "fixture")
+        with (
+            TemporaryDirectory() as root,
+            patch("apps.projects.sources.folder", return_value=Path(root)),
+            patch("apps.projects.runtime.configured", return_value=provider),
+            patch("apps.projects.views.configured", return_value=provider),
+            patch("apps.projects.runtime.structured", side_effect=answers),
+        ):
+            self.exercise("projects", RELAY_TEST_PAIR=ticket(user))
+        self.assertTrue(ws.project_runs.get().report["passed"])
+
     def exercise(self, script, **values):
         env = {
             key: os.environ[key]

@@ -26,7 +26,7 @@ urlpatterns += [
         "accounts/login/",
         LoginView.as_view(
             template_name="registration/login.html",
-            extra_context={"personal": settings.RELAY_PERSONAL},
+            extra_context={"personal": lambda: settings.RELAY_PERSONAL},
         ),
     ),
     path("accounts/logout/", LogoutView.as_view()),

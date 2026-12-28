@@ -11,6 +11,7 @@ export type Filter = Status | "all" | "review" | "mine";
 export const screens = {
   inbox: "Enquiries",
   control: "Control room",
+  projects: "AI projects",
   assistant: "Agent lab",
   flows: "Flow builder",
   builds: "Build monitor",

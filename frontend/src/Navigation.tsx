@@ -174,6 +174,7 @@ export function Navigation({ desk }: { desk: Desk }) {
         <ChevronsUpDown />
       </button>
       <nav aria-label="Primary" className="rail">
+        {box?.personal && links([["projects", Blocks]])}
         {links([
           ["control", RadioTower],
           ["builds", GitPullRequestArrow],
