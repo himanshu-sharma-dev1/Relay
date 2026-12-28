@@ -44,10 +44,10 @@ def context(ws, row_id, lock):
     return row, obs, delivery, case
 
 
-def inspect(plan, actor, evidence, team):
+def inspect(plan, actor, evidence, team, now=None):
     row, obs, delivery, case = evidence
     shadow = copy(case)
-    now = timezone.now()
+    now = now or timezone.now()
     state = obs.status if obs else "pending"
     attempt = delivery.attempt if delivery else "unreported"
     cursor = plan.start
@@ -98,6 +98,8 @@ def inspect(plan, actor, evidence, team):
                 effects += 1
         else:
             detail = "End of path"
+            port = None
+        if blocked:
             port = None
         steps.append({"id": cursor, "kind": kind, "port": port, "detail": detail, "value": value})
         if blocked:

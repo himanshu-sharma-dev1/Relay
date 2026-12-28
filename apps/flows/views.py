@@ -17,6 +17,7 @@ from apps.workspaces.models import Workspace
 
 from .engine import preview, run
 from .models import Execution, Flow, Revision
+from .rehearsal import rehearse
 from .schema import check, compile_graph, positive
 
 
@@ -111,10 +112,12 @@ def flows(request):
     check(isinstance(data, dict), "Send a flow definition.")
     writable = role not in ("viewer", "snapshot")
     op = data.get("op")
-    if not writable and op != "preview":
+    if not writable and op not in ("preview", "rehearse"):
         raise PermissionDenied()
-    check(op in ("save", "preview", "run"), "Choose save, preview or run.")
+    check(op in ("save", "preview", "run", "rehearse"), "Choose save, preview, rehearse or run.")
     plan = compile_graph(data)
+    if op == "rehearse":
+        return Response(rehearse(ws, actor, plan, data))
     if op == "save":
         return Response(save(ws, actor, data, plan))
     row_id = positive(data.get("case"))

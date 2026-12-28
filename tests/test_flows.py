@@ -186,3 +186,58 @@ class FlowTests(TestCase):
         self.assertEqual(self.client.get(URL).status_code, 200)
         self.assertEqual(self.post("save").status_code, 403)
         self.assertEqual(self.post("run").status_code, 403)
+
+    def test_rehearsal_compares_effect_values_not_graph_positions(self):
+        baseline = self.post("save").json()
+        report = self.post("rehearse", baseline=baseline).json()
+        self.assertEqual(len(report["cases"]), 15)
+        self.assertEqual(report["visits"], {"a": 15, "b": 15, "c": 2, "d": 2, "f": 15})
+        self.assertEqual(report["branches"]["b:no"], 13)
+        self.assertEqual(report["paths"], 2)
+        self.assertFalse(any(c["changed"] for c in report["cases"]))
+        self.body["graph"]["nodes"][0]["x"] += 60
+        self.body["graph"]["nodes"][3]["value"] = "new-tag"
+        changed = self.post("rehearse", baseline=baseline).json()
+        differences = [c for c in changed["cases"] if c["changed"]]
+        self.assertEqual(len(differences), 2)
+        self.assertEqual(differences[0]["previous"], differences[0]["effects"])
+        self.assertNotIn("ticket", str(changed))
+        self.assertEqual(self.client.get(URL).json()["runs"], [])
+        self.assertEqual(self.case.incident.phase, "open")
+
+    def test_rehearsal_scopes_saved_versions_and_ignores_empty_sample(self):
+        other = Client()
+        other.post("/api/v1/demo/runs")
+        saved = other.post(URL, {**self.body, "op": "save"}, content_type="application/json").json()
+        self.assertEqual(self.post("rehearse", baseline=saved).status_code, 404)
+        self.assertEqual(self.post("rehearse", baseline=[]).status_code, 400)
+        self.assertEqual(self.post("rehearse", q={}).status_code, 400)
+        self.assertEqual(self.post("rehearse", q="no-case-found").json()["cases"], [])
+        self.body["graph"]["nodes"][1]["value"] = "verified"
+        data = self.post("rehearse", q="1040").json()
+        self.assertEqual(len(data["cases"]), 1)
+        self.assertTrue(data["cases"][0]["blocked"])
+        self.assertEqual(data["cases"][0]["effects"], 0)
+        self.assertNotIn("c:next", data["branches"])
+
+    def test_rehearsal_query_count_and_cap(self):
+        from apps.flows.rehearsal import rehearse
+        from apps.flows.schema import compile_graph
+        from apps.ingestion.models import Enquiry
+
+        Enquiry.objects.bulk_create(
+            [
+                Enquiry(
+                    workspace=self.ws,
+                    external_id=f"BULK-{i}",
+                    branch="north",
+                    submitted_at=self.case.submitted_at,
+                )
+                for i in range(205)
+            ]
+        )
+        with self.assertNumQueries(3):
+            report = rehearse(self.ws, "Demo operator", compile_graph(self.body), {})
+        self.assertTrue(report["truncated"])
+        self.assertEqual(len(report["cases"]), 200)
+        self.assertTrue(all(c["status"] == "pending" for c in report["cases"]))
