@@ -4,6 +4,7 @@ import {
   Inbox,
   Waypoints,
   RadioTower,
+  ChartGantt,
   Workflow,
   Orbit,
   GitPullRequestArrow,
@@ -188,8 +189,9 @@ export function Navigation({ desk }: { desk: Desk }) {
               ["knowledge", Library],
               ["flows", Workflow],
             ])}
-            <h3>Investigate</h3>
+            <h3>Observe</h3>
             {links([
+              ["traces", ChartGantt],
               ["assistant", Orbit],
               ["builds", GitPullRequestArrow],
             ])}

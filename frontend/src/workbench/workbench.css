@@ -423,3 +423,21 @@
     min-width: 0;
   }
 }
+
+.wb .pj-metrics small,
+.wb .pj-metrics b {
+  display: block;
+}
+.wb .pj-card header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.wb .pj-card .pj-ok {
+  color: var(--green);
+}
+.wb .pj-card .pj-hold {
+  color: var(--orange, #eaa874);
+}

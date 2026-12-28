@@ -3,13 +3,21 @@ import { Play, ScanSearch } from "lucide-react";
 import { useData, type PageProps } from "../operations/shared";
 import type { Run, State } from "../projects/types";
 import { Output, Trace, Checks } from "../projects/Results";
+import { useExecution, Progress } from "../projects/useExecution";
 import type { Revision } from "./shared";
 
 export default function TryAgent({
   desk,
   agent,
 }: PageProps & { agent: Revision }) {
-  const { data, post, busy, error } = useData<State>("projects", desk);
+  const {
+    data,
+    post,
+    busy: submitting,
+    error,
+  } = useData<State>("projects", desk);
+  const stream = useExecution(desk);
+  const busy = submitting || stream.busy;
   const [text, write] = useState(""),
     [key, select] = useState(""),
     [previous, usePrevious] = useState<number>();
@@ -25,9 +33,9 @@ export default function TryAgent({
     previous,
   };
   async function invoke() {
-    const answer = await post<Run>({
+    const answer = await stream.invoke({
       ...input,
-      op: "run",
+
       signature: preview?.signature,
     });
     if (answer) {
@@ -53,6 +61,7 @@ export default function TryAgent({
           <label>
             Source
             <select
+              disabled={busy}
               value={key}
               onChange={(e) => {
                 select(e.target.value);
@@ -81,6 +90,7 @@ export default function TryAgent({
           <label>
             Include a previous answer
             <select
+              disabled={busy}
               value={previous ?? ""}
               onChange={(e) => {
                 usePrevious(Number(e.target.value) || undefined);
@@ -101,6 +111,7 @@ export default function TryAgent({
           <label>
             Input
             <textarea
+              disabled={busy}
               rows={4}
               maxLength={6000}
               placeholder="Ask a question or paste the text to process"
@@ -145,6 +156,7 @@ export default function TryAgent({
             )}
           </>
         )}
+        <Progress stream={stream} />
         {error && <p role="alert">{error}</p>}
       </section>
       {run && (

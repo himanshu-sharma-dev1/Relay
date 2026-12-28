@@ -10,8 +10,9 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useData, type PageProps } from "../operations/shared";
-import { catalog, type State, type Id, type Run } from "./types";
+import { catalog, type State, type Id } from "./types";
 import { Runs, Trace, Output, Checks } from "./Results";
+import { useExecution, Progress } from "./useExecution";
 import "./projects.css";
 
 const phases = [
@@ -22,7 +23,14 @@ const phases = [
 ] as const;
 type Tab = (typeof phases)[number][0];
 export default function Projects({ desk }: PageProps) {
-  const { data, busy, error, post } = useData<State>("projects", desk);
+  const {
+    data,
+    busy: submitting,
+    error,
+    post,
+  } = useData<State>("projects", desk);
+  const stream = useExecution(desk);
+  const busy = submitting || stream.busy;
   const [id, setId] = useState<Id>("devops");
   const [tab, switchTo] = useState<Tab>("Build");
   const [picked, pick] = useState<number>();
@@ -64,9 +72,9 @@ export default function Projects({ desk }: PageProps) {
   }
   async function execute() {
     if (!inspect) return;
-    const result = await post<Run>({
+    const result = await stream.invoke({
       ...body,
-      op: "run",
+
       signature: inspect.signature,
       prompt: instruction,
       judge,
@@ -160,7 +168,8 @@ export default function Projects({ desk }: PageProps) {
               {note}
             </p>
           )}
-          {busy && <p role="status">Waiting for a response…</p>}
+          {submitting && <p role="status">Waiting for a response…</p>}
+          <Progress stream={stream} />
           {tab === "Build" ? (
             <div className="pj-grid">
               <section className="pj-card pj-form">

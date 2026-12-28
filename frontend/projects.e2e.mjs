@@ -45,7 +45,17 @@ try {
       );
     }
   }
-  await testWorkbench({ page, button });
+  page.on("response", (r) => {
+    if (r.status() >= 400) console.error(new URL(r.url()).pathname, r.status());
+  });
+  await testWorkbench({ page, button }).catch(async (e) => {
+    if (process.env.RELAY_SCREENSHOTS)
+      await page.screenshot({
+        path: process.env.RELAY_SCREENSHOTS + "/failure.png",
+      });
+    console.error(errors);
+    throw e;
+  });
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

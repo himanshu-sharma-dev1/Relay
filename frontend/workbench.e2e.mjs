@@ -78,7 +78,29 @@ export async function testWorkbench({ page, button }) {
   await page.getByText("Dispatch assistant · v2", { exact: true }).waitFor();
   await button("Versions").click();
   await button("Publish v2").click();
-  await button("Publish v1").waitFor();
+  await button("Publish v1")
+    .waitFor()
+    .catch(async (error) => {
+      await shot("versions-failure");
+      throw error;
+    });
   await button("Publish v1").click();
   await button("Publish v2").waitFor();
+  await button("Trace explorer").click();
+  await page
+    .getByRole("button", { name: /Inspect run / })
+    .first()
+    .waitFor();
+  await sizes("trace-explorer");
+  await button("Flagged").click();
+  await page.getByLabel("Review note").fill("Check the next version.");
+  await button("Save review").click();
+  await page.getByText(/^Flagged · /).waitFor();
+  await button("Cost & usage").click();
+  await page.getByText("Spend breakdown").waitFor();
+  await sizes("trace-costs");
+  await button("Review queue").click();
+  await page.getByText("Human review").waitFor();
+  await button("Agent lab traces").click();
+  await button("Open Agent lab").waitFor();
 }

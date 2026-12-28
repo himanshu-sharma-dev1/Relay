@@ -14,6 +14,7 @@ export const screens = {
   projects: "AI projects",
   agents: "Agent studio",
   knowledge: "Knowledge base",
+  traces: "Trace explorer",
   assistant: "Agent lab",
   flows: "Flow builder",
   builds: "Build monitor",
@@ -176,11 +177,11 @@ let workspaceHeader =
 export function bindWorkspace(id: number | null) {
   workspaceHeader = id ? String(id) : "";
 }
-export async function api<T>(
+export async function request(
   path: string,
   body?: object,
   signal?: AbortSignal,
-): Promise<T> {
+): Promise<Response> {
   const headers = new Headers();
   if (workspaceHeader) headers.set("X-Relay-Workspace", workspaceHeader);
   if (body) {
@@ -193,20 +194,27 @@ export async function api<T>(
     signal,
     ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
   });
+  if (res.ok) return res;
   const data = await res.json().catch(() => ({}));
-  if (!res.ok)
-    throw new ApiError(
-      data.detail ||
-        (res.status === 403
-          ? "Access expired or denied. Refresh the workspace or sign in again."
-          : res.status === 413
-            ? "These files are too large. Use a smaller export."
-            : "Could not complete this request (" +
-              res.status +
-              "). Please refresh and try again."),
-      res.status,
-    );
-  return data;
+  throw new ApiError(
+    data.detail ||
+      (res.status === 403
+        ? "Access expired or denied. Refresh the workspace or sign in again."
+        : res.status === 413
+          ? "These files are too large. Use a smaller export."
+          : "Could not complete this request (" +
+            res.status +
+            "). Please refresh and try again."),
+    res.status,
+  );
+}
+export async function api<T>(
+  path: string,
+  body?: object,
+  signal?: AbortSignal,
+): Promise<T> {
+  const res = await request(path, body, signal);
+  return res.json().catch(() => ({}));
 }
 export const title = (s: string) =>
   s.replace(/[-_]/g, " ").replace(/^./, (v) => v.toUpperCase());
