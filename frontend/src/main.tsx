@@ -3,6 +3,10 @@ import { RefreshCw, Inbox, LoaderCircle } from "lucide-react";
 import "@fontsource-variable/manrope";
 import "@fontsource/ibm-plex-mono/400.css";
 import "./style.css";
+import "./operations/operations.css";
+import Board from "./operations/Board";
+import Rules from "./operations/Rules";
+import { ActivityLog, Approvals } from "./operations/History";
 import { useInbox } from "./useInbox";
 import { Navigation } from "./Navigation";
 import Queue from "./Queue";
@@ -57,6 +61,14 @@ function App() {
                 </div>
               )}
             </div>
+          ) : view === "board" ? (
+            <Board desk={desk} />
+          ) : view === "rules" ? (
+            <Rules desk={desk} />
+          ) : view === "activity" ? (
+            <ActivityLog desk={desk} />
+          ) : view === "approvals" ? (
+            <Approvals desk={desk} />
           ) : (
             <WorkspacePage desk={desk} key={view} />
           ))

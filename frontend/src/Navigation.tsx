@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Inbox,
+  Kanban,
+  GitBranch,
+  ShieldCheck,
+  History,
   UserRound,
   CircleDotDashed,
-  CircleCheck,
-  CircleHelp,
-  Clock3,
   ChartNoAxesCombined,
   Cable,
   ChevronsUpDown,
@@ -22,7 +23,7 @@ import {
   FileSpreadsheet,
   PanelsTopLeft,
 } from "lucide-react";
-import { csrf, labels, type Filter } from "./api";
+import { csrf, labels, screens, type Filter } from "./api";
 import { Brand } from "./Identity";
 import Compare from "./Compare";
 import type { Desk } from "./useInbox";
@@ -31,9 +32,6 @@ const folders = [
   ["all", Inbox],
   ["mine", UserRound],
   ["review", CircleDotDashed],
-  ["verified", CircleCheck],
-  ["pending", Clock3],
-  ["unknown", CircleHelp],
 ] as const;
 const commands = [
   ["/", "Search enquiries"],
@@ -149,27 +147,29 @@ export function Navigation({ desk }: { desk: Desk }) {
             <code>{box?.counts[status] ?? "–"}</code>
           </button>
         ))}
-        <h3>Workspace</h3>
-        <button
-          aria-pressed={view === "insights"}
-          onClick={() => {
-            go("insights");
-            drawer.current?.close();
-          }}
-        >
-          <ChartNoAxesCombined />
-          Insights
-        </button>
-        <button
-          aria-pressed={view === "connections"}
-          onClick={() => {
-            go("connections");
-            drawer.current?.close();
-          }}
-        >
-          <Cable />
-          Connections
-        </button>
+        <h3>Operations</h3>
+        {(
+          [
+            ["board", Kanban],
+            ["approvals", ShieldCheck],
+            ["rules", GitBranch],
+            ["activity", History],
+            ["insights", ChartNoAxesCombined],
+            ["connections", Cable],
+          ] as const
+        ).map(([name, Icon]) => (
+          <button
+            key={name}
+            aria-pressed={view === name}
+            onClick={() => {
+              go(name);
+              drawer.current?.close();
+            }}
+          >
+            <Icon />
+            {screens[name]}
+          </button>
+        ))}
       </nav>
       <div className="side-foot">
         {box && (
@@ -271,13 +271,7 @@ export function Navigation({ desk }: { desk: Desk }) {
           <span className="phone-brand">
             <Brand />
           </span>
-          <h1>
-            {view === "inbox"
-              ? labels[criteria.status]
-              : view === "insights"
-                ? "Insights"
-                : "Connections"}
-          </h1>
+          <h1>{view === "inbox" ? labels[criteria.status] : screens[view]}</h1>
           {view === "inbox" && box && (
             <code className="count">{box.total}</code>
           )}

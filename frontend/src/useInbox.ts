@@ -3,6 +3,7 @@ import {
   api,
   ApiError,
   defaults,
+  screens,
   labels,
   type Criteria,
   type Detail,
@@ -19,19 +20,18 @@ const initial = {
   period: ["24h", "7d", "30d"].find((p) => p === url.get("period")) || "all",
   q: url.get("q") || "",
 };
-const firstScreen =
-  url.get("view") === "connections"
-    ? "connections"
-    : url.get("view") === "insights"
-      ? "insights"
-      : "inbox";
+const firstScreen = (Object.keys(screens).find((k) => k === url.get("view")) ||
+  "inbox") as Screen;
 type LoadMode = "replace" | "poll" | "append";
 export function useInbox() {
   const [box, setBox] = useState<Inbox>(),
     [detail, setDetail] = useState<Detail>(),
     [criteria, setCriteria] = useState<Criteria>(initial);
   const [view, setView] = useState<Screen>(firstScreen),
-    [selected, setSelected] = useState(Number(url.get("id")) || 0);
+    [selected, setSelected] = useState(() => {
+      const key = Number(url.get("id"));
+      return Number.isSafeInteger(key) && key > 0 ? key : 0;
+    });
   const [mobile, setMobile] = useState(false),
     [loading, setLoading] = useState(false),
     [error, setError] = useState("");
@@ -76,6 +76,7 @@ export function useInbox() {
     try {
       const query = new URLSearchParams(params);
       if (mode === "append" && box?.next) query.set("before", String(box.next));
+      if (mode !== "append" && selected) query.set("pin", String(selected));
       const get = () => api<Inbox>("outcomes?" + query, undefined, task.signal);
       let data = await get();
       if (data.initialize) {
@@ -87,11 +88,15 @@ export function useInbox() {
         data = await get();
       }
       if (task.signal.aborted) return;
+      // A deep link can target a case older than the first page. Keep it
+      // in the current filter without moving the pagination cursor.
+      if (data.pinned) data.rows.push(data.pinned);
       if (mode === "poll") {
+        const loaded = new Map(box?.rows.map((r) => [r.id, r]));
         const changed =
           data.total !== box?.total ||
-          data.rows.some((next, i) => {
-            const old = box?.rows[i];
+          data.rows.some((next) => {
+            const old = loaded.get(next.id);
             return (
               old?.id !== next.id ||
               old?.revision !== next.revision ||
@@ -101,7 +106,12 @@ export function useInbox() {
         if (changed) setPending(true);
         return;
       }
-      if (mode === "append" && box) data.rows = [...box.rows, ...data.rows];
+      if (mode === "append" && box) {
+        const unique = new Map(
+          [...box.rows, ...data.rows].map((r) => [r.id, r]),
+        );
+        data.rows = [...unique.values()].sort((a, b) => b.id - a.id);
+      }
       // Update the row and its evidence together. A split update unmounts the
       // active review and loses the timeline exactly when approval completes.
       const changed = data.rows.find(
@@ -162,7 +172,7 @@ export function useInbox() {
       if (!document.hidden && box) load("poll");
     }, 20000);
     return () => clearInterval(timer);
-  }, [criteria, box]);
+  }, [criteria, box, selected]);
   useEffect(() => {
     if (!box) return;
     const p = new URLSearchParams();

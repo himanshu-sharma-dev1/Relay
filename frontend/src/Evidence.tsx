@@ -38,7 +38,7 @@ export function Route({
   stage?: Stage;
   select: (s: Stage) => void;
 }) {
-  const read = d.complete && d.fresh && !d.issue;
+  const read = d.complete && d.fresh && !d.issue && row.status !== "unknown";
   const count = new Set(d.jobs.map((j) => j.job_id)).size;
   const attempt = d.attempts.at(-1)?.attempt;
   const automation =

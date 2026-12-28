@@ -1,0 +1,20 @@
+# Working a shift
+
+Open **Incidents** and find an enquiry by ID, branch, operator or tag. The four lanes show open, in progress, escalated and snoozed cases. Switch to list view on narrow screens. Use **Export CSV** to take a copy of the filtered cards. The board loads up to 500 open incidents ordered by response deadline. The inbox supports pagination across all enquiries.
+
+- A missing, duplicate, mismatched or unknown outcome opens an incident. A verified read closes it. A later exception starts a new response window. Pending evidence alone cannot close an incident.
+- **Acknowledge** records first response. Assignment and snooze leave the response clock running. Snoozed cases return to the open lane when the selected time passes. **Escalate** moves a case to critical priority. Reopening an active case preserves its first acknowledgement.
+- Select up to 100 cases to assign, release, acknowledge, escalate, snooze, resume, tag, change priority or add a note. Each selection carries both an incident version and evidence revision. A conflicting update cancels the whole batch. Refresh and review before retrying.
+- The board can delegate to another active operator or reviewer. In the enquiry view, a user can claim unassigned work or release their own assignment. Viewers and CSV snapshots cannot edit incidents.
+
+## Routing rules
+
+Choose an outcome and optional exact branch. Set a priority, first-response target in minutes, and optional tag and assignee. Preview lists up to five eligible examples and a count. Publishing applies to future openings. Active rules are evaluated in creation order. The first matching rule with a valid assignee wins. Without a match the target is one hour.
+
+**Apply to eligible cases** is a separate action that updates up to 100 untouched, unassigned cases matching the selected rule. Deadlines are measured from opening time. A paused rule leaves previously routed incidents unchanged.
+
+## Reviews and history
+
+**Approvals** shows the latest 200 proposals with their evidence revision, expiry and review outcome. Reopen a proposal from the queue and inspect the evidence before approving or cancelling. Recovery is limited to unassigned jobs in a supported sandbox. Live workspaces cannot dispatch changes.
+
+**Activity log** searches actions, actors and enquiry IDs across the workspace. Select a case ID to inspect its evidence. The list and CSV export include the latest 300 matching events. Keep exports private. Resetting the sandbox replaces its session data.

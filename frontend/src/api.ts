@@ -8,7 +8,16 @@ export const outcomes = [
 ] as const;
 export type Status = (typeof outcomes)[number];
 export type Filter = Status | "all" | "review" | "mine";
-export type Screen = "inbox" | "insights" | "connections";
+export const screens = {
+  inbox: "Enquiries",
+  board: "Incidents",
+  approvals: "Approvals",
+  rules: "Routing rules",
+  activity: "Activity log",
+  insights: "Insights",
+  connections: "Connections",
+};
+export type Screen = keyof typeof screens;
 export type Criteria = {
   status: Filter;
   branch: string;
@@ -48,6 +57,7 @@ export type Context = {
 };
 export type Inbox = Context & {
   rows: Row[];
+  pinned: Row | null;
   total: number;
   counts: Record<Filter, number>;
   branches: string[];

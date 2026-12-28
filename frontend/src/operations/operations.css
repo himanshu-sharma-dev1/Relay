@@ -1,0 +1,353 @@
+.operations .bound {
+  max-width: 1440px;
+}
+.operations {
+  padding-inline: clamp(18px, 2.6vw, 60px);
+}
+.page-heading p {
+  margin-top: 8px;
+  max-width: 75ch;
+  color: var(--muted);
+}
+.operations .toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.operations .toolbar .search {
+  min-width: 175px;
+  max-width: 410px;
+}
+.operations .toolbar input {
+  min-width: 0;
+}
+.operations .toolbar .icon[aria-pressed="true"] {
+  color: var(--lime);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.operations .toolbar select {
+  background: var(--paper);
+  max-width: 100%;
+  font-size: 12.5px;
+}
+.operations .toolbar button {
+  font-size: 12px;
+}
+.operations .bulk {
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  min-height: 60px;
+  margin-bottom: 19px;
+}
+.operations .bulk > label {
+  font-size: 13px;
+  margin-right: 8px;
+  font-weight: 670;
+}
+.operations input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  margin: 0;
+}
+.operations .empty {
+  color: var(--muted);
+}
+.panel {
+  padding: 20px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.operations .panel h3 {
+  font-size: 15px;
+}
+.panel + .panel,
+.panel + .hint {
+  margin-top: 14px;
+}
+.kanban {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.lane {
+  --state: var(--blue);
+  padding: 7px;
+  background: color-mix(in srgb, var(--paper) 55%, var(--canvas));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+  min-height: 230px;
+}
+.lane.working {
+  --state: var(--amber);
+}
+.lane.escalated {
+  --state: var(--red);
+}
+.lane.snoozed {
+  --state: var(--purple);
+}
+.lane > .between {
+  padding: 8px 7px 15px;
+}
+.lane h3 {
+  font-size: 13px;
+}
+.lane h3 i {
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--state);
+  border-radius: 50%;
+}
+.lane > .hint {
+  text-align: center;
+  border: 1px dashed var(--line);
+  padding: 24px 6px;
+  border-radius: 9px;
+}
+.ticket {
+  display: grid;
+  align-items: center;
+  gap: 11px;
+  padding: 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.ticket + .ticket {
+  margin-top: 8px;
+}
+.ticket code {
+  font-size: 11px;
+}
+.ticket .between {
+  flex-wrap: wrap;
+}
+.ticket.picked {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+.ticket small {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 610;
+}
+.ticket small svg,
+.ticket button svg {
+  width: 13px;
+  height: 13px;
+}
+.ticket .ticket-owner {
+  color: var(--body);
+}
+.ticket .late {
+  color: var(--red);
+}
+.ticket .labels {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ticket-link {
+  display: flex;
+  text-align: left;
+  justify-content: space-between;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  min-height: 0;
+  padding: 0;
+}
+.ticket-link:hover,
+.case-link:hover code {
+  background: none;
+  color: var(--lime);
+}
+.ticket-link svg {
+  color: var(--muted);
+}
+.priority,
+.label {
+  font: 10px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.priority.high {
+  color: var(--amber);
+}
+.priority.critical {
+  color: var(--red);
+}
+.priority.low {
+  color: var(--blue);
+}
+.ticket-list .ticket {
+  grid-template-columns: 1fr 1fr 1fr 0.8fr 1fr;
+  column-gap: 25px;
+}
+.ticket-list .ticket .between {
+  justify-content: flex-start;
+}
+.operations .rule-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 22px;
+}
+.rule-editor label,
+.studio label,
+.plugin-form label {
+  display: grid;
+  gap: 8px;
+  margin-top: 15px;
+  min-width: 0;
+  color: var(--body);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.rule-editor input,
+.rule-editor select,
+.studio input,
+.studio select {
+  width: 100%;
+  min-height: 40px;
+}
+.form-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.rule-editor .preview {
+  margin-top: 16px;
+}
+.rule-editor .toolbar,
+.rule .toolbar {
+  margin-bottom: 0;
+}
+.rule p {
+  margin-top: 10px;
+}
+.rule p svg {
+  width: 15px;
+  margin: 0 5px;
+}
+.rule h3 {
+  word-break: break-word;
+}
+.section-title {
+  margin-bottom: 14px;
+}
+.operations .audit {
+  padding-block: 0;
+}
+.audit article {
+  padding: 16px 0;
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+}
+.audit article > svg {
+  color: var(--muted);
+}
+.audit article + article {
+  border-top: 1px solid var(--line);
+}
+.audit article small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.case-link svg {
+  width: 14px;
+}
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr));
+  gap: 14px;
+}
+.plan-grid .panel {
+  margin: 0;
+}
+.plan-grid h3,
+.plan-grid button {
+  margin-top: 18px;
+}
+.plan-grid h3 + p {
+  margin-top: 6px;
+}
+.plan-grid .verified {
+  color: var(--green);
+}
+.plan-grid .proposed {
+  color: var(--amber);
+}
+.plan-grid .panel button {
+  width: 100%;
+}
+@media (max-width: 1240px) {
+  .kanban {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ticket-list .ticket {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+@media (max-width: 850px) {
+  .operations .rule-grid {
+    grid-template-columns: 1fr;
+  }
+  .ticket-list .ticket {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 620px) {
+  .kanban,
+  .ticket-list .ticket {
+    grid-template-columns: 1fr;
+  }
+  .lane {
+    min-height: auto;
+  }
+  .audit article {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+  .audit .case-link {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+  .operations .toolbar .search {
+    flex-basis: 100%;
+    max-width: unset;
+  }
+  .operations .panel {
+    padding: 15px;
+  }
+  .operations .toolbar select {
+    min-width: 0;
+    flex: 1;
+  }
+  .operations .toolbar select,
+  .operations .toolbar button {
+    font-size: 12px;
+  }
+  .form-pair {
+    gap: 8px;
+  }
+  .operations .toolbar input:not([type="checkbox"]) {
+    flex: 1;
+  }
+}

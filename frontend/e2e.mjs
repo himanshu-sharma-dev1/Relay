@@ -1,3 +1,4 @@
+import { testOperations } from "./operations.e2e.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const base = process.env.RELAY_URL || "http://127.0.0.1:8765";
@@ -42,6 +43,7 @@ try {
     );
   };
   await fits();
+  await testOperations({ page, button, shot, fits });
   await page.locator(".route .stop").first().click();
   await page.getByText("Source record").waitFor();
   await page.locator(".route .stop").nth(1).click();
