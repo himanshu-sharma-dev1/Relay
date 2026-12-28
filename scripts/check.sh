@@ -4,6 +4,8 @@ cd "$(dirname "$0")/.."
 uv sync --frozen
 source .venv/bin/activate
 python scripts/check_docs.py
+npm --prefix clients/node test
+frontend/node_modules/.bin/tsc --noEmit --target es2022 --module nodenext clients/node/index.d.mts
 ruff check --config pyproject.toml apps tests config scripts/*.py manage.py clients/python examples/fielddesk
 ruff format --config pyproject.toml --check apps tests config scripts/*.py manage.py clients/python examples/fielddesk
 python manage.py check

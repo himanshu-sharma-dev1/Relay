@@ -1,0 +1,23 @@
+{
+  "name": "@relay-local/client",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "Local Relay invocation, receipt and trace client for Node.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "import": "./index.mjs"
+    }
+  },
+  "files": [
+    "index.mjs",
+    "index.d.mts"
+  ],
+  "scripts": {
+    "test": "node --test client.test.mjs"
+  }
+}
