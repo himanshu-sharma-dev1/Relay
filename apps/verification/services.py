@@ -3,8 +3,9 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
-from apps.incidents.models import Activity, Incident
+from apps.incidents.models import Activity
 from apps.ingestion.models import Enquiry
+from apps.operations.routing import transition
 
 from .models import Observation
 from .rules import DEADLINE, decide
@@ -47,11 +48,7 @@ def record(
         reason=result.reason,
         revision=previous.revision + 1 if previous else 1,
     )
-    case = Incident.objects.filter(enquiry=row).first()
-    if case or result.status not in ("verified", "pending"):
-        Incident.objects.update_or_create(
-            enquiry=row, defaults={"status": "closed" if result.status == "verified" else "open"}
-        )
+    transition(row, obs, now)
     if not previous or previous.status != result.status:
         Activity.objects.create(
             enquiry=row, actor="Relay", action=f"{result.status.title()} · {result.reason}"

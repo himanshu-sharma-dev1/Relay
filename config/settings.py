@@ -134,3 +134,5 @@ RELAY_SHEETS_ID = os.getenv("RELAY_SHEETS_ID", "")
 RELAY_SHEETS_CREDENTIALS_FILE = os.getenv("RELAY_SHEETS_CREDENTIALS_FILE", "")
 if RELAY_SHEETS_SOURCE and RELAY_SHEETS_SOURCE == RELAY_HUBSPOT_SOURCE:
     raise ImproperlyConfigured("Choose a single destination per Relay source.")
+
+INSTALLED_APPS += ["apps.operations"]

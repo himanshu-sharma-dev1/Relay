@@ -6,7 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.ingestion.models import Enquiry
-from apps.recovery.services import Stale
+from apps.verification.errors import Stale
 from apps.verification.services import record
 
 from .crm import adapter_name, lookup

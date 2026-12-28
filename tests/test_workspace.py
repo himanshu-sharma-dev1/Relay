@@ -33,6 +33,19 @@ class InboxTests(TestCase):
         self.assertEqual(self.client.get(self.path, {"period": "month"}).status_code, 400)
         self.assertEqual(self.client.get(self.path, {"limit": "200000"}).status_code, 400)
 
+    def test_keep_selected_case_outside_page_without_bypassing_filters(self):
+        last = self.client.get(self.path).json()["rows"][-1]
+        args = {"limit": 2, "pin": last["id"]}
+        result = self.client.get(self.path, args).json()
+        self.assertEqual(result["pinned"], last)
+        self.assertEqual(len(result["rows"]), 2)
+        self.assertEqual(result["total"], 15)
+        args["branch"] = "inactive"
+        self.assertIsNone(self.client.get(self.path, args).json()["pinned"])
+        self.client.post("/api/v1/demo/runs")
+        args.pop("branch")
+        self.assertIsNone(self.client.get(self.path, args).json()["pinned"])
+
     def test_assignment_notes_and_revision_binding(self):
         row = self.workspace.enquiry_set.get(scenario="no-owner")
 

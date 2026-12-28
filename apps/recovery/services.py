@@ -5,18 +5,14 @@ from datetime import timedelta
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
-from rest_framework.exceptions import APIException, PermissionDenied
+from rest_framework.exceptions import PermissionDenied
 
 from apps.incidents.models import Activity
 from apps.ingestion.models import Enquiry
+from apps.verification.errors import Stale
 from apps.verification.services import inspect_snapshot
 
 from .models import Plan
-
-
-class Stale(APIException):
-    status_code = 409
-    default_detail = "Evidence changed or approval expired. Refresh and review the latest revision."
 
 
 def eligible(row, obs):

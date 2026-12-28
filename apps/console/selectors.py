@@ -3,17 +3,16 @@
 from datetime import timedelta
 
 from django.conf import settings
-from django.db.models import Count, Max, Min, OuterRef, Q, Subquery, Value
-from django.db.models.functions import Coalesce
+from django.db.models import Count, Max, Min, Q
 from django.utils import timezone
 from rest_framework import serializers
 
 from apps.connectors.crm import adapter_name
-from apps.ingestion.models import Delivery
 from apps.investigations.models import Report
 from apps.investigations.providers import mode
 from apps.recovery.models import Plan
 from apps.verification.models import Observation
+from apps.verification.selectors import rows_with_outcome
 
 from .imports import enabled
 
@@ -26,6 +25,7 @@ class InboxQuery(serializers.Serializer):
     period = serializers.ChoiceField(choices=("all", "24h", "7d", "30d"), default="all")
     branch = serializers.CharField(max_length=80, allow_blank=True, default="")
     q = serializers.CharField(max_length=120, allow_blank=True, default="")
+    pin = serializers.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     before = serializers.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     limit = serializers.IntegerField(min_value=1, max_value=100, default=50)
 
@@ -46,19 +46,6 @@ def base(ws, role, actor):
         "labEnabled": role == "demo" and settings.RELAY_N8N_LAB,
         "checkedAt": timezone.now(),
     }
-
-
-def rows_with_outcome(ws):
-    last = Observation.objects.filter(enquiry_id=OuterRef("pk")).order_by("-revision")
-    return ws.enquiry_set.annotate(
-        outcome=Coalesce(Subquery(last.values("status")[:1]), Value("pending")),
-        verdict=Coalesce(Subquery(last.values("reason")[:1]), Value("Waiting for first check.")),
-        version=Coalesce(Subquery(last.values("revision")[:1]), Value(0)),
-        checked=Subquery(last.values("captured_at")[:1]),
-        transport=Subquery(
-            Delivery.objects.filter(enquiry_id=OuterRef("pk")).order_by("-pk").values("attempt")[:1]
-        ),
-    )
 
 
 def summary(row):
@@ -132,8 +119,12 @@ def inbox_data(ws, role, actor, query):
         rows = rows.filter(pk__lt=before)
     limit = params["limit"]
     items = list(rows.select_related("incident").order_by("-pk")[: limit + 1])
+    pinned = None
+    if (pin := params.get("pin")) and not any(row.pk == pin for row in items[:limit]):
+        pinned = rows.select_related("incident").filter(pk=pin).first()
     return {
         **base(ws, role, actor),
+        "pinned": summary(pinned) if pinned else None,
         "counts": counts,
         "total": counts[status],
         "branches": list(

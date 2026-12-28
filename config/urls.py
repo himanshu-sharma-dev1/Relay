@@ -5,6 +5,7 @@ from django.urls import path
 
 from apps.console import imports, views
 from apps.ingestion.views import Receive
+from apps.operations import views as operations
 
 urlpatterns = [
     path("api/v1/events/<slug:source>", Receive.as_view()),
@@ -19,6 +20,10 @@ urlpatterns += [
     path("api/v1/demo/handoff", views.handoff),
     path("api/v1/demo/runs", views.start),
     path("api/v1/import", imports.upload),
+    path("api/v1/board", operations.incidents),
+    path("api/v1/rules", operations.routing),
+    path("api/v1/activity", operations.activity),
+    path("api/v1/approvals", operations.approvals),
     path("api/v1/workspace", views.workspace),
     path("api/v1/outcomes", views.inbox),
     path("api/v1/incidents/<int:pk>", views.detail),

@@ -2,7 +2,7 @@ from django.db import transaction
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.ingestion.models import Enquiry
-from apps.recovery.services import Stale
+from apps.verification.errors import Stale
 
 from .models import Activity, Incident
 
@@ -27,6 +27,7 @@ def triage(row, revision, actor, operation, text=None):
         if case.owner == owner:
             return
         case.owner = owner
+        case.version += 1
         case.save()
         action = "Assigned incident to self" if owner else "Released incident"
     Activity.objects.create(enquiry=row, actor=actor, action=action)
