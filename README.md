@@ -6,6 +6,12 @@
 
 [Six-phase MVP roadmap](docs/NEXT_MVP.md) · [Product direction](docs/RELAY_ONE.md) · [Connected walkthrough](docs/PROJECTS.md) · [Build](docs/BUILD.md) · [Observe](docs/OBSERVE.md) · [Evaluate](docs/EVALUATE.md) · [Operate](docs/OPERATE.md)
 
+## Build with Codex · Start here
+
+**Would you pay a $275 invoice that adds up to $225?** A hosted Gemini judge gave the extraction 5/5. Relay blocked it. Follow the corrected version into a local ledger and see which attempt earned a receipt.
+
+[50-second Practice walkthrough](docs/hackathon/relay.mp4) · [Codex Evidence Pack](docs/hackathon/README.md) · [PDF](docs/hackathon/Relay-Evidence.pdf) · [Runnable release](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.2.0-hackathon) · [Hosted experiment](docs/hackathon/hosted.md)
+
 ## Follow a real request with scripted responses
 
 Open **Relay Examples.command** on macOS or run `.venv/bin/python scripts/showcase.py --open` after the setup below. This opens a separate [practice workspace](http://127.0.0.1:1655) and three local web apps. They exchange real HTTP requests and persist records in their own databases. All practice AI replies and usage figures are simulated. No model, GitHub account or API key is required for the walkthrough.
