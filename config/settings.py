@@ -1,6 +1,7 @@
 import json
 import os
 import secrets
+import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -58,6 +59,10 @@ DATABASES = {
         "OPTIONS": {"timeout": 20, "transaction_mode": "IMMEDIATE"},
     }
 }
+# LiveServerTestCase shares one in-memory connection across request threads.
+# Disable the sqlite statement cache only for that test process.
+if "test" in sys.argv:
+    DATABASES["default"]["OPTIONS"]["cached_statements"] = 0
 if os.getenv("PGHOST"):
     DATABASES["default"] = {
         "ENGINE": "django.db.backends.postgresql",

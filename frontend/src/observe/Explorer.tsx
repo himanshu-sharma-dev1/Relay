@@ -24,9 +24,11 @@ import {
 import { Analytics, Summary } from "./Analytics";
 import TraceLinks from "./TraceLinks";
 import { LabHistory } from "./LabHistory";
+import Live from "./Live";
 import "./explorer.css";
 const modes = [
   "Timeline",
+  "Live apps",
   "Cost & usage",
   "Review queue",
   "Agent lab traces",
@@ -34,6 +36,7 @@ const modes = [
 type Mode = (typeof modes)[number];
 const modeTargets: Record<Mode, string> = {
   Timeline: "",
+  "Live apps": "live",
   "Cost & usage": "cost",
   "Review queue": "review",
   "Agent lab traces": "lab",
@@ -49,13 +52,15 @@ export default function Explorer({ desk }: PageProps) {
   const [q, query] = useState(""),
     [status, setStatus] = useState(""),
     [mode, tab] = useState<Mode>(
-      desk.entry?.match(/^lab(-\d+)?$/)
-        ? "Agent lab traces"
-        : desk.entry === "cost"
-          ? "Cost & usage"
-          : desk.entry === "review"
-            ? "Review queue"
-            : "Timeline",
+      desk.entry?.match(/^(live|app)(-\d+)?$/)
+        ? "Live apps"
+        : desk.entry?.match(/^lab(-\d+)?$/)
+          ? "Agent lab traces"
+          : desk.entry === "cost"
+            ? "Cost & usage"
+            : desk.entry === "review"
+              ? "Review queue"
+              : "Timeline",
     ),
     [id, set] = useState<number>(Number(desk.entry) || 0),
     [sort, order] = useState("Newest");
@@ -133,15 +138,17 @@ export default function Explorer({ desk }: PageProps) {
       category="Observe / Private workspace"
       title="Trace explorer"
       description={
-        data
-          ? "Showing " +
-            runs.length +
-            " of " +
-            data.total +
-            (task ? " " + kinds[task] + " runs and " : " project runs and ") +
-            data.investigations.length +
-            " workspace investigations."
-          : "Loading run history…"
+        mode === "Live apps"
+          ? "Inspect external spans, model usage, retries and linked requests."
+          : data
+            ? "Showing " +
+              runs.length +
+              " of " +
+              data.total +
+              (task ? " " + kinds[task] + " runs and " : " project runs and ") +
+              data.investigations.length +
+              " workspace investigations."
+            : "Loading run history…"
       }
       error={error}
       busy={busy || refreshing}
@@ -150,7 +157,7 @@ export default function Explorer({ desk }: PageProps) {
           <button aria-label="Refresh traces" onClick={() => desk.load()}>
             <RefreshCw />
           </button>
-          {mode !== "Agent lab traces" && (
+          {mode !== "Agent lab traces" && mode !== "Live apps" && (
             <button
               disabled={!rows.length}
               onClick={() => saveFile("relay-traces", rows)}
@@ -178,7 +185,9 @@ export default function Explorer({ desk }: PageProps) {
               Run an agent <ArrowUpRight />
             </button>
           </div>
-          {mode === "Agent lab traces" ? (
+          {mode === "Live apps" ? (
+            <Live desk={desk} />
+          ) : mode === "Agent lab traces" ? (
             <LabHistory items={data.investigations} desk={desk} />
           ) : (
             <>

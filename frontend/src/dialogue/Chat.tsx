@@ -33,7 +33,12 @@ type Item = {
   size: number;
   archived: boolean;
 };
-type Thread = Item & { config: Revision; turns: Turn[] };
+type Thread = Item & {
+  config: Revision;
+  turns: Turn[];
+  parent?: number;
+  inherited: { id: number; question: string; answer: string }[];
+};
 export default function Chat({ desk }: PageProps) {
   const { data, refreshing, post, busy, error } = useData<{ threads: Item[] }>(
     "dialogues",
@@ -55,6 +60,8 @@ export default function Chat({ desk }: PageProps) {
     [loading, wait] = useState(false),
     [memory, remember] = useState(3),
     [problem, warn] = useState("");
+  const [included, selectTurns] = useState<number[]>(),
+    [fork, chooseFork] = useState(0);
   const [settings, toggle] = useState(false),
     [title, rename] = useState("");
   const composer = useRef<HTMLTextAreaElement>(null);
@@ -69,7 +76,25 @@ export default function Chat({ desk }: PageProps) {
     agents.find((r) => available.some((a) => a.published === r.id)) ??
     agents[0];
   const threads = data?.threads.filter((x) => x.archived === archive) ?? [];
+  const prior = thread
+    ? [
+        ...thread.inherited,
+        ...thread.turns
+          .filter((t) => t.run.passed)
+          .map((t) => ({
+            id: t.run.id,
+            question: t.question,
+            answer: String(t.run.output.answer),
+          })),
+      ]
+    : [];
+  const automatic = memory ? prior.slice(-memory).map((t) => t.id) : [];
+  const selection = included ?? automatic;
+  const other = agents.filter(
+    (r) => r.agent === thread?.config.agent && r.id !== thread?.revision,
+  );
   const task = {
+    include: included,
     thread: thread?.id,
     revision: agent?.id,
     text: message,
@@ -85,6 +110,8 @@ export default function Chat({ desk }: PageProps) {
   }
   function display(t?: Thread) {
     show(t);
+    selectTurns(undefined);
+    chooseFork(0);
     desk.remember(t ? "thread-" + t.id : undefined);
     rename(t?.title ?? "");
     update("");
@@ -271,6 +298,96 @@ export default function Chat({ desk }: PageProps) {
                 )}
               </div>
             </header>
+            {thread?.parent && (
+              <button onClick={() => open(thread.parent!)}>
+                Source conversation #{thread.parent} · {thread.inherited.length}{" "}
+                inherited turns
+              </button>
+            )}
+            {thread && !!prior.length && (
+              <details className="wb-indent">
+                <summary>
+                  Conversation memory · {selection.length} selected
+                </summary>
+                <p>
+                  Only checked turns are available. Choose up to {memory}. Your
+                  next preview shows the text separately from retrieved
+                  passages.
+                </p>
+                {prior.slice(-60).map((turn) => (
+                  <label className="wb-check" key={turn.id}>
+                    <input
+                      type="checkbox"
+                      aria-label={"Include turn #" + turn.id}
+                      disabled={
+                        disabled ||
+                        (!selection.includes(turn.id) &&
+                          selection.length >= memory)
+                      }
+                      checked={selection.includes(turn.id)}
+                      onChange={() => {
+                        selectTurns(
+                          selection.includes(turn.id)
+                            ? selection.filter((n) => n !== turn.id)
+                            : [...selection, turn.id],
+                        );
+                        inspect(undefined);
+                      }}
+                    />
+                    #{turn.id} · {turn.question.slice(0, 120)}
+                  </label>
+                ))}
+                <div className="wb-row start">
+                  <button
+                    onClick={() => {
+                      selectTurns(undefined);
+                      inspect(undefined);
+                    }}
+                  >
+                    Use recent turns
+                  </button>
+                  <button
+                    onClick={() => {
+                      selectTurns([]);
+                      inspect(undefined);
+                    }}
+                  >
+                    Exclude all
+                  </button>
+                </div>
+                {!!other.length && (
+                  <div className="wb-row">
+                    <label>
+                      Continue with version
+                      <select
+                        value={fork || other[0].id}
+                        onChange={(e) => chooseFork(+e.target.value)}
+                      >
+                        {other.map((r) => (
+                          <option value={r.id} key={r.id}>
+                            {versionName(r)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      disabled={disabled}
+                      onClick={async () => {
+                        const branch = await post<Thread>({
+                          op: "fork",
+                          thread: thread.id,
+                          revision: fork || other[0].id,
+                          include: selection,
+                        });
+                        if (branch) display(branch);
+                      }}
+                    >
+                      Start linked chat
+                    </button>
+                  </div>
+                )}
+              </details>
+            )}
             {settings && (
               <div className="wb-indent">
                 {thread && (
@@ -362,6 +479,7 @@ export default function Chat({ desk }: PageProps) {
                       value={memory}
                       onChange={(e) => {
                         remember(Number(e.target.value));
+                        selectTurns(undefined);
                         inspect(undefined);
                       }}
                     >

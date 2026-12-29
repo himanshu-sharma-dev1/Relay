@@ -21,6 +21,10 @@ def summarize(job):
     return {
         "id": job.id,
         "client": job.grant.name,
+        "application": job.grant.application_id,
+        "correlation_id": job.correlation_id,
+        "session_id": job.session_id,
+        "traces": [r.pk for r in job.reported_traces.all()],
         "request_id": job.request_id,
         "agent": revision.agent.name,
         "version": revision.version,
@@ -40,6 +44,7 @@ def visible_invocations(ws, actor):
         Invocation.objects.filter(grant__workspace=ws, grant__revision__agent__workspace=ws)
         .filter(Q(run__isnull=True) | Q(run__in=history_for(ws, actor)))
         .select_related("grant__revision__agent", "run")
+        .prefetch_related("reported_traces")
         .order_by("-id")
     )
 

@@ -144,7 +144,10 @@ function App() {
                   <Section
                     desk={desk}
                     key={
-                      view + (view === "developer" ? (desk.entry ?? "") : "")
+                      view +
+                      (view === "developer" || view === "traces"
+                        ? (desk.entry ?? "")
+                        : "")
                     }
                   />
                 </Suspense>

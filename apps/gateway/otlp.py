@@ -50,7 +50,8 @@ def attributes(span):
             "output": count("gen_ai.usage.output_tokens"),
         }
     if "http.request.method" in fields or "http.method" in fields:
-        return {"kind": "http"}
+        status = count("http.response.status_code") or count("http.status_code")
+        return {"kind": "http", **({"status": status} if status else {})}
     return {"kind": "chain" if not span.parent_span_id else "step"}
 
 
@@ -118,13 +119,18 @@ def merge(grant, key, items):
     )
     if not created and trace.payload.get("format") != "otlp":
         raise Stale("This trace ID already belongs to a different submission.")
+    added = False
     for span_id, entry in items:
         if span_id in trace.fragments and trace.fragments[span_id] != entry:
             raise Stale("A span ID was reused with different evidence.")
+        added |= span_id not in trace.fragments
         trace.fragments[span_id] = entry
+    if not added:
+        return
     check(len(trace.fragments) <= 150, "A trace can contain up to 150 spans.")
     trace.payload = tree(trace.fragments)
     trace.save(update_fields=["payload", "fragments"])
+    trace.changes.create()
 
 
 @api_view(["POST"])

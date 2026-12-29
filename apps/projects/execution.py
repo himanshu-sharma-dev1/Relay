@@ -1,19 +1,16 @@
 """Shared preparation for browser, hosted projects and pinned agent runs."""
 
-from collections import Counter
 from dataclasses import dataclass
-from time import monotonic
 
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
-from apps.builds.models import Build
 from apps.builds.services import visible
 from apps.investigations.providers import Unavailable
 
 from . import handoffs, sources
 from .access import history_for
+from .agent_reads import read
 from .contracts import PROMPTS
-from .knowledge import retrieve
 from .profiles import profile
 from .registry import get_revision
 from .runtime import stages
@@ -29,6 +26,7 @@ class Task:
     signature: str
     revision: object
     spans: list
+    plan: dict | None = None
 
 
 def inspect(ws, actor, body):
@@ -41,23 +39,24 @@ def inspect(ws, actor, body):
     if not rev:
         return Task(project, watch, data, label, signature, None, [])
     spans = []
-    for tool in rev.config["tools"]:
-        at = monotonic()
-        if tool == "knowledge":
-            query = data.get("text") or rev.prompt
-            data["references"] = retrieve(ws, query, rev.config["documents"])
-        if tool == "builds":
-            statuses = (
-                Build.objects.filter(watch__in=visible(ws))
-                .order_by("-updated")
-                .values_list("conclusion", flat=True)[:50]
-            )
-            data["recent_builds"] = dict(Counter(s or "running" for s in statuses))
-        if tool == "queue":
-            data["open_requests"] = dict(
-                Counter(i["project"] for i in sources.items(ws) if i.get("reviewed") is False)
-            )
-        spans.append({"label": "Read " + tool, "ms": round((monotonic() - at) * 1000, 2)})
+    plan = None
+    if body.get("plan") is not None:
+        from .selection import resolve
+
+        plan = resolve(ws, actor, rev, signature, body["plan"])
+        check(
+            not plan["partial"] or body.get("partial") is True,
+            "Confirm use of partial evidence first.",
+        )
+    for tool in plan["tools"] if plan else rev.config["tools"]:
+        step = read(ws, actor, rev, data, tool)
+        check(
+            step["status"] in ("ok", "empty") or plan and plan["partial"],
+            "A selected read failed. Check the source and review tool access.",
+        )
+        spans.append(step)
+    if plan:
+        check(digest(data) == plan["data"], "Read results changed. Choose the tools again.")
     if body.get("previous"):
         check(
             project == "assistant"
@@ -71,7 +70,7 @@ def inspect(ws, actor, body):
             "Choose a run from this version.",
         )
         data["previous_answer"] = prior.report["output"]
-    return Task(project, watch, data, label, digest([signature, data]), rev, spans)
+    return Task(project, watch, data, label, digest([signature, data]), rev, spans, plan)
 
 
 def process_stages(ws, actor, task, body, guard=None, **options):
@@ -107,7 +106,21 @@ def process_stages(ws, actor, task, body, guard=None, **options):
             report["source_digest"] = digest([task.project, task.data["text"]])
         if "references" in task.data:
             report["references"] = task.data["references"]
+    if task.plan:
+        report["selection"] = {
+            "tools": task.plan["tools"],
+            "events": task.plan["events"],
+            "partial": task.plan["partial"],
+        }
+    retained = None
+    if body.get("remember") is True:
+        retained = {
+            "text": task.data.get("text", ""),
+            "key": body.get("key") or "",
+            "context": task.data,
+        }
     run = ws.project_runs.create(
+        retained_input=retained,
         actor=actor,
         project=task.project,
         source=task.label,

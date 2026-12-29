@@ -15,7 +15,15 @@ export default function Requests({
     [filter, select] = useState("");
   const rows = items.filter(
     (x) =>
-      [x.client, x.agent, x.model, x.request_id, x.run && "#" + x.run]
+      [
+        x.client,
+        x.agent,
+        x.model,
+        x.request_id,
+        x.session_id,
+        x.correlation_id,
+        x.run && "#" + x.run,
+      ]
         .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()) &&
@@ -84,6 +92,18 @@ export default function Requests({
           <div>
             <b>{row.client}</b>
             <code>{row.request_id}</code>
+            {row.session_id && <small>Session {row.session_id}</small>}
+            {row.correlation_id && (
+              <small>Correlation {row.correlation_id}</small>
+            )}
+            {row.traces.map((id) => (
+              <button
+                key={id}
+                onClick={() => desk.jump("traces", "live-" + id)}
+              >
+                App trace #{id}
+              </button>
+            ))}
             <small>
               {stamp(row.created)} · {row.agent} v{row.version}
             </small>

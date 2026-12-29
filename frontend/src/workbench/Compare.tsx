@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FlaskConical, ArrowLeftRight } from "lucide-react";
 import type { PageProps } from "../operations/shared";
 import type { Agent, Revision, Source } from "./shared";
+import { PairedRun } from "./Playground";
 import "./prompts.css";
 
 function words(a: string, b: string) {
@@ -148,6 +149,7 @@ export default function Compare({
       ) : (
         <p>Same model settings, variables, sources, tools and output fields.</p>
       )}
+      <PairedRun key={a.id + "-" + b.id} desk={desk} a={a} b={b} />
       <div className="wb-row">
         <small>Use a labeled dataset to measure the difference.</small>
         <button

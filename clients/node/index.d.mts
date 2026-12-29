@@ -1,6 +1,21 @@
 export type Kind =
   "step" | "chain" | "model" | "tool" | "check" | "http" | "retrieval";
-export type ModelUsage = { model?: string; input?: number; output?: number };
+export type Context = {
+  session_id?: string;
+  correlation_id?: string;
+  invocation?: number;
+};
+export type ModelUsage = {
+  status?: number;
+  attempt?: number;
+  node?: string;
+  cached?: number;
+  reasoning?: number;
+  first_token_ms?: number;
+  model?: string;
+  input?: number;
+  output?: number;
+};
 export type Span = <T>(
   name: string,
   kind: Kind,
@@ -15,7 +30,7 @@ export type Event = ModelUsage & {
   kind?: Kind;
   failed?: boolean;
 };
-export type Trace = {
+export type Trace = Context & {
   name: string;
   ms: number;
   trace_id: string;
@@ -29,6 +44,9 @@ export type Confirmation = {
   spans: number;
 };
 export type Result = {
+  invocation: number;
+  session_id: string;
+  correlation_id: string;
   request_id: string;
   run_id: number;
   model: string;
@@ -60,6 +78,7 @@ export class RelayClient {
   });
   status(): Promise<{
     id: number;
+    application: number | null;
     name: string;
     kind: "invoke" | "ingest";
     enabled: boolean;
@@ -68,12 +87,34 @@ export class RelayClient {
     revision: number | null;
     task: string | null;
   }>;
-  invoke(text: string, requestId: string): Promise<Result>;
+  observe<T>(
+    name: string,
+    kind: Kind,
+    task: (span: Span) => T | Promise<T>,
+    attributes?: ModelUsage,
+  ): Promise<T>;
+  middleware(
+    prefixes: string[],
+  ): (
+    request: { url?: string },
+    response: {
+      statusCode: number;
+      writableFinished: boolean;
+      once: (event: string, fn: () => void) => unknown;
+    },
+    next: () => void,
+  ) => unknown;
+  invoke(
+    text: string,
+    requestId: string,
+    context?: Omit<Context, "invocation">,
+  ): Promise<Result>;
   receipt(requestId: string): Promise<Result>;
   submit(payload: Trace): Promise<Confirmation>;
   trace<T>(
     name: string,
     execute: (span: Span) => T | Promise<T>,
     traceId?: string,
-  ): Promise<{ result: T; receipt: Confirmation }>;
+    context?: Context,
+  ): Promise<{ result: T; receipt: Confirmation | null; error?: string }>;
 }

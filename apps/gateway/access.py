@@ -19,6 +19,7 @@ from apps.projects.sources import check
 from apps.workspaces.models import Membership
 from apps.workspaces.personal import ACTOR
 
+from . import applications
 from .activity import activity, summarize, visible_invocations
 from .models import Grant
 from .telemetry import recent
@@ -40,6 +41,8 @@ def details(grant):
         "id": grant.id,
         "name": grant.name,
         "kind": grant.kind,
+        "application": grant.application_id,
+        "checked": grant.checked,
         "enabled": enabled(grant),
         "agent": v.agent.name if v else None,
         "version": v.version if v else None,
@@ -60,9 +63,12 @@ def issue(ws, body):
             revision.agent.published_id == revision.pk and revision.agent.project != "devops",
             "Publish a text agent before granting access.",
         )
+    app = (
+        applications.find(ws, body["application"]) if body.get("application") is not None else None
+    )
     secret = "rly_" + secrets.token_urlsafe(32)
     grant = ws.grants.create(
-        name=name.strip(), kind=kind, revision=revision, digest=fingerprint(secret)
+        name=name.strip(), application=app, kind=kind, revision=revision, digest=fingerprint(secret)
     )
     response = Response({"id": grant.pk, "secret": secret})
     response["Cache-Control"] = "no-store"
@@ -111,6 +117,7 @@ def developer(request):
         )
         return Response(
             {
+                "applications": applications.portfolio(ws),
                 "clients": [
                     {
                         **details(g),
@@ -127,6 +134,10 @@ def developer(request):
         )
     body = request.data
     check(isinstance(body, dict), "Choose an access operation.")
+    if body.get("op") == "application":
+        return applications.register(ws, body)
+    if body.get("op") == "assign":
+        return applications.attach(ws, body)
     if body.get("op") == "issue":
         return issue(ws, body)
     key = body.get("id")

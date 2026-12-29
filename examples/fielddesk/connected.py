@@ -14,11 +14,18 @@ def clean(text):
 
 
 def run(agent, monitor, text, request_id):
-    with monitor.trace("Fielddesk triage") as trace:
+    app = agent.status().get("application")
+    tags = (
+        {"session_id": "fielddesk-python", "correlation_id": request_id}
+        if app and monitor.status().get("application") == app
+        else {}
+    )
+    with monitor.trace("Fielddesk triage", **tags) as trace:
         with trace.span("Triage", "chain"):
             question = clean(text)
             with trace.span("Invoke published agent", "http"):
-                result = agent.invoke(question, request_id=request_id)
+                result = agent.invoke(question, request_id=request_id, **tags)
+                trace.link(result)
             with trace.span("Verify saved receipt", "check"):
                 receipt = agent.receipt(request_id)
                 if result != receipt:
@@ -28,7 +35,8 @@ def run(agent, monitor, text, request_id):
         "response": result["output"],
         "passed": result["passed"],
         "receipt_verified": True,
-        "trace": trace.receipt["trace_id"],
+        "trace": trace.receipt["trace_id"] if trace.receipt else None,
+        "trace_error": trace.error,
     }
 
 

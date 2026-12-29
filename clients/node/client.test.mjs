@@ -67,3 +67,35 @@ test("nested spans exclude application inputs and returns", async (t) => {
   assert.equal(wire.spans[0].failed, true);
   assert.ok(!JSON.stringify(wire).includes("HIDDEN_REASON"));
 });
+test("parallel context and exporter outages preserve the app result", async (t) => {
+  const client = await local(t, (req, res) => {
+    res.writeHead(503);
+    res.end();
+  });
+  let envelope;
+  client.submit = async (body) => {
+    envelope = body;
+    throw Error("offline");
+  };
+  const call = await client.trace(
+    "Checkout",
+    async (span) => {
+      return Promise.all(
+        ["read", "write"].map((label) =>
+          span(label, "chain", async () =>
+            client.observe("tool", "tool", async () => label),
+          ),
+        ),
+      );
+    },
+    "demo",
+    { session_id: "sandbox", correlation_id: "receipt" },
+  );
+  assert.deepEqual(call.result, ["read", "write"]);
+  assert.equal(call.receipt, null);
+  assert.equal(call.error, "Trace export failed");
+  assert.equal(envelope.session_id, "sandbox");
+  for (const child of envelope.spans.filter((s) => s.kind === "tool"))
+    assert.equal(envelope.spans[child.parent].kind, "chain");
+  assert.equal(envelope.spans.length, 4);
+});

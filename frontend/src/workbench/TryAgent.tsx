@@ -4,6 +4,7 @@ import { useData, type PageProps } from "../operations/shared";
 import type { Run, State } from "../projects/types";
 import { Output, Trace, Checks } from "../projects/Results";
 import { useExecution, Progress } from "../projects/useExecution";
+import { Inputs, Planner } from "./Playground";
 import type { Revision } from "./shared";
 
 export default function TryAgent({
@@ -18,6 +19,9 @@ export default function TryAgent({
   } = useData<State>("projects", desk);
   const stream = useExecution(desk);
   const busy = submitting || stream.busy;
+  const [remember, keep] = useState(false),
+    [plan, choose] = useState<string>(),
+    [partial, accept] = useState(false);
   const [text, write] = useState(""),
     [key, select] = useState(""),
     [previous, usePrevious] = useState<number>();
@@ -31,6 +35,9 @@ export default function TryAgent({
     key,
     text: key ? "" : text,
     previous,
+    remember,
+    plan,
+    partial,
   };
   async function invoke() {
     const answer = await stream.invoke({
@@ -44,6 +51,8 @@ export default function TryAgent({
     }
   }
   function reset() {
+    choose(undefined);
+    accept(false);
     inspect(undefined);
     result(undefined);
   }
@@ -56,7 +65,38 @@ export default function TryAgent({
           </h3>
           <small>{agent.model || data?.model}</small>
         </div>
-        <p>{agent.prompt}</p>
+        {agent.template ? (
+          <div className="wb-two">
+            <article className="wb-indent">
+              <b>Source template</b>
+              <p>{agent.template.source}</p>
+              <pre>{JSON.stringify(agent.template.values, null, 2)}</pre>
+            </article>
+            <article className="wb-indent">
+              <b>Rendered instructions</b>
+              <p>{agent.prompt}</p>
+            </article>
+          </div>
+        ) : (
+          <p>{agent.prompt}</p>
+        )}
+        <small>
+          {agent.fields.length
+            ? "Required fields · " + agent.fields.join(", ") + " · "
+            : ""}
+          {agent.judge ? "Judge · " + agent.judge_model : "No model judge"}
+        </small>
+        <Inputs
+          desk={desk}
+          agent={agent}
+          busy={busy}
+          pick={(row) => {
+            write(row.text);
+            select(row.key);
+            usePrevious(undefined);
+            reset();
+          }}
+        />
         {agent.project !== "assistant" && (
           <label>
             Source
@@ -123,6 +163,40 @@ export default function TryAgent({
             />
           </label>
         )}
+        <label className="wb-check">
+          <input
+            type="checkbox"
+            disabled={busy}
+            checked={remember}
+            onChange={(e) => {
+              keep(e.target.checked);
+              inspect(undefined);
+            }}
+          />
+          Save the inspected input privately for replay and evaluation
+        </label>
+        {data?.ready && agent.tools.length > 0 && (!!key || !!text.trim()) && (
+          <Planner
+            key={key + "|" + text}
+            agent={agent}
+            busy={busy}
+            input={input}
+            onPlan={(value, partial) => {
+              choose(value);
+              accept(!!partial);
+              inspect(undefined);
+              result(undefined);
+            }}
+          />
+        )}
+        {plan && (
+          <small>
+            {partial
+              ? "Partial evidence accepted"
+              : "Using agent-selected reads"}{" "}
+            · inspect the final context before generation.
+          </small>
+        )}
         <button
           disabled={
             busy || (!key && (!text.trim() || agent.project === "devops"))
@@ -137,6 +211,10 @@ export default function TryAgent({
         </button>
         {preview && (
           <>
+            <small>
+              {JSON.stringify(preview.data).length} context characters ·
+              evidence {preview.signature.slice(0, 12)}
+            </small>
             <pre>{JSON.stringify(preview.data, null, 2)}</pre>
             <p>
               Send this context and the saved instructions to Google.{" "}
@@ -164,6 +242,9 @@ export default function TryAgent({
           <Output desk={desk} run={run} />
           <Checks run={run} />
           <Trace run={run} />
+          <button onClick={() => desk.jump("traces", run.id)}>
+            Open trace #{run.id}
+          </button>
         </>
       )}
       {!!saved.length && (

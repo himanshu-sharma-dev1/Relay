@@ -4,6 +4,19 @@
 
 Use the paired [Developer hub](http://127.0.0.1:1654/?view=developer) on the same machine. This is a private development API. The sample automation workspace on port 8765 has no access to private agent credentials.
 
+## Trace a request across processes
+
+1. In **Clients** choose **Register application**, enter a service name and choose its environment. Issue a trace key. Select **Test key**, then **Send trace ping**. Open **Watch app traces** to find the labeled connectivity check. These actions use no model calls.
+2. To run a hosted agent as well, select the same application and issue a second key with permission to invoke the published version. Keep each key in the server environment. The [Python](../examples/fielddesk/connected.py) and [Node](../examples/fielddesk/connected.mjs) examples check that both keys belong to the same app before adding an invocation link.
+3. Use a fresh stable request ID. Keep the session and correlation IDs fixed on retries. The client sends the returned invocation number and those same IDs with its trace. Relay validates the application, workspace and both identifiers. Legacy keys remain unassigned until you explicitly attach them. The assignment also places historical events in that application.
+4. In [Live apps](http://127.0.0.1:1654/?view=traces&focus=live) select a trace to pause, inspect a child operation and follow the receipt. A received trace describes client timing. The linked project run accounts for Relay generation. A verified destination requires its own read. Use **Show updates** to resume.
+
+The window contains up to 100 matching traces. Timing percentiles use one duration per completed root. Usage comes from model spans with reported counts and a matching price. Cached and reasoning counts are breakdowns. The Python Gemini wrapper adds separately reported thought tokens to output once. The wrapper only measures time to first text when an actual text chunk arrives. Costs use the standard text estimate and exclude special pricing. The SDK never sends message bodies by default.
+
+Optional links use `session_id`, `correlation_id` and the integer `invocation` returned by the SDK. Keep these identifiers free of personal text. Span metadata supports `node`, `attempt`, an error category, HTTP `status`, and model `first_token_ms`, `cached` and `reasoning`. The [ASGI and Django adapters](../clients/python/relay_sdk/middleware.py) require route prefixes. The [Gemini wrapper](../clients/python/relay_sdk/gemini.py) accepts an existing server-side Google client. The Integration guide includes snippets for both.
+
+Python automatic export sets `trace.error` when delivery fails. Retry the frozen envelope with `trace.send()`. Node returns the function result with a null receipt and an error on export failure. Direct calls to `submit` still surface errors. Do not run the business operation again just to repair telemetry.
+
 ## Choose a permission
 
 | Permission | Operations | What the caller can learn |

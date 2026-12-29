@@ -1,4 +1,22 @@
+export type Application = {
+  id: number;
+  name: string;
+  environment: string;
+  created: string;
+  issued?: string;
+  checked?: string;
+  first_request?: string;
+  first_trace?: string;
+  first_read?: string;
+};
+export type LinkContext = {
+  application: number | null;
+  session_id: string;
+  correlation_id: string;
+};
 export type Access = {
+  application: number | null;
+  checked?: string;
   records: number;
   id: number;
   name: string;
@@ -12,7 +30,13 @@ export type Access = {
   last: string | null;
   created: string;
 };
-export type External = {
+export type External = LinkContext & {
+  invocation: number | null;
+  run: number | null;
+  reads: number;
+  replays: number;
+  agent?: string;
+  version?: number;
   format?: "otlp";
   incomplete?: boolean;
   id: number;
@@ -30,12 +54,20 @@ export type External = {
     parent: number | null;
     failed: boolean;
     model?: string;
+    cached?: number;
+    reasoning?: number;
+    first_token_ms?: number;
+    status?: number;
+    attempt?: number;
+    error?: string;
+    node?: string;
     input?: number;
     output?: number;
     usd?: number;
   }[];
 };
-export type Invocation = {
+export type Invocation = LinkContext & {
+  traces: number[];
   id: number;
   client: string;
   request_id: string;
@@ -51,6 +83,7 @@ export type Invocation = {
   replays: number;
 };
 export type Connections = {
+  applications: Application[];
   clients: Access[];
   traces: External[];
   requests: Invocation[];

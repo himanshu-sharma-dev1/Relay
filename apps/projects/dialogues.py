@@ -1,6 +1,6 @@
 """Private conversations with explicit, bounded, inspectable follow-up context."""
 
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_protect
 from rest_framework.decorators import api_view, permission_classes
@@ -10,7 +10,7 @@ from rest_framework.response import Response
 from . import registry
 from .access import owner
 from .execution import inspect, process
-from .models import Conversation
+from .models import Conversation, Exchange
 from .sources import check, digest
 from .views import serialize
 
@@ -32,6 +32,12 @@ def detail(thread):
     return {
         **info(thread),
         "config": registry.serialize(thread.revision),
+        "parent": thread.parent_id,
+        "inherited": [
+            {"id": t.run_id, "question": t.question, "answer": t.run.report["output"]["answer"]}
+            for t in eligible(thread)
+            if t.run_id in thread.inherited
+        ],
         "turns": [
             {"question": x.question, "run": serialize(x.run), "memory": x.memory}
             for x in reversed(list(turns))
@@ -42,6 +48,37 @@ def detail(thread):
 def get_thread(qs, pk):
     check(type(pk) is int and 0 < pk < 2**63, "Choose a conversation.")
     return get_object_or_404(qs, pk=pk)
+
+
+def eligible(thread):
+    return (
+        Exchange.objects.filter(
+            Q(conversation=thread) | Q(run_id__in=thread.inherited),
+            conversation__actor=thread.actor,
+            conversation__revision__agent_id=thread.revision.agent_id,
+            run__actor=thread.actor,
+            run__workspace=thread.revision.agent.workspace,
+            run__report__passed=True,
+        )
+        .select_related("run")
+        .order_by("-id")[:64]
+    )
+
+
+def selected(thread, body, size):
+    choices = list(eligible(thread))
+    if "include" not in body:
+        return choices[:size]
+    ids = body["include"]
+    check(
+        isinstance(ids, list)
+        and len(ids) <= size
+        and all(type(i) is int for i in ids)
+        and len(set(ids)) == len(ids)
+        and set(ids) <= {x.run_id for x in choices},
+        "Select up to four checked turns from this conversation.",
+    )
+    return [x for x in choices if x.run_id in ids]
 
 
 def context(ws, actor, thread, body):
@@ -57,11 +94,7 @@ def context(ws, actor, thread, body):
         last = thread.exchanges.order_by("-id").values_list("id", flat=True).first()
         task.label = f"Chat #{thread.id}"
         if size:
-            prior = (
-                thread.exchanges.filter(run__report__passed=True)
-                .select_related("run")
-                .order_by("-id")[:size]
-            )
+            prior = selected(thread, body, size)
             history = [
                 {"question": t.question[:1400], "answer": t.run.report["output"]["answer"][:1400]}
                 for t in reversed(list(prior))
@@ -94,6 +127,22 @@ def dialogues(request):
     check(isinstance(body, dict), "Provide a chat request.")
     op = body.get("op")
     thread = get_thread(qs, body["thread"]) if body.get("thread") is not None else None
+    if op == "fork":
+        check(thread, "Select an existing conversation.")
+        revision = registry.get_revision(ws, body.get("revision"))
+        check(
+            revision.agent_id == thread.revision.agent_id and revision.pk != thread.revision_id,
+            "Choose a different version of the same agent.",
+        )
+        inherited = [x.run_id for x in selected(thread, body, 4)]
+        branch = Conversation.objects.create(
+            revision=revision,
+            actor=actor,
+            parent=thread,
+            inherited=inherited,
+            title=(thread.title[:97] + f" · v{revision.version}"),
+        )
+        return Response(detail(branch))
     if op in ("archive", "restore", "rename"):
         check(thread, "Choose a conversation.")
         if op == "rename":

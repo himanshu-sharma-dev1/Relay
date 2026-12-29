@@ -6,6 +6,14 @@
 
 A developer with an existing Django service, Node backend or LangGraph agent can keep that application running in its own process. They can either call a published Relay agent or send observations about their existing agent. A request should be visible in Relay while work is happening, with a link back to the client’s receipt.
 
+## MVP status
+
+Implemented in Developer hub and **Trace explorer → Live apps**. Register an app for each environment. Issue one key per capability. Test a key, send a synthetic trace ping or run the linked examples. The event feed uses a persisted change cursor with a 100-trace window and visible-tab polling. The filter bar includes application, environment, session, correlation, outcome, model, linked task, agent, version, time and signals. Latency excludes incomplete traces. The zoomable waterfall links back to the exact client request and project run when both clients present matching context.
+
+Python and Node clients preserve caller results on automatic export failure. The Python package includes an optional Google GenAI wrapper, Django and ASGI middleware and LangChain callbacks. The Node client includes async context propagation and HTTP middleware. A trace exporter may report an error even when the request succeeded. Exact SDK metadata, usage semantics and replay instructions are in the [developer guide](DEVELOPER.md).
+
+The MVP uses a session ID on stored events. There is no dedicated analytics store, background agent daemon or remote key broker. Streaming the live index over SSE, off-machine SDK access and global alert subscriptions remain later work. The implementation plan below also describes that later work.
+
 ## Existing surface
 
 The [gateway](../apps/gateway/views.py) supports status, invocation, receipt lookup and trace ingestion under `/api/v1/sdk/`. The [OTLP receiver](../apps/gateway/otlp.py) accepts uncompressed protobuf over HTTP at `/api/v1/otlp/v1/traces`. Client grants separate invocation and ingestion. Invocation keys bind to a published revision. Revocation preserves historical activity. A client reading an invocation confirms Relay stored it. Only a separate destination check confirms delivery.

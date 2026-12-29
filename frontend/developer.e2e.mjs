@@ -3,6 +3,10 @@ import { RelayClient } from "../clients/node/index.mjs";
 import { processTicket } from "../examples/fielddesk/connected.mjs";
 export async function testClients({ page, button, sizes }) {
   await button("Developer hub").click();
+  await button("Register application").click();
+  await page.getByLabel("Application name").fill("Parcel service");
+  await button("Save application").click();
+  await page.getByText(/0 active keys\. Use an invocation/).waitFor();
   await page.getByLabel("Client name").fill("Triage app");
   await page
     .getByRole("combobox", { name: /Permission/ })
@@ -12,6 +16,8 @@ export async function testClients({ page, button, sizes }) {
   const token = await page.getByLabel("New client key").inputValue();
   await button("Test key").click();
   await page.getByText("Connected · Triage app").waitFor();
+  await button("Send trace ping").click();
+  await page.getByText(/Connectivity check stored/).waitFor();
   await button("Done").click();
   await button("Request tester").click();
   await page.getByLabel("Client key", { exact: true }).fill(token);
@@ -50,15 +56,20 @@ export async function testClients({ page, button, sizes }) {
   const client = new RelayClient({ key: issued, port });
   const trace = new RelayClient({ key: token, port });
   const question = "Report a damaged parcel";
+  const tags = { correlation_id: "cart-42", session_id: "support-call" };
   const { result, receipt } = await processTicket(
     client,
     trace,
     question,
     "node-package-01",
+    tags,
   );
   assert.equal(receipt.spans, 4);
   assert.equal(result.passed, true);
-  assert.deepEqual(await client.invoke(question, "node-package-01"), result);
+  assert.deepEqual(
+    await client.invoke(question, "node-package-01", tags),
+    result,
+  );
   await assert.rejects(
     client.invoke("A different request", "node-package-01"),
     { status: 409 },
@@ -68,6 +79,26 @@ export async function testClients({ page, button, sizes }) {
   await page.getByText("1 receipt read", { exact: true }).waitFor();
   await page.getByText(/1 replay$/).waitFor();
   await sizes("client-requests");
+  await button("App trace #" + receipt.id).click();
+  await page.getByText("Correlation cart-42").waitFor();
+  await page.getByLabel("Waterfall zoom").selectOption("2");
+  await sizes("app-trace");
+  await button("Show all app traces").click();
+  await button("Pause updates").click();
+  await page.getByText("Inspection paused").waitFor();
+  await trace.submit({
+    trace_id: "check-live",
+    name: "Delayed app trace",
+    ms: 3,
+    spans: [{ name: "Verify receipt", kind: "tool", failed: true, ms: 2 }],
+  });
+  await button("Show 1 update").click();
+  await page.getByRole("heading", { name: "Delayed app trace" }).waitFor();
+  await page.getByLabel("Signal", { exact: true }).selectOption("tool");
+  await page.getByText(/Latest 1 of 1 matching app traces/).waitFor();
+  await button("Reset filters").click();
+  await page.getByRole("button", { name: /Fielddesk · Node.js/ }).click();
+  await page.getByRole("button", { name: /Request #.*1 read/ }).click();
   await button("Trace #" + result.run_id).click();
   await button("Inspect run " + result.run_id).waitFor();
   await page.reload();

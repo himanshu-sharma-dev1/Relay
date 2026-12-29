@@ -1,7 +1,27 @@
 from django.db import models
 
 
+class Application(models.Model):
+    workspace = models.ForeignKey(
+        "workspaces.Workspace", related_name="client_apps", on_delete=models.CASCADE
+    )
+    name = models.CharField(max_length=70)
+    environment = models.CharField(max_length=16)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["workspace", "name", "environment"], name="application_per_environment"
+            )
+        ]
+
+
 class Grant(models.Model):
+    application = models.ForeignKey(
+        Application, null=True, related_name="grants", on_delete=models.CASCADE
+    )
+    checked = models.DateTimeField(null=True)
     workspace = models.ForeignKey(
         "workspaces.Workspace", related_name="grants", on_delete=models.CASCADE
     )
@@ -17,6 +37,9 @@ class Grant(models.Model):
 class Invocation(models.Model):
     grant = models.ForeignKey(Grant, on_delete=models.CASCADE, related_name="requests")
     request_id = models.CharField(max_length=96)
+    correlation_id = models.CharField(max_length=96, default="")
+    session_id = models.CharField(max_length=96, default="")
+    first_read = models.DateTimeField(null=True)
     fingerprint = models.CharField(max_length=64)
     reads = models.PositiveIntegerField(default=0)
     replays = models.PositiveIntegerField(default=0)
@@ -33,6 +56,11 @@ class Invocation(models.Model):
 class ExternalTrace(models.Model):
     grant = models.ForeignKey(Grant, on_delete=models.CASCADE, related_name="traces")
     trace_id = models.CharField(max_length=96)
+    invocation = models.ForeignKey(
+        Invocation, null=True, related_name="reported_traces", on_delete=models.SET_NULL
+    )
+    session_id = models.CharField(max_length=96, default="", db_index=True)
+    correlation_id = models.CharField(max_length=96, default="", db_index=True)
     payload = models.JSONField()
     fragments = models.JSONField(default=dict)
     created = models.DateTimeField(auto_now_add=True)
@@ -42,3 +70,10 @@ class ExternalTrace(models.Model):
             models.UniqueConstraint(fields=["grant", "trace_id"], name="trace_per_grant")
         ]
         ordering = ["-id"]
+
+
+class TraceChange(models.Model):
+    """One cursor entry for each new trace or late fragment, without duplicating its payload."""
+
+    trace = models.ForeignKey(ExternalTrace, related_name="changes", on_delete=models.CASCADE)
+    created = models.DateTimeField(auto_now_add=True)

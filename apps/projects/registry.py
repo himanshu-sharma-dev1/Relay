@@ -23,6 +23,8 @@ TOOLS = {
     "knowledge": "Search attached documents and provide citations",
     "builds": "Count recent GitHub Actions results",
     "queue": "Count outstanding Fielddesk requests",
+    "orders": "Read a synthetic order reference in the input",
+    "mcp_orders": "Look up a fictional parcel through the approved MCP server",
 }
 
 
@@ -66,6 +68,12 @@ def definition(ws, data):
         and len(set(tools)) == len(tools),
         "Select only the available read tools.",
     )
+    check(
+        "mcp_orders" not in tools
+        or ws.tool_approvals.filter(key="mcp_orders", enabled=True).exists(),
+        "Discover and approve the parcel reader under Tools first.",
+    )
+    check(not {"orders", "mcp_orders"}.issubset(tools), "Choose one order reader for this version.")
     keys = data.get("fields", [])
     check(
         isinstance(keys, list)

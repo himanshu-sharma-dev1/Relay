@@ -136,6 +136,40 @@ class TeamBrowserTest(StaticLiveServerTestCase):
         self.assertEqual(ws.project_runs.count(), 12)
         self.assertTrue(all(r.report["passed"] for r in ws.project_runs.all()))
 
+    @override_settings(
+        RELAY_PERSONAL=True, RELAY_ACTIONS_SOURCE="engineering", RELAY_GEMINI_KEY="fixture"
+    )
+    def test_feature_lab(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        from apps.workspaces.personal import ACTOR, ticket
+
+        user = get_user_model().objects.create_user(ACTOR)
+        ws = Workspace.objects.create(name="Feature lab", source="engineering")
+        Membership.objects.create(user=user, workspace=ws, role="manager")
+        usage = {"prompt_tokens": 80, "completion_tokens": 18}
+
+        def answer(provider, prompt, body, *args):
+            if "allowed" in body:
+                return {"tool": "knowledge"}, usage
+            return {
+                "answer": "Report within five days with a photo and order ID.",
+                "team": "Dispatch",
+                "citation": body["references"][0]["ref"],
+            }, usage
+
+        with (
+            TemporaryDirectory() as root,
+            patch("apps.projects.sources.folder", return_value=Path(root)),
+            patch("apps.projects.selection.structured", side_effect=answer),
+            patch("apps.projects.runtime.structured", side_effect=answer),
+        ):
+            self.exercise("feature-lab", RELAY_TEST_PAIR=ticket(user))
+        self.assertTrue(ws.tool_events.filter(tool="mcp_orders", status="ok").exists())
+        self.assertTrue(ws.project_runs.filter(retained_input__isnull=False).exists())
+
     @override_settings(RELAY_PERSONAL=True, RELAY_ACTIONS_SOURCE="engineering", RELAY_GEMINI_KEY="")
     def test_starter(self):
         from unittest.mock import patch

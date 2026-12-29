@@ -29,6 +29,7 @@ import {
   type Kind,
   type Knowledge,
 } from "./shared";
+import ToolBench from "./ToolBench";
 import TryAgent from "./TryAgent";
 import Instructions from "./Instructions";
 import Compare from "./Compare";
@@ -91,8 +92,8 @@ export default function Agents({ desk }: PageProps) {
   const [selected, select] = useState<Revision>(),
     [isNew, fresh] = useState(!!recipe || desk.entry === "new");
   const [tab, show] = useState<
-    "Compose" | "Try agent" | "Versions" | "Compare"
-  >("Compose");
+    "Compose" | "Try agent" | "Versions" | "Compare" | "Tools"
+  >(desk.entry === "tools" ? "Tools" : "Compose");
   const [q, filter] = useState(""),
     [notice, say] = useState("");
   const [field, write] = useState("");
@@ -239,9 +240,26 @@ export default function Agents({ desk }: PageProps) {
         <div className="wb-stack">
           <div className="wb-row">
             <Tabs
-              tabs={["Compose", "Try agent", "Versions", "Compare"] as const}
+              tabs={
+                [
+                  "Compose",
+                  "Try agent",
+                  "Versions",
+                  "Compare",
+                  "Tools",
+                ] as const
+              }
               value={tab}
-              onChange={show}
+              onChange={(tab) => {
+                show(tab);
+                desk.remember(
+                  tab === "Tools"
+                    ? "tools"
+                    : rev
+                      ? "revision-" + rev.id
+                      : undefined,
+                );
+              }}
             />
             {rev?.project === "assistant" && !dirty && (
               <button onClick={() => desk.jump("chat", rev.id)}>
@@ -490,6 +508,8 @@ export default function Agents({ desk }: PageProps) {
                 </div>
               </section>
             </>
+          ) : tab === "Tools" ? (
+            <ToolBench desk={desk} docs={docs} />
           ) : !rev || dirty ? (
             <div className="wb-card wb-empty">
               <Bot />

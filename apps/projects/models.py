@@ -13,6 +13,7 @@ class ProjectRun(models.Model):
     model = models.CharField(max_length=120)
     prompt = models.TextField()
     report = models.JSONField()
+    retained_input = models.JSONField(null=True)
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -122,6 +123,10 @@ class PipelineRun(models.Model):
 
 
 class Conversation(models.Model):
+    parent = models.ForeignKey(
+        "self", null=True, related_name="branches", on_delete=models.SET_NULL
+    )
+    inherited = models.JSONField(default=list)
     revision = models.ForeignKey(
         AgentRevision, on_delete=models.CASCADE, related_name="conversations"
     )
@@ -146,3 +151,31 @@ class ExperimentRelease(models.Model):
     limits = models.JSONField()
     verdict = models.JSONField()
     created = models.DateTimeField(auto_now_add=True)
+
+
+class ToolEvent(models.Model):
+    workspace = models.ForeignKey(
+        "workspaces.Workspace", on_delete=models.CASCADE, related_name="tool_events"
+    )
+    actor = models.CharField(max_length=150)
+    tool = models.CharField(max_length=50)
+    status = models.CharField(max_length=20)
+    ms = models.FloatField()
+    usage = models.JSONField(default=dict)
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class ToolConsent(models.Model):
+    workspace = models.ForeignKey(
+        "workspaces.Workspace", on_delete=models.CASCADE, related_name="tool_approvals"
+    )
+    key = models.CharField(max_length=50)
+    schema = models.JSONField()
+    approved = models.DateTimeField(auto_now=True)
+    actor = models.CharField(max_length=150)
+    enabled = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["workspace", "key"], name="approved_read_per_workspace")
+        ]

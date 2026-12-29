@@ -25,7 +25,7 @@ def main():
             "My parcel is delayed",
             config={"callbacks": [RelayCallback(trace)], "run_name": "Fielddesk"},
         )
-    print(team, trace.receipt["trace_id"])
+    print(team, trace.receipt["trace_id"] if trace.receipt else trace.error)
 
 
 if __name__ == "__main__":

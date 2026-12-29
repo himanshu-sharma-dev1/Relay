@@ -15,6 +15,7 @@ import { Frame, Tabs, type Registry } from "../workbench/shared";
 import { useData, type PageProps } from "../operations/shared";
 import { call, type Connections } from "./data";
 import Guide from "./Guide";
+import Applications from "./Applications";
 import Tester from "./Tester";
 import Requests from "./Requests";
 import ExternalTraces from "./ExternalTraces";
@@ -62,7 +63,19 @@ export default function Developer({ desk }: PageProps) {
     [message, say] = useState("");
   const grants = clients.data?.clients ?? [],
     traces = clients.data?.traces ?? [];
-  const retired = grants.filter((g) => g.revoked).length;
+  const [app, setApp] = useState(0),
+    [query, search] = useState("");
+  const apps = clients.data?.applications ?? [];
+  const current = apps.find((a) => a.id === app);
+  const group = grants.filter(
+    (g) =>
+      (!app || g.application === app) &&
+      [g.name, g.agent, g.id]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  const retired = group.filter((g) => g.revoked).length;
   const requests = clients.data?.requests ?? [];
   const candidates =
     registry.data?.agents
@@ -91,6 +104,7 @@ export default function Developer({ desk }: PageProps) {
   async function issue() {
     const created = await clients.post<{ secret: string }>({
       op: "issue",
+      application: app || null,
       kind,
       name,
       revision: kind === "invoke" ? selected?.id : undefined,
@@ -171,11 +185,23 @@ export default function Developer({ desk }: PageProps) {
           />
         ) : mode === "App traces" ? (
           <ExternalTraces
+            desk={desk}
             records={traces}
             guide={() => navigate("Integration guide")}
           />
         ) : (
           <>
+            {!key && (
+              <Applications
+                desk={desk}
+                apps={apps}
+                current={app}
+                setCurrent={setApp}
+                clients={grants}
+                busy={clients.busy}
+                save={clients.post}
+              />
+            )}
             <div className="dev-columns">
               <section className="wb-card wb-stack">
                 <div className="wb-row">
@@ -187,6 +213,15 @@ export default function Developer({ desk }: PageProps) {
                 {key ? (
                   <>
                     <b>Save this key now</b>
+                    <code>
+                      {kind === "invoke"
+                        ? "RELAY_CLIENT_KEY"
+                        : "RELAY_TRACE_KEY"}{" "}
+                      ·{" "}
+                      {current
+                        ? current.name + " / " + current.environment
+                        : "Unassigned"}
+                    </code>
                     <p>
                       Relay only stores a fingerprint. Leaving this screen hides
                       this key permanently.
@@ -236,6 +271,35 @@ export default function Developer({ desk }: PageProps) {
                         <PlugZap />
                         Test key
                       </button>
+                      {kind === "ingest" && (
+                        <button
+                          onClick={async () => {
+                            try {
+                              const result = await call("traces", key, {
+                                name: "Connectivity check · synthetic",
+                                trace_id: crypto.randomUUID(),
+                                ms: 2,
+                                spans: [
+                                  {
+                                    name: "Example round trip",
+                                    kind: "check",
+                                    ms: 2,
+                                  },
+                                ],
+                              });
+                              say(
+                                "Connectivity check stored · trace #" +
+                                  result.id,
+                              );
+                              await desk.load();
+                            } catch {
+                              say("Ping was not accepted. Check access.");
+                            }
+                          }}
+                        >
+                          Send trace ping
+                        </button>
+                      )}
                       <button className="primary" onClick={clear}>
                         <Check />
                         Done
@@ -245,6 +309,11 @@ export default function Developer({ desk }: PageProps) {
                   </>
                 ) : (
                   <>
+                    <small>
+                      {current
+                        ? current.name + " · " + current.environment
+                        : "Unassigned key · register or select an application to group requests."}
+                    </small>
                     <label>
                       Client name
                       <input
@@ -344,6 +413,21 @@ export default function Developer({ desk }: PageProps) {
                   )}
                 </div>
                 {!!grants.length && (
+                  <input
+                    type="search"
+                    aria-label="Search clients"
+                    placeholder="Search by name, agent or key ID"
+                    value={query}
+                    onChange={(e) => search(e.target.value)}
+                  />
+                )}
+                {!!grants.length && !group.length && (
+                  <p>
+                    No clients match this selection. Try another application or
+                    create its first key.
+                  </p>
+                )}
+                {!!grants.length && (
                   <div className="wb-row start">
                     <button onClick={() => navigate("Client requests")}>
                       Inspect requests · {requests.length}
@@ -353,7 +437,7 @@ export default function Developer({ desk }: PageProps) {
                     </button>
                   </div>
                 )}
-                {retired > 0 && retired === grants.length && !revoked && (
+                {retired > 0 && retired === group.length && !revoked && (
                   <div className="wb-indent">
                     <b>No active client keys</b>
                     <p>
@@ -365,7 +449,7 @@ export default function Developer({ desk }: PageProps) {
                     </button>
                   </div>
                 )}
-                {grants
+                {group
                   .filter((g) => revoked || !g.revoked)
                   .map((g) => (
                     <article className="wb-indent" key={g.id}>
@@ -388,6 +472,45 @@ export default function Developer({ desk }: PageProps) {
                           ? "Last used " + stamp(g.last)
                           : "No requests yet"}
                       </small>
+                      <small>
+                        {g.application
+                          ? apps.find((a) => a.id === g.application)?.name +
+                            " · " +
+                            apps.find((a) => a.id === g.application)
+                              ?.environment
+                          : "Unassigned"}{" "}
+                        · #{g.id}
+                      </small>
+                      {!g.application && !!apps.length && (
+                        <label>
+                          Link key to application
+                          <select
+                            value=""
+                            disabled={clients.busy}
+                            onChange={async (e) => {
+                              const id = +e.target.value;
+                              if (
+                                id &&
+                                window.confirm(
+                                  "Permanently link this key and its previous records to this application?",
+                                )
+                              )
+                                await clients.post({
+                                  op: "assign",
+                                  id: g.id,
+                                  application: id,
+                                });
+                            }}
+                          >
+                            <option value="">Choose app…</option>
+                            {apps.map((a) => (
+                              <option key={a.id} value={a.id}>
+                                {a.name} · {a.environment}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
                       {!!g.records && (
                         <button
                           onClick={() =>

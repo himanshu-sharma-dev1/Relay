@@ -30,6 +30,21 @@ const recipes = {
     command: 'python -m pip install "./clients/python[langchain]"',
     code: "python examples/fielddesk/observed.py",
   },
+  Django: {
+    text: "Install the SDK, allow specific service routes and add the middleware in settings. Relay records request duration, HTTP status and nested spans. Health and authentication routes are excluded.",
+    command: "python -m pip install ./clients/python",
+    code: 'import os\nRELAY_TRACE_PREFIXES = ["/orders"]\nRELAY_TRACE_KEY = os.environ["RELAY_TRACE_KEY"]\nMIDDLEWARE += ["relay_sdk.middleware.RelayMiddleware"]',
+  },
+  FastAPI: {
+    text: "Attach the ASGI middleware to a local API. Use @observe on nested functions. Paths, headers, arguments and response bodies stay in your app.",
+    command: "python -m pip install ./clients/python",
+    code: 'import os\nfrom relay_sdk import Client\nfrom relay_sdk.middleware import RelayASGI\napp.add_middleware(RelayASGI, client=Client(os.environ["RELAY_TRACE_KEY"]), prefixes=["/orders"])',
+  },
+  Gemini: {
+    text: "Opt in around a hosted Gemini call in your own process. Usage comes from the provider. Streaming time measures the first text chunk. Running this example spends one hosted request.",
+    command: "python -m pip install ./clients/python google-genai",
+    code: 'import os\nfrom google import genai\nfrom relay_sdk import Client\nfrom relay_sdk.gemini import stream\nobserver = Client(os.environ["RELAY_TRACE_KEY"])\nwith observer.trace("Parcel support") as t:\n    for chunk in stream(t, genai.Client(), model="gemini-3.5-flash-lite", contents="Say hello"):\n        print(chunk.text or "", end="")\nprint(t.receipt or t.error)',
+  },
   n8n: {
     text: "Import this manual workflow into an n8n instance running directly on this computer. In each HTTP node, select a Header Auth credential named Authorization with value Bearer followed by a space and the invocation key. The file contains no keys.",
     command: "Manual trigger → Ask Relay → Read saved receipt",

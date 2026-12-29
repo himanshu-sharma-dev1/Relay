@@ -1,7 +1,9 @@
 """Nested timers. Arguments, results, exceptions and headers stay in the client."""
 
+import asyncio
 from contextlib import contextmanager
 from contextvars import ContextVar
+from copy import deepcopy
 from functools import wraps
 from inspect import iscoroutinefunction
 from time import monotonic
@@ -12,7 +14,14 @@ _parent = ContextVar("relay_parent", default=None)
 
 
 class Trace:
-    def __init__(self, client, name, *, trace_id=None):
+    def __init__(self, client, name, *, trace_id=None, session_id=None, correlation_id=None):
+        self.links = {
+            k: v
+            for k, v in (("session_id", session_id), ("correlation_id", correlation_id))
+            if v is not None
+        }
+        self.error = None
+        self._payload = None
         self.name = name
         self.client = client
         self.trace_id = trace_id or uuid4().hex
@@ -30,7 +39,7 @@ class Trace:
         self._parent_token = _parent.set(None)
         return self
 
-    def __exit__(self, exc_type, *_):
+    def _finish(self, exc_type):
         _active.reset(self._trace_token)
         _parent.reset(self._parent_token)
         self.failed = exc_type is not None
@@ -44,11 +53,31 @@ class Trace:
                     "failed": self.failed,
                 }
             )
+
+    def _export(self):
         try:
             self.send()
-        except Exception:
-            if not self.failed:
-                raise
+        except Exception as exc:
+            self.error = type(exc).__name__
+
+    def __exit__(self, exc_type, *_):
+        self._finish(exc_type)
+        self._export()
+
+    async def __aenter__(self):
+        return self.__enter__()
+
+    async def __aexit__(self, exc_type, *_):
+        self._finish(exc_type)
+        await asyncio.to_thread(self._export)
+
+    def link(self, receipt):
+        if receipt.get("invocation") and receipt.get("correlation_id"):
+            self.links.update(
+                invocation=receipt["invocation"], correlation_id=receipt["correlation_id"]
+            )
+            if receipt.get("session_id"):
+                self.links["session_id"] = receipt["session_id"]
 
     @contextmanager
     def span(self, name, kind="step", *, model=None):
@@ -64,7 +93,13 @@ class Trace:
         self.spans.append(entry)
         try:
             yield entry
-        except BaseException:
+        except BaseException as exc:
+            if isinstance(exc, asyncio.CancelledError):
+                entry["error"] = "cancelled"
+            elif isinstance(exc, TimeoutError):
+                entry["error"] = "timeout"
+            elif isinstance(exc, ConnectionError):
+                entry["error"] = "transport"
             entry["failed"] = True
             raise
         finally:
@@ -73,15 +108,17 @@ class Trace:
 
     def send(self):
         if self.receipt is None:
-            self.receipt = self.client.submit(
-                {
+            if self._payload is None:
+                self._payload = {
+                    **self.links,
                     "trace_id": self.trace_id,
                     "name": self.name,
                     "failed": self.failed,
                     "ms": self.elapsed(),
-                    "spans": self.spans,
+                    "spans": deepcopy(self.spans),
                 }
-            )
+            self.receipt = self.client.submit(self._payload)
+            self.error = None
         return self.receipt
 
 
@@ -108,6 +145,10 @@ def observe(name=None, *, kind="step", client=None):
 
         @wraps(fn)
         async def async_invoke(*args, **kwargs):
+            if _active.get() is None and client is not None:
+                async with client.trace(label) as root:
+                    with root.span(label, kind):
+                        return await fn(*args, **kwargs)
             with timer():
                 return await fn(*args, **kwargs)
 

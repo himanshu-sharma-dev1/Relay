@@ -6,9 +6,17 @@
 
 A developer can take a failing support question into a playground, see the precise prompt and references, exercise one tool independently, compare two outputs and save a version for evaluation. A reviewer should be able to explain which input changed before approving another call.
 
+## MVP status
+
+Open [Agent studio](http://127.0.0.1:1654/?view=agents). **Try agent** can reuse private opt-in inputs, questions and dataset rows. **Compare** shows stored matching pairs and runs inspected version pairs. A saved baseline is eligible only for its original version and input signature. A distinct hosted selection step chooses among enabled reads, with a maximum of three choices and a 30-minute signed scope. The final generation still requires a separate input inspection. No model decision authorizes delivery.
+
+**Tools** renders typed forms for five read tools. Try `PKG-104` in the synthetic orders ledger, then discover the local MCP server, check the schema, approve it and read the same reference through the process boundary. Approval is scoped to the workspace and exact contract. Disabling a read or changing its schema prevents later calls. The server definition is fixed in [mcp_reads.py](../apps/projects/mcp_reads.py). The browser cannot register arbitrary servers or commands. The [server example](../examples/fielddesk/orders.py) uses the official Python MCP package and contains no model.
+
+In Agent chat select **Conversation memory** to choose up to four checked answers. Start a linked chat with another revision of the same agent to carry only that selection. The original thread and archive state remain unchanged. Only explicit replay opt-in retains a new standalone playground input. Existing trace records without input data cannot reconstruct the original request.
+
 ## Current boundary
 
-The [agent registry](../apps/projects/registry.py) saves immutable revisions with instructions, fields, tools, model settings and attached document IDs. The [execution service](../apps/projects/execution.py) inspects the source and executes selected reads. Those reads are currently configured in advance. The [investigation graph](../apps/agents/graph.py) separately supports bounded agent decisions. [Pipelines](../apps/projects/pipelines.py) support two to five steps, conditions and human review. The [MCP server](../clients/python/relay_sdk/mcp_server.py) exposes scoped Relay tools to a local client. Connecting a new external MCP server is a separate future capability.
+The [agent registry](../apps/projects/registry.py) saves immutable revisions with instructions, fields, tools, model settings and attached document IDs. The [execution service](../apps/projects/execution.py) inspects the source and executes selected reads. The version defines the permitted reads. Agent selection is optional in the playground. The [investigation graph](../apps/agents/graph.py) separately supports bounded agent decisions. [Pipelines](../apps/projects/pipelines.py) support two to five steps, conditions and human review. The [MCP server](../clients/python/relay_sdk/mcp_server.py) exposes scoped Relay tools to a local client. MCP client discovery currently targets the parcel server. Additional server contracts need a trusted backend adapter.
 
 ## 1. Put the playground inside Agent studio
 

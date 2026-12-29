@@ -11,6 +11,7 @@ from apps.console import imports, overview, plugins, pulse, studio, views
 from apps.flows.views import flows
 from apps.gateway import otlp
 from apps.gateway.access import developer
+from apps.gateway.live import live_traces
 from apps.gateway.views import sdk
 from apps.ingestion.views import Receive
 from apps.operations import views as operations
@@ -22,9 +23,11 @@ from apps.projects.home import home
 from apps.projects.knowledge import knowledge
 from apps.projects.observe import traces
 from apps.projects.pipelines import pipelines
+from apps.projects.playground import playground
 from apps.projects.registry import registry
 from apps.projects.releases import releases
 from apps.projects.starter import starter
+from apps.projects.toolbox import tools
 from apps.projects.views import projects
 from apps.workspaces.personal import pair
 
@@ -55,9 +58,12 @@ urlpatterns += [
     path("api/v1/workspace-home", home),
     path("api/v1/fielddesk", fielddesk),
     path("api/v1/registry", registry),
+    path("api/v1/tools", tools),
+    path("api/v1/playground", playground),
     path("api/v1/pipelines", pipelines),
     path("api/v1/traces", traces),
     path("api/v1/developer", developer),
+    path("api/v1/live-traces", live_traces),
     path("api/v1/sdk/<slug:operation>", sdk),
     path("api/v1/otlp/v1/traces", otlp.traces),
     path("api/v1/datasets", datasets),

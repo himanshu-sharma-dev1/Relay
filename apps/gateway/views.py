@@ -1,6 +1,7 @@
 """No cookie authorization. Each call needs a scoped client credential."""
 
 from django.db.models import F
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -14,7 +15,14 @@ from apps.verification.errors import Stale
 from apps.workspaces.personal import ACTOR
 
 from .access import authenticate, details
+from .models import TraceChange
 from .telemetry import accept, identifier
+
+
+def notify(operation):
+    TraceChange.objects.bulk_create(
+        [TraceChange(trace_id=pk) for pk in operation.reported_traces.values_list("pk", flat=True)]
+    )
 
 
 def receipt(operation):
@@ -23,6 +31,9 @@ def receipt(operation):
         raise Stale("The request has no receipt yet. Read its status before sending another.")
     return {
         "request_id": operation.request_id,
+        "invocation": operation.id,
+        "correlation_id": operation.correlation_id,
+        "session_id": operation.session_id,
         "run_id": run.id,
         "model": run.model,
         **{
@@ -33,7 +44,13 @@ def receipt(operation):
 
 
 def invoke(grant, request, body):
-    check(set(body) == {"request_id", "text"}, "Provide request_id and text only.")
+    check(
+        {"request_id", "text"}
+        <= set(body)
+        <= {"request_id", "text", "session_id", "correlation_id"},
+        "Provide request ID and text, with optional session and correlation IDs.",
+    )
+    context = {k: identifier(body[k]) for k in ("correlation_id", "session_id") if k in body}
     key = identifier(body["request_id"])
     ws = grant.workspace
     rev = grant.revision
@@ -44,13 +61,14 @@ def invoke(grant, request, body):
             raise Stale("Choose a new request ID for different input.")
         data = receipt(prior)
         grant.requests.filter(pk=prior.pk).update(replays=F("replays") + 1)
+        notify(prior)
         return data
     task = inspect(
         ws, ACTOR, {"project": rev.agent.project, "text": body["text"], "revision": rev.id}
     )
     task.label = "Client · " + grant.name
     operation, created = grant.requests.get_or_create(
-        request_id=key, defaults={"fingerprint": fingerprint}
+        request_id=key, defaults={"fingerprint": fingerprint, **context}
     )
     if not created:
         raise Stale("The request already exists. Read the receipt.")
@@ -73,6 +91,9 @@ def sdk(request, operation):
     body = request.data
     check(isinstance(body, dict), "Provide a JSON object.")
     if operation == "status":
+        if not grant.checked:
+            grant.checked = timezone.now()
+            grant.save(update_fields=["checked"])
         data = details(grant)
     elif operation == "traces" and grant.kind == "ingest":
         data = accept(grant, body)
@@ -81,7 +102,12 @@ def sdk(request, operation):
     elif operation == "receipt" and grant.kind == "invoke":
         item = get_object_or_404(grant.requests, request_id=identifier(body.get("request_id")))
         data = receipt(item)
-        grant.requests.filter(pk=item.pk).update(reads=F("reads") + 1, read_at=timezone.now())
+        grant.requests.filter(pk=item.pk).update(
+            reads=F("reads") + 1,
+            read_at=timezone.now(),
+            first_read=Coalesce("first_read", timezone.now()),
+        )
+        notify(item)
     else:
         raise PermissionDenied("This permission does not include that operation.")
     grant.last_used = timezone.now()
