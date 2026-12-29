@@ -20,7 +20,7 @@ from apps.workspaces.models import Membership
 from apps.workspaces.personal import ACTOR
 
 from . import applications
-from .activity import activity, summarize, visible_invocations
+from .activity import activity
 from .models import Grant
 from .telemetry import recent
 
@@ -126,21 +126,7 @@ def developer(request):
                 "Choose a client.",
             )
             grant = get_object_or_404(ws.grants, pk=int(selected))
-        invocation = request.query_params.get("invocation")
-        if invocation is not None:
-            check(
-                invocation.isascii()
-                and invocation.isdigit()
-                and len(invocation) <= 19
-                and 0 < int(invocation) < 2**63,
-                "Choose a request.",
-            )
-            jobs = visible_invocations(ws, actor)
-            if grant:
-                jobs = jobs.filter(grant=grant)
-            requests = [summarize(get_object_or_404(jobs, pk=int(invocation)))]
-        else:
-            requests = activity(ws, actor, grant)
+        requests, count = activity(ws, actor, grant, request.query_params)
         grants = (
             ws.grants.select_related("revision__agent")
             .annotate(
@@ -165,6 +151,7 @@ def developer(request):
                 ],
                 "traces": recent(ws, grant),
                 "requests": requests,
+                "request_count": count,
             }
         )
     body = request.data

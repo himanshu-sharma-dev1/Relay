@@ -1,3 +1,4 @@
+import ConnectionChecks from "./ConnectionChecks";
 import Sync from "./fielddesk/Sync";
 import WorkflowLab from "./WorkflowLab";
 import { RequestState, useData } from "./operations/shared";
@@ -168,7 +169,7 @@ function SavedActivity({ data, desk }: Props) {
   const items = [
     [
       GitPullRequestArrow,
-      "GitHub Actions",
+      data.examples ? "Practice builds" : "GitHub Actions",
       builds,
       "attempt",
       builds.latest ? "Synced " + stamp(builds.latest) : "Open Build monitor",
@@ -176,12 +177,14 @@ function SavedActivity({ data, desk }: Props) {
     ],
     [
       Cpu,
-      "Gemini",
+      data.examples ? "Example AI" : "Gemini",
       runs,
       "run",
-      evidence.configured
-        ? evidence.provider + " · configured"
-        : "Key required",
+      data.examples
+        ? "Scripted replies"
+        : evidence.configured
+          ? evidence.provider + " · configured"
+          : "Key required",
       () => {
         desk.selectTask("");
         desk.go("traces");
@@ -267,6 +270,7 @@ function Connections({ data: d, desk }: Props) {
         )}
       </div>
       <SavedActivity data={d} desk={desk} />
+      {d.personal && <ConnectionChecks desk={desk} />}
       <section className="connection-path">
         <div>
           <FileText />

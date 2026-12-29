@@ -61,6 +61,14 @@ export default function Examples({ desk }: PageProps) {
             <ArrowUpRight />
           </a>
         )}
+        {here && (
+          <button
+            onClick={() => desk.jump("developer", "requests")}
+            className="practice-link"
+          >
+            App outcomes <ArrowUpRight />
+          </button>
+        )}
         {kinds.map((k) =>
           data?.apps.includes(k) ? (
             <a key={k} href={appUrl(k)} target="_blank" rel="noreferrer">

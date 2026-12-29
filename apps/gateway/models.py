@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils import timezone
 
 
 class Application(models.Model):
@@ -95,6 +96,13 @@ class ClientReturn(models.Model):
     reason = models.CharField(max_length=280, default="")
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
+
+    @property
+    def effective_state(self):
+        """A read-only view. Passing a deadline is not an observation of the client."""
+        if self.state == "approved" and self.expires and self.expires <= timezone.now():
+            return "expired"
+        return self.state
 
 
 class ReturnRead(models.Model):

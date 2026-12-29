@@ -61,6 +61,7 @@ export type Result = {
   output: Record<string, string | number | null>;
   checks: Record<string, boolean>;
   judge: { score: number; reason: string } | null;
+  simulated?:boolean;
   agent: { id: number; agent: number; name: string; version: number };
   trace: Array<{
     label: string;

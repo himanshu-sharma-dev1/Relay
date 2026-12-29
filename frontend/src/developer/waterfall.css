@@ -1,0 +1,158 @@
+.dev-waterfall {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.dev-kind,
+.dev-pan {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.dev-kind button {
+  font-size: 12px;
+  padding: 6px 9px;
+}
+.dev-kind button[aria-pressed="true"],
+.dev-waterfall .dev-span[aria-pressed="true"] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.wb .dev-pan {
+  display: flex;
+  flex-wrap: nowrap;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--body);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.wb .dev-pan input[type="range"] {
+  min-width: 55px;
+  flex: 1;
+  cursor: ew-resize;
+  accent-color: var(--lime);
+  padding: 0;
+}
+.dev-span-grid {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(175px, 30%);
+}
+.dev-waterfall-list {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  overflow: auto;
+  max-height: 440px;
+  min-width: 0;
+}
+.dev-waterfall .dev-span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  border-radius: 8px;
+  padding: 9px 10px;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  font-weight: 520;
+}
+.dev-waterfall .dev-span > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dev-waterfall .dev-span:focus-visible {
+  outline-offset: -2px;
+}
+.dev-waterfall .dev-span .dev-track {
+  grid-column: 1/-1;
+  grid-row: 2;
+  height: 7px;
+}
+.dev-waterfall .dev-span code {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.dev-waterfall .dev-span:hover {
+  border-color: var(--strong);
+}
+.dev-span-detail {
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+}
+.dev-span-detail b {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.dev-span-detail b svg {
+  vertical-align: middle;
+  color: var(--lime);
+}
+.dev-span-detail button {
+  font-size: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.dev-span-detail label,
+.dev-span-detail select {
+  max-width: 100%;
+  min-width: 0;
+  font-size: 12px;
+}
+.dev-span-measures {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+}
+.dev-span-measures div {
+  font: 12px var(--mono);
+}
+.dev-span-measures small {
+  display: block;
+  font:
+    11px "Manrope Variable",
+    sans-serif;
+  margin-bottom: 3px;
+}
+@container (min-width:780px) {
+  .dev-waterfall .dev-span {
+    grid-template-columns: minmax(0, 2fr) minmax(60px, 2fr) auto;
+  }
+  .dev-waterfall .dev-span .dev-track {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+@container (max-width:540px) {
+  .dev-span-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dev-span-detail {
+    grid-row: 1;
+  }
+  .dev-span-measures {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .dev-waterfall-list {
+    max-height: 300px;
+  }
+}
+@container (max-width:340px) {
+  .dev-span-measures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dev-span-detail > * {
+    min-width: 0;
+  }
+}

@@ -26,7 +26,7 @@ export function Summary({ rows, budget }: { rows: Run[]; budget: Budget }) {
           ],
           [
             Coins,
-            "Est. spend",
+            rows.some((row) => row.simulated) ? "Example cost" : "Est. spend",
             s.priced ? "$" + s.cost.toFixed(6) : "—",
             s.priced + " of " + rows.length + " priced",
           ],
@@ -34,7 +34,9 @@ export function Summary({ rows, budget }: { rows: Run[]; budget: Budget }) {
             AudioLines,
             "Daily calls",
             budget.used + " / " + budget.limit,
-            "All Gemini tasks",
+            rows.some((row) => row.simulated)
+              ? "Scripted tasks"
+              : "All Gemini tasks",
           ],
         ] as const
       ).map(([Icon, label, value, caption]) => (
@@ -93,7 +95,11 @@ export function Analytics({ rows, budget }: { rows: Run[]; budget: Budget }) {
         </section>
         <section className="wb-card wb-stack">
           <div className="wb-row">
-            <h3>Daily Gemini limit</h3>
+            <h3>
+              {rows.some((row) => row.simulated)
+                ? "Practice call limit"
+                : "Daily Gemini limit"}
+            </h3>
             <code>{budget.day}</code>
           </div>
           <div className="ob-meter">

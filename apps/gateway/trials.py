@@ -1,6 +1,7 @@
 """One-click path from a client outcome to an inspected, reproducible prompt comparison."""
 
 from django.db import transaction
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_protect
 from rest_framework.decorators import api_view, permission_classes
@@ -15,6 +16,46 @@ from apps.projects.sources import check, digest
 from apps.verification.errors import Stale
 
 from . import returns
+
+
+def capture_batch(ws, actor, value):
+    """Prepare trace-linked labels in caller order. Persist only in the dataset editor."""
+    parts = value.split(",")
+    check(
+        1 <= len(parts) <= 20
+        and all(i.isascii() and i.isdigit() and len(i) <= 19 and 0 < int(i) < 2**63 for i in parts),
+        "Choose up to twenty application returns.",
+    )
+    keys = list(map(int, parts))
+    check(len(set(keys)) == len(keys), "Choose each return only once.")
+    available = returns.visible(ws, actor).in_bulk(keys)
+    if len(available) != len(keys):
+        raise Http404
+    rows = [available[key] for key in keys]
+    profiles = {
+        (row.request.grant.application_id, row.request.grant.target, row.request.run.project)
+        for row in rows
+    }
+    check(len(profiles) == 1, "Choose returns from one application and destination.")
+    cases = []
+    for row in rows:
+        run = row.request.run
+        data = dimensions.capture(ws, actor, run)
+        case = data["cases"][0]
+        check("policy" in case, "The original application policy is unavailable.")
+        cases.append(
+            {
+                **case,
+                "name": f"{row.source_id} · v{row.source_version} · trace #{run.id}",
+                "group": row.source_id,
+            }
+        )
+    first = rows[0].request
+    return {
+        "project": first.run.project,
+        "name": first.grant.application.name + " · regression",
+        "cases": cases,
+    }
 
 
 def history(ws, actor, run):
@@ -34,6 +75,8 @@ def trials(request):
     ws, actor = owner(request)
     body = request.query_params if request.method == "GET" else request.data
     check(isinstance(body, dict), "Choose an application draft.")
+    if request.method == "GET" and "batch" in body:
+        return Response(capture_batch(ws, actor, body["batch"]))
     key = body.get("id")
     if isinstance(key, str) and key.isascii() and key.isdigit() and len(key) < 19:
         key = int(key)

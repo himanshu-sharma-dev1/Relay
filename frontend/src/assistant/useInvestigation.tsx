@@ -287,6 +287,7 @@ function useSession(desk: Desk) {
     launch,
     close,
     write,
+    scripted: !!desk.box?.examples,
     page,
   };
 }

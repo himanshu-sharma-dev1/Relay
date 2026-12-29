@@ -1,5 +1,6 @@
 """No cookie authorization. Each call needs a scoped client credential."""
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import F
 from django.db.models.functions import Coalesce
@@ -33,6 +34,7 @@ def receipt(operation):
         raise Stale("The request has no receipt yet. Read its status before sending another.")
     return {
         "request_id": operation.request_id,
+        **({"simulated": True} if settings.RELAY_EXAMPLES else {}),
         "invocation": operation.id,
         "correlation_id": operation.correlation_id,
         "session_id": operation.session_id,

@@ -180,7 +180,7 @@ export default function KnowledgeBase({ desk }: PageProps) {
           {data && !docs.length && (
             <p>
               Attach policies, runbooks or product notes to an agent. Only the
-              matching passages go to Gemini when you run it.
+              matching passages are included in the model input.
             </p>
           )}
         </aside>

@@ -121,6 +121,7 @@ function exportTrace(data: Result) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 export function Outcome({ data }: { data: Result }) {
+  const { scripted } = useInvestigation();
   const [copied, tick] = useState(false),
     [failed, fail] = useState(false);
   const brief = [
@@ -184,7 +185,9 @@ export function Outcome({ data }: { data: Result }) {
         <span>
           <Cpu />
           {data.mode === "hosted"
-            ? "Gemini planner"
+            ? scripted
+              ? "Scripted planner"
+              : "Gemini planner"
             : data.mode === "guided"
               ? "Guided"
               : "Guided fallback"}
@@ -215,7 +218,9 @@ export function Outcome({ data }: { data: Result }) {
         <p className="agent-check">
           <MessageCircleQuestion />
           <span>
-            <small>Gemini suggests asking</small>
+            <small>
+              {scripted ? "Example follow-up" : "Gemini suggests asking"}
+            </small>
             {data.question}
           </span>
         </p>

@@ -43,6 +43,29 @@ def logtrace(trace_client, item, elapsed):
     )
 
 
+def routing_check(item, monitor):
+    # Ordinary client startup and other applications do not load the graph runtime.
+    from relay_sdk.langchain import RelayCallback
+
+    from . import routing
+
+    if not monitor:
+        return {**routing.run(item["text"]), "status": "disabled"}
+    with monitor.trace(
+        "LangGraph · support routing",
+        session_id=item["id"],
+        correlation_id=request_id("support", item),
+    ) as trace:
+        if item["result"]:
+            trace.link(item["result"])
+        outcome = routing.run(item["text"], RelayCallback(trace))
+    return {
+        **outcome,
+        "trace": trace.receipt,
+        "status": "reported" if trace.receipt else "unavailable",
+    }
+
+
 class Adapter:
     def __init__(self, kind, folder):
         self.kind = kind
@@ -92,6 +115,11 @@ class Adapter:
             raise ValueError("The source changed. Refresh this record.")
         if op == "save" and self.kind == "support":
             change(item, data.get("text"))
+            self.store.update(previous, item)
+            return item
+        if op == "route" and self.kind == "support":
+            item["routing"] = routing_check(item, self.telemetry)
+            mark(item, "Ran routing graph · " + item["routing"]["team"])
             self.store.update(previous, item)
             return item
         if not self.client:

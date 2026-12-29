@@ -6,6 +6,13 @@
 !config/**
 !frontend/**
 !examples/**
+!clients/python/pyproject.toml
+!clients/python/relay_sdk/*.py
+!clients/node/index.mjs
+!clients/node/index.d.mts
+!clients/starter/README.md
+!clients/starter/start.py
+!clients/starter/start.mjs
 !scripts/**
 **/node_modules
 **/dist

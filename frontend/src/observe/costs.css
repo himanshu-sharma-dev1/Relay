@@ -1,0 +1,171 @@
+.ob-outcomes {
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.wb .ob-outcomes select {
+  max-width: min(260px, 100%);
+  text-overflow: ellipsis;
+}
+.ob-cost-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(260px, 1fr);
+  gap: clamp(16px, 3cqi, 36px);
+}
+.ob-cost-grid > section.wb-stack {
+  align-content: start;
+  gap: 9px;
+  min-width: 0;
+}
+.ob-cost-grid h4,
+.ob-cost-grid label {
+  font-size: 12px;
+  color: var(--body);
+  margin: 0;
+}
+.ob-cost-grid h4 {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.ob-equation strong {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(23px, 4cqi, 36px);
+  letter-spacing: -0.044em;
+}
+.ob-equation span {
+  color: var(--green);
+  font-weight: 650;
+  font-size: 12px;
+}
+.ob-cost-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+  margin-inline: -5px;
+}
+.ob-cost-legend button {
+  gap: 6px;
+  padding: 6px;
+  font-size: 12px;
+  border-color: transparent;
+  background: transparent;
+}
+.ob-cost-legend button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+.ob-cost-legend button i {
+  height: 7px;
+  width: 7px;
+  border-radius: 50%;
+}
+.ob-rail-meter {
+  display: flex;
+  height: 9px;
+  border-radius: 4px;
+  gap: 3px;
+  overflow: hidden;
+  margin-top: 5px;
+}
+.ob-rail-meter i {
+  min-width: 3px;
+}
+.ob-forecast {
+  padding: 15px 18px;
+  background: var(--canvas);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.ob-cost-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ob-cost-inputs label {
+  min-width: 0;
+}
+.ob-cost-inputs input {
+  min-width: 0;
+  width: 100%;
+  margin-top: 4px;
+}
+.ob-cost-inputs input[aria-invalid="true"] {
+  border-color: var(--red);
+}
+.ob-forecast output {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.ob-forecast output small {
+  color: var(--green);
+}
+.ob-forecast output small[data-over="true"] {
+  color: var(--amber);
+}
+.ob-cost-foot {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.ob-cost-foot button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.ob-attempts {
+  max-height: 380px;
+  overflow: auto;
+}
+.ob-attempts > div {
+  display: grid;
+  grid-template-columns: minmax(115px, auto) 1fr minmax(105px, auto) 135px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  gap: 12px;
+}
+.ob-attempts span {
+  font-weight: 620;
+  overflow-wrap: anywhere;
+}
+.ob-attempts small {
+  display: block;
+  font-weight: 470;
+}
+.ob-attempts code {
+  font-size: 12px;
+}
+@container (max-width: 620px) {
+  .ob-cost-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ob-attempts > div {
+    grid-template-columns: minmax(107px, auto) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .ob-attempts > div button {
+    padding: 7px;
+    font-size: 12px;
+  }
+}
+@container (max-width: 430px) {
+  .wb .ob-outcomes select {
+    max-width: 100%;
+    width: 100%;
+  }
+}
+@container (max-width: 340px) {
+  .ob-forecast {
+    padding: 12px;
+  }
+  .ob-cost-foot button,
+  .wb .ob-outcomes select {
+    max-width: 100%;
+    width: 100%;
+  }
+  .ob-attempts > div {
+    grid-template-columns: 1fr;
+  }
+}

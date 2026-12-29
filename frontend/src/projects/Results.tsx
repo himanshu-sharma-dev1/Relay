@@ -131,7 +131,9 @@ export function Checks({ run }: { run: Run }) {
       <div className="pj-judge">
         <small>
           {judge || run.judge
-            ? "Gemini judge · " + (judge?.model || run.model)
+            ? run.simulated
+              ? "Scripted judge"
+              : "Gemini judge · " + (judge?.model || run.model)
             : "No judge call"}
         </small>
         {run.rubric && <p>{run.rubric}</p>}
@@ -215,9 +217,9 @@ export function Trace({ run }: { run: Run }) {
         <summary>Prompt and accounting</summary>
         <p>{run.prompt}</p>
         <p>
-          Latency covers processing through verification and optional review.
-          List-price estimate uses standard text rates. Billing, credits and
-          discounts may differ. Missing usage is shown as a dash.
+          {run.simulated
+            ? "Practice timing measures scripted responses. Tokens and cost are examples. No provider was billed."
+            : "Latency covers processing through verification and optional review. List-price estimates use standard text rates. Billing, credits and discounts may differ. Missing usage is shown as a dash."}
         </p>
       </details>
     </section>

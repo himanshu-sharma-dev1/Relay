@@ -29,6 +29,49 @@ export function decode(r: Draft, i: number): Case {
     );
   return { ...r, expect };
 }
+// Papa uses the first object to infer the columns. Keep optional fields on every row.
+export function csvCase(row: Case) {
+  return {
+    ...draft(row),
+    source_run: row.source_run ?? "",
+    policy: row.policy ?? "",
+    group: row.group ?? "",
+    tools: row.tools ? JSON.stringify(row.tools) : "",
+    max_ms: row.max_ms ?? "",
+    max_microusd: row.max_microusd ?? "",
+  };
+}
+
+function integer(value: unknown, field: string, row: number) {
+  if (value == null || value === "") return undefined;
+  if (
+    (typeof value === "number" || typeof value === "string") &&
+    /^\d+$/.test(String(value)) &&
+    Number.isSafeInteger(Number(value)) &&
+    Number(value) <= (field === "source_run" ? Number.MAX_SAFE_INTEGER : 1e9) &&
+    (field !== "source_run" || Number(value) > 0)
+  )
+    return Number(value);
+  throw Error("Check " + field + " on row " + row + ".");
+}
+
+function reads(value: unknown, row: number): string[] | undefined {
+  if (value == null || value === "") return undefined;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      throw Error("Expected a JSON list of tools on row " + row + ".");
+    }
+  }
+  if (
+    !Array.isArray(value) ||
+    value.some((t) => typeof t !== "string" || !/^[a-z0-9_]{1,60}$/.test(t))
+  )
+    throw Error("Check the list of tools on row " + row + ".");
+  return value;
+}
+
 export async function fromFile(file: File, task: Kind) {
   if (file.size > 600000) throw Error("Choose a dataset below 600 KB.");
   const text = await file.text();
@@ -55,8 +98,22 @@ export async function fromFile(file: File, task: Kind) {
       )
     )
       throw Error("Check the verdict on row " + (i + 1) + ".");
+    const source_run = integer(r.source_run, "source_run", i + 1);
+    if (
+      r.policy &&
+      (!source_run || !["support", "devops", "invoice"].includes(r.policy))
+    )
+      throw Error(
+        "Check the app policy and source trace on row " + (i + 1) + ".",
+      );
     return {
       ...blank(),
+      source_run,
+      policy: r.policy || undefined,
+      group: String(r.group ?? ""),
+      tools: reads(r.tools, i + 1),
+      max_ms: integer(r.max_ms, "max_ms", i + 1),
+      max_microusd: integer(r.max_microusd, "max_microusd", i + 1),
       name: String(r.name ?? ""),
       key: String(r.key ?? ""),
       text: String(r.text ?? ""),

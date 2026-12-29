@@ -11,7 +11,9 @@ from apps.projects import execution
 from apps.projects.sources import check, digest
 from apps.workspaces.personal import ACTOR
 
-PORTS = {"support": 1661, "devops": 1662, "invoice": 1663}
+# The isolated browser exercise uses the same fixed routes in a second port range.
+OFFSET = 10000 if settings.RELAY_EXAMPLES and settings.RELAY_EXAMPLE_PORT == 11655 else 0
+PORTS = {"support": 1661 + OFFSET, "devops": 1662 + OFFSET, "invoice": 1663 + OFFSET}
 
 
 def read(kind, key):

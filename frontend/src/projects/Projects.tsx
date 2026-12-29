@@ -147,7 +147,11 @@ export default function Projects({ desk }: PageProps) {
       {data && (
         <div className="inline">
           <span>
-            {data.ready ? profile.model || data.model : "Gemini setup required"}
+            {desk.box?.examples
+              ? "Scripted replies"
+              : data.ready
+                ? profile.model || data.model
+                : "Gemini setup required"}
           </span>
           <button
             disabled={busy}
@@ -340,7 +344,9 @@ export default function Projects({ desk }: PageProps) {
                     checked={judge}
                     onChange={(e) => toggle(e.target.checked)}
                   />
-                  Second Gemini call for evaluation
+                  {desk.box?.examples
+                    ? "Include an example judge score"
+                    : "Second Gemini call for evaluation"}
                 </label>
                 <Profiles
                   models={data?.models}
@@ -349,9 +355,9 @@ export default function Projects({ desk }: PageProps) {
                   judge={judge}
                 />
                 <p>
-                  Running sends the inspected data, instructions and any
-                  matching policy to Google. Use non-sensitive inputs. Prompts,
-                  outputs and metrics stay in this profile.
+                  {desk.box?.examples
+                    ? "Runs use scripted examples. Model settings show the intended configuration. No input goes to Google."
+                    : "Running sends the inspected data, instructions and any matching policy to Google. Use non-sensitive inputs. Prompts, outputs and metrics stay in this profile."}
                 </p>
                 {!data?.ready ? (
                   <button onClick={() => desk.go("assistant")}>
@@ -364,7 +370,7 @@ export default function Projects({ desk }: PageProps) {
                     onClick={execute}
                   >
                     <Play />
-                    Run with Gemini
+                    {desk.box?.examples ? "Run example" : "Run with Gemini"}
                   </button>
                 )}
               </section>

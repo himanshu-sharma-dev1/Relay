@@ -19,6 +19,7 @@ import Guide from "./Guide";
 import Applications from "./Applications";
 import Tester from "./Tester";
 import Requests from "./Requests";
+import { focus, readScope, requestUrl, type Scope } from "./outcomes";
 import ExternalTraces from "./ExternalTraces";
 import "./client.css";
 
@@ -35,18 +36,26 @@ export default function Developer({ desk }: PageProps) {
   const [requestId, setRequest] = useState(
     desk.entry?.match(/^invocation-(\d+)$/)?.[1],
   );
+  const [scope, setScope] = useState(() => readScope(desk.entry));
+  function setWindow(next: Scope) {
+    setScope(next);
+    if (!scoped && !requestId) desk.remember(focus(next));
+  }
   const clients = useData<Connections>(
       requestId
         ? "developer?invocation=" + requestId
         : scoped
           ? "developer?grant=" + scoped
-          : "developer",
+          : requestUrl(scope),
       desk,
     ),
     registry = useData<Registry>("registry", desk);
   const [revoked, showRevoked] = useState(false);
   const [mode, change] = useState<(typeof modes)[number]>(
-    requestId || desk.entry === "requests" || source?.[1] === "requests"
+    requestId ||
+      desk.entry?.startsWith("outcomes") ||
+      desk.entry === "requests" ||
+      source?.[1] === "requests"
       ? "Client requests"
       : desk.entry === "spans" || source?.[1] === "spans"
         ? "App traces"
@@ -106,6 +115,7 @@ export default function Developer({ desk }: PageProps) {
     clear();
     restrict(client);
     setRequest(undefined);
+    setScope(readScope());
     change(tab);
     const target = {
       Clients: "",
@@ -136,7 +146,7 @@ export default function Developer({ desk }: PageProps) {
       loading={!clients.data || !registry.data}
       retry={() => desk.load()}
       recovery={
-        (scoped || requestId) && (
+        (scoped || requestId || scope.application || scope.days) && (
           <button onClick={() => navigate("Clients")}>Show all clients</button>
         )
       }
@@ -197,6 +207,11 @@ export default function Developer({ desk }: PageProps) {
           <Requests
             desk={desk}
             items={requests}
+            apps={apps}
+            total={clients.data?.request_count ?? 0}
+            scoped={!!(scoped || requestId)}
+            scope={scope}
+            change={setWindow}
             guide={() => navigate("Integration guide")}
           />
         ) : mode === "App traces" ? (
@@ -212,6 +227,13 @@ export default function Developer({ desk }: PageProps) {
                 desk={desk}
                 apps={apps}
                 current={app}
+                outcomes={() => {
+                  navigate("Client requests");
+                  setWindow({
+                    ...readScope(),
+                    application: app ? String(app) : "",
+                  });
+                }}
                 setCurrent={(n) => {
                   setApp(n);
                   link("");

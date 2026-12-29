@@ -126,6 +126,15 @@ export type Snapshot = {
   events: { event: string; at: string }[];
   result: Report | null;
   trace: { id: number } | null;
+  routing?: {
+    path: string[];
+    intent: string;
+    team: string;
+    note: string;
+    parcel?: string;
+    status: "reported" | "disabled" | "unavailable";
+    trace?: { id: number; spans: number } | null;
+  };
   receipt: { run_id: number; output: Output; decision: string } | null;
 };
 export type Item = Snapshot & { past: Snapshot[] };
@@ -141,7 +150,10 @@ export type State = {
 export function appUrl(kind: Kind, id?: string) {
   return (
     "http://localhost:" +
-    apps[kind].port +
+    (apps[kind].port +
+      (["11655", "11661", "11662", "11663"].includes(window.location.port)
+        ? 10000
+        : 0)) +
     "/" +
     (id ? "?case=" + encodeURIComponent(id) : "")
   );

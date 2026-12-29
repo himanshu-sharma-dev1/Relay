@@ -4,6 +4,16 @@
 
 Use the paired [Developer hub](http://127.0.0.1:1654/?view=developer) on the same machine. This is a private development API. The sample automation workspace on port 8765 has no access to private agent credentials.
 
+## Download a starter
+
+1. Open **Developer hub → Clients**, register your application and choose its environment. Select it to download the Python or Node starter. Each ZIP includes the SDK, a command, a README and a configuration containing the local port, application ID and practice flag. Keys, request history and names never enter the archive.
+2. Extract the files on the same machine. Issue a trace key for that application and set `RELAY_TRACE_KEY` in the server process environment. Run `python start.py trace` or `node start.mjs trace`. The local calculation emits four timing spans and uses zero model calls. Open the returned link in your paired browser.
+3. To use your own code, replace the calculation and keep the static span labels. Use opaque session and correlation IDs. Inspect **Trace explorer → Live apps** to confirm receipt. A trace without an agent request can still be useful.
+4. For an optional hosted call, publish a text agent and issue an invocation key for that same application. Set `RELAY_CLIENT_KEY` separately. Review the input and agent settings, then run `python start.py invoke sample-001 < question.txt` or `node start.mjs invoke sample-001 < question.txt`. In a private workspace this can spend Gemini quota. With the practice starter, responses are scripted.
+5. Use `receipt sample-001` to read the saved result. Reuse that ID only for the identical request. A replay can produce another app trace but no new generation. Revoke disposable keys when finished.
+
+The sample checks each key's scope and application. It rejects keys reserved for reviewed returns. To return a draft to a destination, use the record contract below. Keep secrets in the server process. The download route requires a paired owner session and a registered application.
+
 ## Reviewed returns
 
 Use [the three example apps](PHASE_6_APPLICATIONS.md) to exercise a verified destination. Normal SDK invocations continue to work without a destination. A successful invocation or a client reading its response alone gives no evidence of a change in another system.
@@ -186,5 +196,7 @@ The host can list and call `relay_status`, `relay_invoke` and `relay_receipt`. K
 ## Local n8n and the separate lab
 
 Import the [manual workflow](../examples/n8n-agent.json) into n8n running directly on the same machine. Create an HTTP Header Auth credential. Name the header `Authorization` and set its value to `Bearer` plus a space and the invocation key. Assign it to both HTTP nodes. Run manually and compare the response of **Ask Relay** with **Read saved receipt**. Inspect the `passed` value. The workflow uses its execution ID for a new request. It does not send replies. A container or cloud service has a different loopback address.
+
+To queue work without starting inference, open **Flow builder → AI workflows**, select **Webhook inbox**, save it, then choose **Triggers → Download n8n intake**. Use **Issue webhook token** for the saved workflow and configure a Header Auth credential in local n8n. Use `Authorization` as the header name and `Bearer <workflow token>` as its value. Run manually and open **Runs** to inspect the queued parcel. The download contains no credential. The practice and private downloads use their own listener ports. A fresh execution has a new request ID.
 
 The [automated handoff lab](RUNBOOK.md) uses an isolated n8n instance, a simulated CRM and synthetic records. Its workflow is independent of the private Gemini API. Hosted Zapier and Make cannot reach this local-only endpoint. No public tunnel, remote webhook or hosted account is configured by the launcher.

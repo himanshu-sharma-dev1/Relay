@@ -36,6 +36,7 @@ export type Step = {
   error?: string;
 };
 export type Run = {
+  simulated?: boolean;
   id: number;
   source: string;
   project: Id | "assistant";

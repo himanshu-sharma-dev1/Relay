@@ -200,9 +200,11 @@ function Panel({ desk, run }: Props) {
             </label>
           </div>
           <small>
-            {selected === run.model
-              ? "Same model as the original generation."
-              : "Another Gemini model in the same family."}{" "}
+            {desk.box?.examples
+              ? "Practice uses a scripted judgment."
+              : selected === run.model
+                ? "Same model as the original generation."
+                : "Another Gemini model in the same family."}{" "}
             {peer
               ? "Answer order is randomized. Ties and insufficient evidence are allowed."
               : "Scores are advisory and cannot change a business check."}{" "}
@@ -237,7 +239,9 @@ function Panel({ desk, run }: Props) {
                     inspect(undefined);
                 }}
               >
-                Request one Gemini judgment
+                {desk.box?.examples
+                  ? "Run example judgment"
+                  : "Request one Gemini judgment"}
               </button>
             </>
           )}

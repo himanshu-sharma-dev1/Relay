@@ -1,12 +1,13 @@
 /** Run via scripts/showcase.py --exercise in a disposable practice workspace. */
 import { chromium } from "playwright";
+import { exchange } from "./exchange.e2e.mjs";
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 
-const root = "http://127.0.0.1:1655";
-const support = "http://localhost:1661/";
-const builds = "http://localhost:1662/";
-const invoices = "http://localhost:1663/";
+const root = "http://127.0.0.1:11655";
+const support = "http://localhost:11661/";
+const builds = "http://localhost:11662/";
+const invoices = "http://localhost:11663/";
 const shots = process.env.RELAY_SCREENSHOTS;
 if (shots) await mkdir(shots, { recursive: true });
 const browser = await chromium.launch({
@@ -181,6 +182,157 @@ try {
     "Practice · checked application links, keys and ten existing returns",
   );
 
+  const before = requests.length;
+  const costs = await context.newPage();
+  await costs.goto(root + "/?view=traces&focus=cost");
+  const costPane = costs.getByRole("region", { name: "Verified outcome cost" });
+  const destination = costPane.getByLabel("Return destination");
+  await destination.selectOption({ label: "Fielddesk Support · test" });
+  await costPane.getByText(/across 3 attempts · 1 verified/).waitFor();
+  const ledger = await (
+    await context.request.get(root + "/api/v1/traces")
+  ).json();
+  const relevant = ledger.runs.filter(
+    (r) => ledger.links[r.id]?.destination?.name === "Fielddesk Support",
+  );
+  assert.equal(relevant.length, 3);
+  const expected = relevant
+    .flatMap((r) => r.trace)
+    .filter((s) => ["Generate", "Judge"].includes(s.label))
+    .reduce((v, s) => v + s.usd, 0);
+  assert(expected > 0);
+  assert.equal(
+    await costPane.locator(".ob-equation strong").textContent(),
+    "$" + expected.toFixed(7),
+  );
+  await costPane.getByLabel("Attempts", { exact: true }).fill("3000");
+  await costPane.getByLabel("Budget (USD)").fill("0");
+  await costPane.getByText(/over budget/).waitFor();
+  assert.equal(
+    await costPane.locator("output strong").textContent(),
+    "$" + (expected * 1000).toFixed(7) + " projected",
+  );
+  await costPane.getByRole("button", { name: /Verified\s*1/ }).click();
+  assert.equal(await costPane.locator(".ob-attempts > div").count(), 1);
+  await sizes(costs, "verified-costs");
+  await costPane.getByRole("button", { name: /Return #/ }).click();
+  await costs
+    .locator(".return-state")
+    .getByText("Verified", { exact: true })
+    .waitFor();
+  await costs.route("**/api/v1/traces", async (route) => {
+    const altered = structuredClone(ledger);
+    altered.runs
+      .find((r) => r.id === relevant[0].id)
+      .trace.find((s) => s.label === "Generate").usd = null;
+    await route.fulfill({ json: altered });
+  });
+  await costs.goto(root + "/?view=traces&focus=cost");
+  await destination.selectOption({ label: "Fielddesk Support · test" });
+  await costPane.getByText(/1 unpriced across/).waitFor();
+  assert.equal(
+    await costPane.locator(".ob-equation strong").textContent(),
+    "—",
+  );
+  await costPane.getByText("Missing prices").waitFor();
+  await costs.close();
+  assert.equal(requests.length, before);
+  console.log(
+    "Costs · real receipts, cost per verified return, budget estimate and incomplete pricing",
+  );
+  await click(owner, "App outcomes");
+  await owner.getByText("10 shown", { exact: true }).waitFor();
+  await sizes(owner, "app-outcomes");
+  await click(owner, "Judge disagreements 5");
+  await owner.getByText("5 shown", { exact: true }).waitFor();
+  await owner
+    .locator(".req .wb-list button")
+    .filter({ hasText: "IV-275" })
+    .click();
+  await owner
+    .locator(".req-detail")
+    .getByText("A high judge score missed a rule")
+    .waitFor();
+  const [summary] = await Promise.all([
+    owner.waitForEvent("download"),
+    click(owner, "Export summary"),
+  ]);
+  const report = JSON.parse(await readFile(await summary.path(), "utf8"));
+  assert.equal(report.simulated, true);
+  assert.equal(report.records.length, 5);
+  assert.equal(report.metrics.disagreements, 5);
+  assert.equal(report.metrics.calls, 10);
+  assert.ok(!JSON.stringify(report).includes("IV-275"));
+  await owner
+    .getByLabel("Application filter")
+    .selectOption({ label: "Document Intelligence · test" });
+  await owner.getByText("4 shown", { exact: true }).waitFor();
+  await owner.getByLabel("Request period").selectOption("7");
+  await click(owner, "Held 3");
+  await owner.getByText("3 shown", { exact: true }).waitFor();
+  await owner
+    .locator(".req .wb-list button")
+    .filter({ hasText: "IV-275" })
+    .click();
+  await owner.reload();
+  await owner.locator(".req-detail").getByText("IV-275 · v1").waitFor();
+  assert.equal(await owner.getByLabel("Request period").inputValue(), "7");
+  assert.equal(await owner.locator(".req .wb-list button").count(), 3);
+  await sizes(owner, "app-investigation");
+  const cohort = owner.url();
+  await click(owner, "Compare a prompt fix");
+  await owner.locator(".client-trial").waitFor();
+  assert.equal(requests.length, before);
+  console.log(
+    "Outcomes · filtered failures, bounded costs, sanitized export and prompt handoff",
+  );
+  await owner.goto(cohort);
+  await click(owner, "Create test set");
+  await click(owner, "Clear selection");
+  assert.ok(await button(owner, "Review 0 cases").isDisabled());
+  await click(owner, "Select all");
+  await sizes(owner, "choose-returns");
+  await click(owner, "Review 3 cases");
+  await owner.getByText("Case 1 of 3").waitFor();
+  assert.equal(requests.length, before);
+  const [savedCases] = await Promise.all([
+    owner.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/v1/datasets") && r.request().method() === "POST",
+    ),
+    click(owner, "Save dataset"),
+  ]);
+  const set = await savedCases.json();
+  assert.ok(
+    savedCases.ok(),
+    "Dataset save HTTP " +
+      savedCases.status() +
+      " " +
+      String(set.detail ?? "").slice(0, 100),
+  );
+  assert.equal(set.cases.length, 3);
+  assert.ok(
+    set.cases.every((c) => c.source_run && c.policy === "invoice" && !c.passed),
+  );
+  await click(owner, "Test this dataset");
+  await click(owner, "Inspect matrix");
+  const done = owner.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/v1/experiments") &&
+      r.request().method() === "POST" &&
+      r.request().postDataJSON().step === 2,
+  );
+  await click(owner, "Run experiment");
+  const assessment = await (await done).json();
+  assert.equal(assessment.complete, true);
+  assert.equal(assessment.matched, 3);
+  assert.ok(assessment.cells.every((c) => c.tests["Client rules applied"]));
+  await button(owner, "Report JSON").waitFor();
+  await sizes(owner, "app-regression");
+  console.log(
+    "Dataset · three trace-linked invoice cases rerun with the original policy",
+  );
+  await exchange(owner, root, set);
   await app.goto(invoices + "?case=IV-275");
   await app.getByText(/USD 50.00 over/).waitFor();
   assert.equal(await button(app, "Collect approved draft").count(), 0);
@@ -219,8 +371,126 @@ try {
   console.log(
     "Invoice · mismatch, held comparison, revision, approval, exact receipt, safe recheck",
   );
+  const sessionPage = await context.newPage();
+  const earlier = requests.length;
+  await sessionPage.goto(
+    root + "/?view=developer&focus=invocation-" + item.result.invocation,
+  );
+  await click(sessionPage, "Follow session");
+  const history = sessionPage.getByLabel("Session history");
+  const proof = sessionPage.getByRole("region", {
+    name: "session records details",
+  });
+  await history.getByText("Source v1", { exact: false }).waitFor();
+  await proof.getByText("Verified", { exact: true }).first().waitFor();
+  assert.equal(await history.locator("button").count(), 2);
+  await sizes(sessionPage, "app-session");
+  await history.locator("button").first().click();
+  await proof.getByText("Held by checks", { exact: true }).first().waitFor();
+  const [snapshot] = await Promise.all([
+    sessionPage.waitForEvent("download"),
+    click(sessionPage, "Export metrics"),
+  ]);
+  const exported = JSON.parse(await readFile(await snapshot.path(), "utf8"));
+  assert.equal(exported.simulated, true);
+  assert.equal(exported.metrics.verified, 1);
+  assert.equal(exported.metrics.held, 1);
+  assert.equal(exported.metrics.calls, 4);
+  assert.deepEqual(
+    exported.requests.map((r) => r.source_version),
+    [1, 2],
+  );
+  assert.deepEqual(
+    exported.traces.map((t) => t.request),
+    [1, 2],
+  );
+  for (const identifier of [
+    "IV-275",
+    "Invoice extraction",
+    "275.00",
+    "Checked the original",
+    "Invoice ledger",
+  ])
+    assert(!JSON.stringify(exported).includes(identifier));
+  assert(!sessionPage.url().includes("IV-275"));
+  await sessionPage.reload();
+  await proof.getByText("Held by checks", { exact: true }).first().waitFor();
+  await proof.getByRole("button", { name: /View spans #/ }).click();
+  await click(sessionPage, "Follow session");
+  await proof.getByText("Held by checks", { exact: true }).first().waitFor();
+  await history.locator("button").last().click();
+  await proof.getByRole("button", { name: /Return #/ }).click();
+  await sessionPage
+    .locator(".return-state")
+    .getByText("Verified", { exact: true })
+    .waitFor();
+  assert.equal(earlier, requests.length);
+  await sessionPage.close();
+  console.log(
+    "Session · held v1 and verified v2, request and span links, anonymized export, zero writes",
+  );
 
+  await app.goto(support + "?case=FD-104");
+  const beforeRoute = await (
+    await context.request.get(support + "api/state")
+  ).json();
+  const originalTicket = beforeRoute.items.find((i) => i.id === "FD-104");
+  const runCount = async () =>
+    (await (await context.request.get(root + "/api/v1/traces")).json()).total;
+  const previousRuns = await runCount();
+  await action("Run routing graph");
+  const graphPanel = app.getByRole("region", { name: "LangGraph routing" });
+  await graphPanel.getByText("In transit", { exact: true }).waitFor();
+  await graphPanel.getByText("Suggested team · Dispatch").waitFor();
+  await graphPanel.getByText(/spans · 0 model calls/).waitFor();
+  await sizes(app, "routing");
+  const graph = await open(app, "Inspect graph trace");
+  await graph
+    .getByRole("heading", { name: "LangGraph · support routing" })
+    .waitFor();
+  const graphData = await (
+    await context.request.get(root + "/api/v1/live-traces?session=FD-104")
+  ).json();
+  const event = graphData.items.find(
+    (t) => t.name === "LangGraph · support routing",
+  );
+  assert.equal(event.invocation, originalTicket.result.invocation);
+  assert.equal(event.spans.filter((s) => s.kind === "tool").length, 2);
+  assert.equal(event.spans.filter((s) => s.kind === "model").length, 0);
+  assert(!JSON.stringify(event).includes("PKG-104"));
+  const spans = graph.getByRole("region", { name: "Span inspector" });
+  await click(graph, "Tools 2");
+  assert.equal(await spans.locator(".dev-span").count(), 2);
+  await spans.locator(".dev-span").filter({ hasText: "parcel_status" }).click();
+  await spans.getByRole("button", { name: /Parent · parcel/ }).click();
+  const selectedSpan = spans.getByRole("region", { name: "Selected span" });
+  await selectedSpan.getByText("Self time", { exact: true }).waitFor();
+  await selectedSpan.getByLabel("Child spans").selectOption({ index: 1 });
+  await selectedSpan.getByText("parcel_status", { exact: true }).waitFor();
+  await graph.getByLabel("Waterfall zoom").selectOption("4");
+  await graph.getByLabel("Move waterfall window").press("Home");
+  await click(graph, "Most self time");
+  const topSpan = await spans.locator(".dev-span[aria-pressed=true]").count();
+  assert.equal(topSpan, 1);
+  await sizes(graph, "routing-trace");
+  await click(graph, "Follow session");
+  await graph.getByText("2 tool spans · 0 retry spans").waitFor();
+  assert.equal(await graph.locator(".ob-session-trace").count(), 2);
+  await graph.close();
+  const updatedTicket = (
+    await (await context.request.get(support + "api/state")).json()
+  ).items.find((i) => i.id === "FD-104");
+  assert.deepEqual(updatedTicket.receipt, originalTicket.receipt);
+  assert.deepEqual(updatedTicket.result, originalTicket.result);
   await app.goto(support + "?case=FD-356");
+  await action("Run routing graph");
+  await graphPanel.getByText("Suggested team · Billing").waitFor();
+  await graphPanel.getByText(/Draft checks still apply/).waitFor();
+  assert.equal(await state(app).textContent(), "Held by checks");
+  assert.equal(await runCount(), previousRuns);
+  console.log(
+    "LangGraph · real parcel and policy tool timings, linked app trace, no model or approval changes",
+  );
   await app.getByText("No refund commitment", { exact: true }).waitFor();
   await trial(true);
   await app.goto(support + "?case=FD-205");
@@ -307,9 +577,112 @@ try {
     "DevOps · compared attempts, held unavailable evidence, approved a report and imported a monitor export",
   );
 
+  await owner.goto(root + "/?view=developer");
+  await owner
+    .getByLabel("Application and environment")
+    .selectOption({ label: "Fielddesk Support · test" });
+  await click(owner, "Get starter kit");
+  await sizes(owner, "starter-kit");
+  for (const [runtime, key] of [
+    ["Python", "python"],
+    ["Node.js", "node"],
+  ]) {
+    await owner.getByLabel("Starter language").selectOption(key);
+    const [download] = await Promise.all([
+      owner.waitForEvent("download"),
+      click(owner, "Download " + runtime + " kit"),
+    ]);
+    assert.ok(download.suggestedFilename().startsWith("relay-" + key + "-"));
+    const archive = await readFile(await download.path());
+    assert.equal(archive.subarray(0, 2).toString(), "PK");
+  }
+  await click(owner, "App outcomes");
+  await owner.getByText("App outcomes", { exact: true }).waitFor();
+  assert.equal(
+    await owner
+      .getByLabel("Application filter")
+      .locator("option:checked")
+      .textContent(),
+    "Fielddesk Support · test",
+  );
+  console.log("Kits · both browser downloads and filtered application links");
+  await owner.goto(root + "/?view=connections");
+  await click(owner, "Check connections");
+  await owner
+    .locator(".conn-checks [data-service=gemini]")
+    .getByText("Example", { exact: true })
+    .waitFor();
+  await owner
+    .locator(".conn-checks [data-service=github]")
+    .getByText("Example", { exact: true })
+    .waitFor();
+  await owner
+    .locator(".conn-checks [data-service=mcp]")
+    .getByText(/Reachable|Review needed/)
+    .waitFor();
+  await button(owner, "Check connections").waitFor();
+  await sizes(owner, "checks");
+  await click(owner, "Recheck Gemini model");
+  await button(owner, "Check connections").waitFor();
+  await click(owner, "Hide results");
+  assert.equal(await owner.locator(".conn-checks").count(), 0);
+  console.log(
+    "Diagnostics · example isolation, MCP tool discovery, local workflow status",
+  );
   await owner.goto(root + "/?view=flows&focus=work");
   await owner.getByLabel("Edit step").waitFor();
   await sizes(owner, "workflow-canvas");
+  const downloadWorkflow = async (name, file, expected) => {
+    const [download] = await Promise.all([
+      owner.waitForEvent("download"),
+      click(owner, name),
+    ]);
+    const raw = await readFile(await download.path(), "utf8");
+    const recipe = JSON.parse(raw);
+    assert.equal(recipe.active, false);
+    const calls = recipe.nodes.filter(
+      (n) => n.type === "n8n-nodes-base.httpRequest",
+    );
+    assert.deepEqual(
+      calls.map((n) => n.parameters.url),
+      expected.map((path) => root + "/api/v1/" + path),
+    );
+    assert(
+      calls.every(
+        (n) =>
+          n.parameters.genericAuthType === "httpHeaderAuth" && !n.credentials,
+      ),
+    );
+    assert(!raw.includes("Bearer ") && !raw.includes("127.0.0.1:1654"));
+    if (process.env.RELAY_TEST_DOWNLOADS)
+      await download.saveAs(
+        process.env.RELAY_TEST_DOWNLOADS + "/" + file + ".json",
+      );
+  };
+  await owner
+    .getByLabel("Workflow template", { exact: true })
+    .selectOption({ label: "Webhook inbox" });
+  await click(owner, "Save workflow");
+  await button(owner, "Inspect workflow").waitFor();
+  await click(owner, "Triggers");
+  await downloadWorkflow("Download n8n intake", "intake", ["workflows/intake"]);
+  assert.equal(await owner.getByLabel("New webhook token").count(), 0);
+  await sizes(owner, "queue-n8n");
+  await owner.goto(root + "/?view=developer&focus=guide-n8n");
+  await downloadWorkflow("Download n8n workflow", "agent", [
+    "sdk/invoke",
+    "sdk/receipt",
+  ]);
+  await click(owner, "HTTP");
+  for (const snippet of await owner
+    .locator(".dev-snippet pre")
+    .allTextContents())
+    assert(snippet.includes(root));
+  await click(owner, "Gemini");
+  assert.equal(await owner.locator(".dev-snippet").count(), 0);
+  console.log(
+    "n8n · both credential-free imports use the active host and avoid implicit trigger creation",
+  );
   await owner.goto(root + "/?view=flows&focus=work-2");
   await owner.getByText(/Step evidence/).waitFor();
   await sizes(owner, "workflow-inspector");

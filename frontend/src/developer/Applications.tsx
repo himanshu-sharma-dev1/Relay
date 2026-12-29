@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Boxes, CircleCheck, CircleDashed, Radio } from "lucide-react";
+import StarterKit from "./StarterKit";
 import { stamp } from "../api";
 import type { PageProps } from "../operations/shared";
 import type { Application, Access } from "./data";
@@ -7,6 +8,7 @@ import type { Application, Access } from "./data";
 type Props = PageProps & {
   apps: Application[];
   current: number;
+  outcomes: () => void;
   setCurrent: (n: number) => void;
   clients: Access[];
   busy: boolean;
@@ -17,6 +19,7 @@ export default function Applications({
   desk,
   apps,
   current,
+  outcomes,
   setCurrent,
   clients,
   busy,
@@ -25,6 +28,7 @@ export default function Applications({
   const [name, type] = useState(""),
     [env, choose] = useState("development"),
     [adding, toggle] = useState(false);
+  const [kit, reveal] = useState(false);
   const selected = apps.find((a) => a.id === current);
   const here = clients.filter((x) => x.application === current);
   const steps = selected
@@ -43,13 +47,16 @@ export default function Applications({
           <Boxes />
           Applications
         </h3>
-        <button
-          onClick={() =>
-            desk.jump("traces", selected ? "app-" + selected.id : "live")
-          }
-        >
-          <Radio /> Watch app traces
-        </button>
+        <div className="wb-row start">
+          <button onClick={outcomes}>App outcomes</button>
+          <button
+            onClick={() =>
+              desk.jump("traces", selected ? "app-" + selected.id : "live")
+            }
+          >
+            <Radio /> Watch app traces
+          </button>
+        </div>
       </div>
       <div className="wb-row start">
         {!!apps.length && (
@@ -70,6 +77,11 @@ export default function Applications({
         )}
         {!adding && (
           <button onClick={() => toggle(true)}>Register application</button>
+        )}
+        {!adding && (
+          <button aria-expanded={kit} onClick={() => reveal(!kit)}>
+            {kit ? "Close starter kit" : "Get starter kit"}
+          </button>
         )}
       </div>
       {adding ? (
@@ -112,6 +124,21 @@ export default function Applications({
           <button onClick={() => toggle(false)}>Cancel</button>
         </div>
       ) : null}
+      {kit &&
+        !adding &&
+        (selected ? (
+          <StarterKit
+            key={selected.id}
+            app={selected}
+            clients={here}
+            practice={!!desk.box?.examples}
+          />
+        ) : (
+          <p className="wb-notice">
+            Choose or register an application to get its Python or Node.js
+            starter kit. Try a trace before connecting an agent.
+          </p>
+        ))}
       {selected ? (
         <>
           <div className="app-progress">

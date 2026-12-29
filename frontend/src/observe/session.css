@@ -1,0 +1,108 @@
+.ob-session {
+  font-variant-numeric: tabular-nums;
+}
+.ob-session small {
+  display: block;
+}
+.ob-session [data-state="verified"] {
+  color: var(--green);
+}
+.ob-session [data-state="held"],
+.ob-session [data-state="expired"] {
+  color: var(--amber);
+}
+.ob-session [data-state="conflict"],
+.ob-session [data-state="stale"] {
+  color: var(--red);
+}
+.ob-session-stats {
+  border-block: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-block: 14px;
+  gap: 10px;
+}
+.ob-session-stats > div + div {
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+}
+.ob-session-stats b {
+  font-size: 15px;
+  letter-spacing: -0.03em;
+}
+.ob-session .wb-list h3 {
+  padding: 8px 12px;
+}
+.ob-session-path {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  --rail-width: 78px;
+}
+.ob-session-path li {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--rail-width) 1fr;
+  gap: 28px;
+  padding: 0 0 18px;
+}
+.ob-session-path li:last-child {
+  padding-bottom: 0;
+}
+.ob-session-path li > span {
+  font: 12px var(--mono);
+  color: var(--muted);
+  text-align: right;
+  padding-top: 2px;
+}
+.ob-session-path li:before,
+.ob-session-path li:not(:last-child):after {
+  position: absolute;
+  content: "";
+  left: calc(var(--rail-width) + 13px);
+}
+.ob-session-path li:before {
+  top: 7px;
+  width: 7px;
+  height: 7px;
+  background: var(--blue);
+  border-radius: 50%;
+}
+.ob-session-path li[data-state="verified"]:before {
+  background: var(--green);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 14%, transparent);
+}
+.ob-session-path li:not(:last-child):after {
+  top: 14px;
+  bottom: -7px;
+  width: 1px;
+  background: var(--strong);
+  margin-left: 3px;
+}
+.ob-session-trace {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+@media (max-width: 1100px) {
+  .ob-session-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ob-session-stats > div:nth-child(3) {
+    padding: 0;
+    border: 0;
+  }
+}
+@media (max-width: 520px) {
+  .ob-session-path {
+    --rail-width: 58px;
+  }
+  .ob-session-path li > span {
+    font-size: 11px;
+  }
+  .ob-session-stats b {
+    font-size: 13px;
+  }
+  .ob-session .wb-row > button {
+    min-height: 38px;
+  }
+}

@@ -70,6 +70,23 @@ export type External = LinkContext & {
 export type Invocation = LinkContext & {
   traces: number[];
   delivery: number | null;
+  destination: {
+    kind: import("../examples/contract").Kind;
+    state: import("../examples/contract").Status;
+    source: string;
+    version: number;
+    updated: string;
+    decided: string | null;
+    expires: string | null;
+  } | null;
+  score: number | null;
+  failed_checks: string[];
+  usage: {
+    calls: number;
+    priced: number;
+    tokens: number | null;
+    usd: number | null;
+  };
   id: number;
   client: string;
   request_id: string;
@@ -90,6 +107,7 @@ export type Connections = {
   clients: Access[];
   traces: External[];
   requests: Invocation[];
+  request_count: number;
 };
 export const paths = [
   "status",

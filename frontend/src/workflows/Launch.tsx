@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Clock, Globe, Play, ScanSearch, ShieldCheck } from "lucide-react";
 import { stamp } from "../api";
+import { intakeWorkflow } from "../developer/n8n";
+import { saveFile } from "../workbench/shared";
 import { type PageProps, useData } from "../operations/shared";
 import {
   type Definition,
@@ -228,6 +230,20 @@ export default function Launch({
                     2,
                   )}
               </pre>
+              <button
+                onClick={() =>
+                  saveFile("relay-n8n-intake", intakeWorkflow(initialInput))
+                }
+              >
+                Download n8n intake
+              </button>
+              <small>
+                Import the manual workflow in a local n8n instance. Set Header
+                Auth to Authorization with value Bearer and this workflow's
+                token, separated by a space. Only the fictional parcel example
+                is included. Each execution queues a request. Continue it from
+                Runs.
+              </small>
             </>
           ) : (
             <p>

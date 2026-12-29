@@ -1,0 +1,83 @@
+.ex-routing {
+  display: grid;
+  gap: 12px;
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
+  container-type: inline-size;
+}
+.ex-routing h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.ex-routing h3 svg {
+  color: var(--purple);
+}
+.ex-routing p {
+  margin: 4px 0;
+  font-size: 13px;
+  color: var(--body);
+}
+.ex-routing ol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+  margin: 0;
+}
+.ex-routing li {
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.ex-routing li:last-child {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.ex-routing li svg {
+  color: var(--blue);
+  flex-shrink: 0;
+}
+.ex-routing li:last-child svg,
+.ex-routing li:last-child b {
+  color: var(--lime);
+}
+.ex-routing li b {
+  display: block;
+  text-transform: capitalize;
+  font-size: 13px;
+}
+.ex-routing li small {
+  font-size: 11px;
+}
+.ex-routing .ex-row {
+  flex-wrap: wrap;
+}
+.ex-routing button.ex-subtle {
+  border: 1px solid var(--strong);
+  padding: 7px 10px;
+  font-size: 12px;
+}
+@container (max-width:320px) {
+  .ex-routing li {
+    padding: 8px;
+    gap: 6px;
+  }
+  .ex-routing li svg {
+    width: 13px;
+  }
+  .ex-routing li b {
+    font-size: 12px;
+  }
+}
+@container (max-width:260px) {
+  .ex-routing ol {
+    grid-template-columns: 1fr;
+  }
+}

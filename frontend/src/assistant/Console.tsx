@@ -84,6 +84,7 @@ function Composer() {
     catalog,
     target,
     pin,
+    scripted,
     write,
   } = useInvestigation();
   const available = catalog?.available && write;
@@ -147,13 +148,15 @@ function Composer() {
             disabled={!available || active}
             title={
               available
-                ? "Send task and aggregate signals to Gemini"
+                ? scripted
+                  ? "Use the scripted example planner"
+                  : "Send task and aggregate signals to Gemini"
                 : "Set up Gemini to use hosted planning"
             }
             onClick={() => plan("hosted")}
           >
             <Sparkles />
-            Gemini
+            {scripted ? "Example" : "Gemini"}
           </button>
         </div>
         <button
@@ -211,13 +214,15 @@ function Welcome() {
   );
 }
 function Thinking() {
-  const { mode } = useInvestigation();
+  const { mode, scripted } = useInvestigation();
   return (
     <div className="agent-thinking" role="status">
       <Orb />
       <span>
         {mode === "hosted"
-          ? "Checking evidence with the Gemini planner…"
+          ? scripted
+            ? "Checking the practice evidence…"
+            : "Checking evidence with the Gemini planner…"
           : "Reading workspace evidence…"}
       </span>
     </div>
@@ -312,7 +317,7 @@ function Library({ desk }: { desk: Desk }) {
           <b>LangChain Core</b>
         </div>
         <div>
-          <span>Gemini</span>
+          <span>{desk.box?.examples ? "Practice" : "Gemini"}</span>
           <b>
             {!catalog
               ? "Checking…"

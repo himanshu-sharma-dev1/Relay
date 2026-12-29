@@ -54,7 +54,7 @@ def summary(row):
         "name": req.grant.application.name,
         "source_id": row.source_id,
         "source_version": row.source_version,
-        "state": row.state,
+        "state": row.effective_state,
         "run": req.run_id,
         "request": req.pk,
         "request_id": req.request_id,

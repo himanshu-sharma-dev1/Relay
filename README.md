@@ -14,6 +14,8 @@ Open **Relay Examples.command** on macOS or run `.venv/bin/python scripts/showca
 - [DevOps](http://localhost:1662/?case=demo-86081-1) shows a failed build followed by a successful rerun. Import a stripped-down attempt from Build monitor.
 - [Invoices](http://localhost:1663/?case=IV-275) shows a $50 mismatch. Correct the source, extract it again, approve it in Relay and collect the verified ledger entry.
 
+Open [App outcomes](http://127.0.0.1:1655/?view=developer&focus=requests) in Practice. Pick **Judge disagreements** to see why a high model score can still leave work blocked. Select an invoice and choose **Follow session** to see its attempts, checks and receipts. Turn those attempts into a regression dataset or [estimate the cost of a verified return](http://127.0.0.1:1655/?view=traces&focus=cost). For your own project, download a [Python or Node starter](docs/DEVELOPER.md#download-a-starter).
+
 [Follow the three paths](docs/PHASE_6_APPLICATIONS.md) · [How the SDK handles approvals](docs/DEVELOPER.md#reviewed-returns)
 
 ## Start on port 1654

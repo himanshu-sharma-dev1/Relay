@@ -5,6 +5,7 @@ from rest_framework.exceptions import ValidationError
 
 from . import contracts, receipts, sources
 from .access import history_for
+from .metering import price
 from .models import Experiment
 from .sources import check, digest
 
@@ -102,21 +103,15 @@ def capture(ws, actor, run):
     }
 
 
-def price(report):
-    calls = [s for s in report.get("trace", []) if s["label"] in ("Generate", "Judge")]
-    if calls and all(x.get("usd") is not None for x in calls):
-        return sum(x["usd"] for x in calls)
-    return None
-
-
 def completion(run):
     delivery = getattr(getattr(run, "invocation", None), "delivery", None)
     if delivery:
-        if delivery.state == "verified":
+        state = delivery.effective_state
+        if state == "verified":
             return True, "Verified a matching client result for this revision."
-        if delivery.state in ("stale", "conflict", "held", "rejected"):
-            return False, "Client result " + delivery.state + "."
-        return None, "No independent matching receipt yet · " + delivery.state
+        if state in ("stale", "conflict", "held", "rejected"):
+            return False, "Client result " + state + "."
+        return None, "No independent matching receipt yet · " + state
     if (
         run.project not in ("support", "invoice")
         or run.source == "Manual input"

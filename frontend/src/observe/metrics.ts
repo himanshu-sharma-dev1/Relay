@@ -20,6 +20,12 @@ export type Relations = {
   pipeline?: number;
   workflow?: number;
   request?: string;
+  destination?: {
+    channel: string;
+    environment: string;
+    name: string;
+    state: string;
+  };
 };
 export type Ledger = {
   links: Record<number, Relations>;

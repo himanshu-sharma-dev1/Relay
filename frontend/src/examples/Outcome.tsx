@@ -51,6 +51,13 @@ export function Receipt({ app, item }: { app: State; item: Snapshot }) {
       <a
         target="_blank"
         rel="noreferrer"
+        href={relay(app.port, "traces", "session-request-" + r.invocation)}
+      >
+        Follow session <ArrowUpRight />
+      </a>
+      <a
+        target="_blank"
+        rel="noreferrer"
         href={relay(app.port, "developer", "invocation-" + r.invocation)}
       >
         Request #{r.invocation}

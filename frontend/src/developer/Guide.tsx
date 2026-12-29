@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Download, Copy, Check } from "lucide-react";
 import { Tabs, saveFile } from "../workbench/shared";
-import workflow from "../../../examples/n8n-agent.json";
+import { agentWorkflow, forWorkspace, localPort } from "./n8n";
 const recipes = {
   "Python SDK": {
     text: "Install from the Relay checkout. Set RELAY_CLIENT_KEY to an invocation key in your process environment. Use one stable request ID per input.",
@@ -48,7 +48,7 @@ const recipes = {
   n8n: {
     text: "Import this manual workflow into an n8n instance running directly on this computer. In each HTTP node, select a Header Auth credential named Authorization with value Bearer followed by a space and the invocation key. The file contains no keys.",
     command: "Manual trigger → Ask Relay → Read saved receipt",
-    code: "POST /api/v1/sdk/invoke\nPOST /api/v1/sdk/receipt\n\nChange the example text before executing. Each fresh execution ID starts a new model run.",
+    code: "POST /api/v1/sdk/invoke\nPOST /api/v1/sdk/receipt\n\nUse a published text agent. A new execution ID requests a new draft. For a queue without inference, open Flow builder → AI workflows → Webhook inbox → Triggers.",
   },
   MCP: {
     text: "Run the optional stdio server as a local MCP tool in a client that inherits RELAY_CLIENT_KEY. Pin it to a published agent. Keep approval enabled before invoking Gemini.",
@@ -115,13 +115,26 @@ export default function Guide({
         }}
       />
       <h3>{selected}</h3>
-      <p>{item.text}</p>
-      <Snippet value={item.command} />
-      <Snippet value={item.code} />
+      <p>{forWorkspace(item.text)}</p>
+      <small>
+        Server environment · <code>RELAY_PORT={localPort}</code> ·{" "}
+        {localPort === "1654" ? "Private workspace" : "Practice keys only"}
+      </small>
+      {selected === "Gemini" && localPort !== "1654" ? (
+        <p>
+          Practice never calls Google. For the hosted Gemini example, switch to
+          the private workspace.
+        </p>
+      ) : (
+        <>
+          <Snippet value={forWorkspace(item.command)} />
+          <Snippet value={forWorkspace(item.code)} />
+        </>
+      )}
       {selected === "n8n" && (
         <button
           className="primary"
-          onClick={() => saveFile("relay-n8n", workflow)}
+          onClick={() => saveFile("relay-n8n", agentWorkflow())}
         >
           <Download />
           Download n8n workflow

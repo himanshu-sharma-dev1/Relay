@@ -27,6 +27,7 @@ import {
   blank,
   examples,
   exportCSV,
+  csvCase,
   decode,
   draft,
   fromFile,
@@ -50,7 +51,9 @@ export default function Datasets({ desk }: PageProps) {
   const [problem, warn] = useState("");
   const [preparing, load] = useState(false);
   const fromTrace = desk.entry?.match(/^trace-(\d+)$/);
+  const fromReturns = desk.entry?.match(/^returns-([0-9]+(?:,[0-9]+){0,19})$/);
   const capture =
+    fromReturns ??
     fromTrace ??
     desk.entry?.match(/^capture-(support|invoice|devops)-([A-Za-z0-9_-]+)$/);
   useEffect(() => {
@@ -58,10 +61,12 @@ export default function Datasets({ desk }: PageProps) {
     const ctrl = new AbortController();
     load(true);
     api<Seed>(
-      "datasets",
-      fromTrace
-        ? { op: "trace", run: +fromTrace[1] }
-        : { op: "capture", project: capture[1], key: capture[2] },
+      fromReturns ? "return-trials?batch=" + fromReturns[1] : "datasets",
+      fromReturns
+        ? undefined
+        : fromTrace
+          ? { op: "trace", run: +fromTrace[1] }
+          : { op: "capture", project: capture[1], key: capture[2] },
       ctrl.signal,
     )
       .then((seed) => {
@@ -203,7 +208,7 @@ export default function Datasets({ desk }: PageProps) {
                   onClick={() =>
                     exportCSV(
                       "relay-cases-" + active.id,
-                      active.cases.map(draft),
+                      active.cases.map(csvCase),
                     )
                   }
                 >
@@ -400,7 +405,8 @@ export function Editor({
             Changing the task or loading a file or examples replaces these draft
             rows. Import up to 20 cases. Each row can have a name, text or build
             key, expected fields, verdict, required and forbidden phrases. For a
-            custom assistant, set a required document title.
+            custom assistant, set a required document title. Linked cases need
+            their original workspace. Use JSON to preserve exact source text.
           </p>
         </>
       )}
@@ -488,11 +494,20 @@ export function Editor({
         {row.source_run && (
           <div className="wb-row">
             <small>
-              Source trace #{row.source_run} · changing the input requires
-              detaching this record.
+              Source trace #{row.source_run}{" "}
+              {row.policy && " · " + row.policy + " rules"} · Keep this link to
+              apply the original app checks.
             </small>
             {!scoring && (
-              <button onClick={() => update({ source_run: undefined })}>
+              <button
+                onClick={() =>
+                  update({
+                    source_run: undefined,
+                    policy: undefined,
+                    ...(row.key?.startsWith("client-") ? { key: "" } : {}),
+                  })
+                }
+              >
                 Detach source
               </button>
             )}

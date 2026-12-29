@@ -22,11 +22,13 @@ import {
   type Reviewed,
   type Rating,
 } from "./metrics";
+import OutcomeCosts from "./OutcomeCosts";
 import { Analytics, Summary } from "./Analytics";
 import TraceLinks from "./TraceLinks";
 import { LabHistory } from "./LabHistory";
 import Assessment from "../evaluate/Assessment";
 import Live from "./Live";
+import AppSession from "./AppSession";
 import Calibration from "./Calibration";
 import "./explorer.css";
 const modes = [
@@ -48,6 +50,9 @@ const ratingList = Object.entries(ratings);
 export default function Explorer({ desk }: PageProps) {
   const key = desk.entry && /^\d+$/.test(desk.entry) ? desk.entry : undefined;
   const task = desk.task;
+  const session = desk.entry?.match(
+    /^session-((?:request|trace)-\d{1,18})$/,
+  )?.[1];
   const { data, post, busy, error, refreshing } = useData<Ledger>(
     scopedPath("traces", task, key),
     desk,
@@ -55,7 +60,7 @@ export default function Explorer({ desk }: PageProps) {
   const [q, query] = useState(""),
     [status, setStatus] = useState(""),
     [mode, tab] = useState<Mode>(
-      desk.entry?.match(/^(live|app)(-\d+)?$/)
+      session || desk.entry?.match(/^(live|app)(-\d+)?$/)
         ? "Live apps"
         : desk.entry?.match(/^lab(-\d+)?$/)
           ? "Agent lab traces"
@@ -142,7 +147,9 @@ export default function Explorer({ desk }: PageProps) {
       title="Trace explorer"
       description={
         mode === "Live apps"
-          ? "Inspect external spans, model usage, retries and linked requests."
+          ? session
+            ? "Follow requests, app traces and destination checks for one application session."
+            : "Inspect external spans, model usage, retries and linked requests."
           : data
             ? "Showing " +
               runs.length +
@@ -181,7 +188,8 @@ export default function Explorer({ desk }: PageProps) {
               onChange={(v) => {
                 clear();
                 tab(v);
-                desk.remember(modeTargets[v]);
+                if (v === "Live apps" && session) desk.jump("traces", "live");
+                else desk.remember(modeTargets[v]);
               }}
             />
             <button onClick={() => desk.go("agents")}>
@@ -189,7 +197,11 @@ export default function Explorer({ desk }: PageProps) {
             </button>
           </div>
           {mode === "Live apps" ? (
-            <Live desk={desk} />
+            session ? (
+              <AppSession desk={desk} start={session} />
+            ) : (
+              <Live desk={desk} />
+            )
           ) : mode === "Agent lab traces" ? (
             <LabHistory items={data.investigations} desk={desk} />
           ) : (
@@ -262,6 +274,7 @@ export default function Explorer({ desk }: PageProps) {
               <Summary rows={rows} budget={data.budget} />
               {mode === "Cost & usage" ? (
                 <>
+                  <OutcomeCosts desk={desk} rows={rows} links={data.links} />
                   <Analytics rows={rows} budget={data.budget} />
                   <Calibration desk={desk} />
                 </>

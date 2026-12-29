@@ -44,6 +44,7 @@ def change(item, text):
         raise ValueError("Change the request before saving a revision.")
     item["past"].append({k: v for k, v in item.items() if k != "past"})
     item.pop("elapsed", None)
+    item.pop("routing", None)
     item.update(
         text=text, events=[], version=item["version"] + 1, result=None, receipt=None, trace=None
     )

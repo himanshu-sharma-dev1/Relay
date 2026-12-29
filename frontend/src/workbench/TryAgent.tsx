@@ -181,6 +181,7 @@ export default function TryAgent({
             agent.tools.length > 0 &&
             (!!key || !!text.trim()) && (
               <Planner
+                examples={desk.box?.examples}
                 key={key + "|" + text}
                 agent={agent}
                 busy={busy}
@@ -246,7 +247,9 @@ export default function TryAgent({
               </small>
               <pre>{JSON.stringify(preview.data, null, 2)}</pre>
               <p>
-                Send this context and the saved instructions to Google.{" "}
+                {desk.box?.examples
+                  ? "This uses the scripted practice responder."
+                  : "Send this context and the saved instructions to Google."}{" "}
                 {agent.judge
                   ? "Includes a second call for the judge."
                   : "One generation."}

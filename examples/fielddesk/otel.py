@@ -12,7 +12,10 @@ from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExport
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 
-ENDPOINT = "http://127.0.0.1:1654/api/v1/otlp/v1/traces"
+PORT = int(os.environ.get("RELAY_PORT", "1654"))
+if not 1 <= PORT <= 65535:
+    raise SystemExit("Choose a valid local Relay port.")
+ENDPOINT = f"http://127.0.0.1:{PORT}/api/v1/otlp/v1/traces"
 
 
 def audit(tracer, verify):

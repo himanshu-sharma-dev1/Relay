@@ -66,6 +66,16 @@ def validate_case(ws, project, case, index):
         optional["source_run"] = run.id
         if "policy" in original:
             optional["policy"] = original["policy"]
+    if case.get("policy") is not None:
+        check(
+            case["policy"] == optional.get("policy"),
+            "Keep the policy of the linked application or detach its source.",
+        )
+    if project == "devops" and key.startswith("client-"):
+        check(
+            optional.get("policy") == "devops" and key == f"client-{optional.get('source_run')}",
+            "Keep this build linked to the original application trace.",
+        )
     for field in ("max_ms", "max_microusd"):
         limit = case.get(field)
         if limit is not None:

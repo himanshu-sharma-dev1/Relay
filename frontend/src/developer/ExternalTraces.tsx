@@ -1,3 +1,4 @@
+import Waterfall from "./Waterfall";
 import RecordSplit from "../workbench/RecordSplit";
 import { useState } from "react";
 import { Cable, Download, Network } from "lucide-react";
@@ -87,7 +88,6 @@ export default function ExternalTraces({
 }
 function Tree({ record: r, desk }: PageProps & { record: External }) {
   const [zoom, setZoom] = useState(1);
-  const depth: number[] = [];
   const model = r.spans.filter((s) => s.kind === "model");
   const price =
     model.length && model.every((x) => x.usd != null)
@@ -118,6 +118,13 @@ function Tree({ record: r, desk }: PageProps & { record: External }) {
       {(r.session_id || r.correlation_id || r.invocation) && (
         <div className="wb-row start">
           {r.session_id && <code>Session {r.session_id}</code>}
+          {r.session_id && r.application && (
+            <button
+              onClick={() => desk.jump("traces", "session-trace-" + r.id)}
+            >
+              Follow session
+            </button>
+          )}
           {r.correlation_id && <code>Correlation {r.correlation_id}</code>}
           {r.invocation && (
             <button
@@ -159,55 +166,7 @@ function Tree({ record: r, desk }: PageProps & { record: External }) {
           </select>
         </label>
       </div>
-      <div style={{ overflowX: "auto" }}>
-        <div style={{ width: zoom * 100 + "%" }}>
-          {r.spans.map((s, i) => {
-            depth[i] = s.parent === null ? 0 : depth[s.parent] + 1;
-            return (
-              <div className="dev-span" key={i}>
-                <div style={{ paddingLeft: Math.min(depth[i], 4) * 10 }}>
-                  <b>
-                    {s.parent != null ? "↳ " : ""}
-                    {s.name}
-                  </b>
-                  <small>
-                    {s.kind} · {s.failed ? "Failed" : "Complete"}
-                    {s.status ? " · HTTP " + s.status : ""}
-                    {s.attempt ? " · attempt " + s.attempt : ""}
-                    {s.error ? " · " + s.error : ""}
-                    {s.node ? " · " + s.node : ""}
-                  </small>
-                </div>
-                <div className="dev-track">
-                  <i
-                    style={{
-                      left: (100 * s.start) / Math.max(r.ms, 0.001) + "%",
-                      width: (100 * s.ms) / Math.max(r.ms, 0.001) + "%",
-                      background: s.failed
-                        ? "var(--red)"
-                        : s.kind === "model"
-                          ? "var(--purple)"
-                          : depth[i]
-                            ? "var(--blue)"
-                            : "var(--lime)",
-                    }}
-                  />
-                </div>
-                <code>{s.ms.toFixed(2)} ms</code>
-                {s.model && (
-                  <small>
-                    {s.model} · {s.input ?? "—"} in · {s.output ?? "—"} out
-                    {s.first_token_ms != null &&
-                      " · first token " + s.first_token_ms + " ms"}
-                    {s.cached != null && " · " + s.cached + " cached"}
-                    {s.reasoning != null && " · " + s.reasoning + " reasoning"}
-                  </small>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <Waterfall record={r} zoom={zoom} />
       <p>
         Times and usage come from the submitting application. Nested spans can
         overlap. This sample is separate from Relay’s own Gemini usage.

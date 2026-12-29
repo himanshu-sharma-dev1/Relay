@@ -1,0 +1,107 @@
+.conn-check {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.conn-check header,
+.conn-check h3,
+.conn-check header > div:last-child,
+.conn-check article > div:last-child,
+.conn-check article span,
+.conn-check article a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.conn-check h3 {
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.conn-check h3 svg {
+  color: var(--lime);
+}
+.conn-check header {
+  justify-content: space-between;
+  gap: 14px;
+}
+.conn-check header > div:first-child {
+  flex: 1 1 360px;
+}
+.conn-check p {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--body);
+}
+.conn-check article {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(124px, 0.32fr) minmax(0, 1fr) auto;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding: 14px 0 0;
+  margin-top: 14px;
+}
+.conn-check article b {
+  font-size: 13px;
+}
+.conn-check article button,
+.conn-check article a {
+  font-size: 12px;
+  padding: 7px 10px;
+}
+.conn-check article span,
+.conn-check article small {
+  margin-top: 4px;
+  font-size: 12px;
+  gap: 5px;
+}
+.conn-check article small {
+  display: block;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.conn-check article a {
+  color: var(--lime);
+  text-decoration: none;
+}
+.conn-check article a:hover {
+  text-decoration: underline;
+}
+.conn-check article svg {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 880px) {
+  .conn-check article {
+    grid-template-columns: 130px minmax(0, 1fr);
+    gap: 8px 14px;
+  }
+  .conn-check article > div:last-child {
+    grid-column: 2;
+  }
+}
+@media (max-width: 590px) {
+  .conn-check article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .conn-check article > div:last-child {
+    grid-column: 1;
+  }
+  .conn-check article > div:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .conn-check article span {
+    margin-top: 0;
+  }
+  .conn-check button {
+    font-size: 12px;
+    padding: 8px;
+  }
+}

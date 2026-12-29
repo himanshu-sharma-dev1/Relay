@@ -17,7 +17,7 @@ const mime = {
   woff2: "font/woff2",
   woff: "font/woff",
 };
-const port = 1663;
+const port = process.env.RELAY_PORT === "11655" ? 11663 : 1663;
 const server = createServer(async (req, res) => {
   const send = (code, body = {}, type = "application/json") => {
     res.writeHead(code, {
@@ -30,7 +30,7 @@ const server = createServer(async (req, res) => {
     });
     res.end(Buffer.isBuffer(body) ? body : JSON.stringify(body));
   };
-  if (!["127.0.0.1:1663", "localhost:1663"].includes(req.headers.host))
+  if (!["127.0.0.1:" + port, "localhost:" + port].includes(req.headers.host))
     return send(403);
   const path = req.url.split("?")[0];
   if (req.method === "GET") {
@@ -96,5 +96,5 @@ const server = createServer(async (req, res) => {
   }
 });
 server.listen(port, "127.0.0.1", () =>
-  console.log("Invoice ledger ready on localhost:1663"),
+  console.log("Invoice ledger ready on localhost:" + port),
 );

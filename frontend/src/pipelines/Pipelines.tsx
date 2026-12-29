@@ -393,10 +393,12 @@ function Starter({
         <section className="wb-card wb-stack">
           <h3>Before you run</h3>
           <p>
-            Relay saves the input locally for resuming. Each step sends its
-            context and instructions to Google. Later steps also receive the
-            previous checked output. Run one step at a time to inspect each
-            answer before continuing.
+            Relay saves the input locally for resuming.{" "}
+            {desk.box?.examples
+              ? "Each step uses a scripted reply."
+              : "Each step sends its context and instructions to Google."}{" "}
+            Later steps also receive the previous checked output. Run one step
+            at a time to inspect each answer before continuing.
           </p>
           {preview.versions.map((v, i) => (
             <details key={i}>

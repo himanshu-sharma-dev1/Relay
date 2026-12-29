@@ -114,6 +114,8 @@ class Handler(BaseHTTPRequestHandler):
 def main(kind):
     os.umask(0o077)
     port = {"support": 1661, "devops": 1662}[kind]
+    if os.getenv("RELAY_PORT") == "11655":
+        port += 10000
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.app = Adapter(
         kind, Path(os.getenv("RELAY_EXAMPLE_HOME", ROOT / ".relay-examples" / "clients"))

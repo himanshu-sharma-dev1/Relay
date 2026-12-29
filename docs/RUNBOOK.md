@@ -8,9 +8,21 @@ With Node 22.17+, Python 3.12 and uv installed, open **Relay Examples.command** 
 
 [Practice](http://127.0.0.1:1655) uses its own browser session. The Python apps serve tickets and build attempts on localhost ports 1661 and 1662. The Node ledger uses 1663. The launcher checks port availability before startup. The apps are loopback examples with no per-user login. Only use synthetic inputs on a trusted machine. The ignored `.relay-examples/` directory holds private client settings and separate SQLite stores. Leave it out of source control and backups shared with others. The launcher strips provider and database settings. Practice never needs the owner's keys.
 
-For an isolated Chrome exercise, stop the practice launcher and run `.venv/bin/python scripts/showcase.py --exercise`. This uses a temporary directory. It verifies sign-in, a blocked refund, a corrected invoice, a saved report, stale review and read-back across processes. The separate n8n dispatch still requires the local lab and a manual checkpoint. See [the examples](PHASE_6_APPLICATIONS.md) for each path.
+For an isolated Chrome exercise, run `.venv/bin/python scripts/showcase.py --exercise`. This uses a temporary directory and ports 11655 and 11661–11663. Your regular practice workspace can stay open. It verifies sign-in, a blocked refund, a corrected invoice, a saved report, stale review and read-back across processes. The separate n8n dispatch still requires the local lab and a manual checkpoint. See [the examples](PHASE_6_APPLICATIONS.md) for each path.
 
 If the client loses a response, use its recovery action before generating again. A revoked key or a newly published revision can disable that client. A missing, stale or conflicting read requires inspection. Inspect the destination before attempting any recovery.
+
+### Inspect the connected apps
+
+1. Open [App outcomes](http://127.0.0.1:1655/?view=developer&focus=requests) after pairing. Filter by application and **Judge disagreements**. Choose a held return to inspect its rule failures or compare a candidate prompt. Select **Create test set** to review up to 20 same-app cases before saving. The dataset export includes inputs and labels. Keep it private.
+2. Choose **Follow session** on a request with a session ID. Use **Export metrics** for an identifier-free comparison. The [cost panel](OBSERVE.md#inspect-costs-by-outcome) links individual returns back to the receipt.
+3. Run the isolated Chrome exercise above to check the invoice correction, review and read-back, session navigation, partial pricing, regression set, CSV/JSON round trips and Python and Node starter archives. It creates scoped keys only in its temporary profile and invokes no hosted model.
+
+In the paired [Connections screen](http://127.0.0.1:1654/?view=connections), select **Check connections** to read the configured Gemini model listing, the first monitored repository's Actions metadata, the local MCP tool schema and the enabled workflow lab's health. Each probe can be retried separately. No prompt, workflow, app draft or webhook is submitted. Practice skips Gemini and GitHub. MCP may require explicit schema approval. A disabled dispatch lab stays disabled.
+
+### Verify both n8n downloads
+
+If n8n is already installed locally, run `.venv/bin/python scripts/showcase.py --exercise --n8n-bin /absolute/path/to/n8n`. This optional exercise imports the browser downloads into a temporary n8n profile, attaches temporary Header Auth credentials and runs both manual triggers against port 11655. The intake must create a queued request with zero steps executed. The agent workflow must create one scripted result and read its receipt once. The exercise removes its temporary profile on exit.
 
 ## Private workflows and evaluations
 

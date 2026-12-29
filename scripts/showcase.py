@@ -22,7 +22,6 @@ import httpx
 ROOT = Path(__file__).resolve().parents[1]
 HOME = ROOT / ".relay-examples"
 ORIGIN = "http://127.0.0.1:1655"
-PORTS = {"support": 1661, "devops": 1662, "invoice": 1663}
 
 
 def configure(home=HOME):
@@ -54,12 +53,14 @@ def configure(home=HOME):
         RELAY_ACTIONS_REPOSITORIES="training/parcel-console",
         RELAY_WORKFLOW_LAB="1",
     )
-    for kind in PORTS:
+    for kind in ("support", "devops", "invoice"):
         os.environ["RELAY_" + kind.upper() + "_READER"] = secrets.token_urlsafe(36)
     import django
     from django.conf import settings
 
     settings.RELAY_EXAMPLE_HOME = home
+    if home != HOME:
+        settings.RELAY_EXAMPLE_PORT = 11655
     settings.DATABASES["default"]["NAME"] = home / "state.sqlite3"
     settings.STATIC_ROOT = home / "static"
     django.setup()
@@ -74,8 +75,8 @@ def launch():
     webbrowser.open(ORIGIN + "/accounts/login/#pair=" + ticket(account()))
 
 
-def check_ports():
-    for port in (1655, *PORTS.values()):
+def check_ports(ports):
+    for port in ports:
         try:
             with socket.socket() as sock:
                 sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -99,10 +100,10 @@ class Quiet(WSGIRequestHandler):
 
 
 @contextmanager
-def relay():
+def relay(port):
     from django.core.wsgi import get_wsgi_application
 
-    with make_server("127.0.0.1", 1655, get_wsgi_application(), Server, Quiet) as httpd:
+    with make_server("127.0.0.1", port, get_wsgi_application(), Server, Quiet) as httpd:
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
@@ -121,10 +122,11 @@ def service(home, kind, keys):
     from django.conf import settings
 
     from apps.gateway.examples import healthy
+    from apps.gateway.records import PORTS
 
     env = dict(
         local_env(),
-        RELAY_PORT="1655",
+        RELAY_PORT=str(settings.RELAY_EXAMPLE_PORT),
         RELAY_EXAMPLE_HOME=str(home / "clients"),
         RELAY_RECORDED="1",
         RELAY_CLIENT_KEY=keys["invoke"],
@@ -158,10 +160,12 @@ def service(home, kind, keys):
 
 
 def serve(home, options):
+    from django.conf import settings
     from django.core.management import call_command
     from django.db import connections
 
     from apps.gateway.examples import healthy
+    from apps.gateway.records import PORTS
     from apps.workspaces.personal import ticket
     from scripts import example_data, live
 
@@ -170,7 +174,8 @@ def serve(home, options):
             if healthy(client, 1655, "workspace") and (home / "state.sqlite3").exists():
                 launch()
                 return
-    check_ports()
+    port = settings.RELAY_EXAMPLE_PORT
+    check_ports((port, *PORTS.values()))
     if not shutil.which("node") or not all(
         (ROOT / "frontend/dist" / name).is_file() for name in ("index.html", "connected.html")
     ):
@@ -183,11 +188,11 @@ def serve(home, options):
     example_stories.install(home)
     connections.close_all()
     with ExitStack() as stack:
-        stack.enter_context(relay())
+        stack.enter_context(relay(port))
         children = [stack.enter_context(service(home, kind, keys[kind])) for kind in PORTS]
         example_data.connect(home, keys)
         print(
-            "Practice workspace ready at " + ORIGIN + " · scripted responses · no provider calls",
+            f"Practice workspace ready at http://127.0.0.1:{port} · scripted responses · no provider calls",
             flush=True,
         )
         if options.exercise:
@@ -200,8 +205,16 @@ def serve(home, options):
                     local_env(),
                     RELAY_TEST_PAIR=ticket(live.account()),
                     RELAY_SCREENSHOTS=options.shots or "",
+                    RELAY_TEST_DOWNLOADS=str(home),
                 ),
             )
+            from scripts.example_kits import exercise
+
+            exercise(home, keys, local_env())
+            if options.n8n_bin:
+                from scripts.example_n8n import exercise_n8n
+
+                exercise_n8n(home, options.n8n_bin, local_env())
             return
         if options.open:
             launch()
@@ -222,7 +235,16 @@ def main():
         help="Use a disposable directory and exercise the apps in Chromium.",
     )
     parser.add_argument("--shots", help="Save screenshots from --exercise here.")
+    parser.add_argument(
+        "--n8n-bin",
+        type=Path,
+        help="Also check both manual exports with a local n8n CLI inside the disposable exercise.",
+    )
     args = parser.parse_args()
+    if args.n8n_bin:
+        if not args.exercise or not args.n8n_bin.is_file() or not os.access(args.n8n_bin, os.X_OK):
+            parser.error("--n8n-bin needs --exercise and the path to an installed n8n executable.")
+        args.n8n_bin = args.n8n_bin.resolve()
 
     def stop(*args):
         raise KeyboardInterrupt

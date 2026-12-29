@@ -4,6 +4,7 @@ import { apps, describe, status, type Item, type State } from "./contract";
 import { Outcome, Timeline, type Action } from "./Outcome";
 import BuildEvidence from "./BuildEvidence";
 import Evidence from "./Evidence";
+import Routing from "./Routing";
 
 export function Composer({
   app,
@@ -182,10 +183,12 @@ export default function Detail({
                 </small>
               )}
               {app.kind === "support" && (
-                <small>
-                  Handbook and sample order lookup · drafts stay in the outbox.
-                  No customer messages.
-                </small>
+                <>
+                  <small>
+                    Drafts stay in the outbox. No customer messages.
+                  </small>
+                  <Routing {...{ app, item, busy, act }} />
+                </>
               )}
               {!r && (
                 <button

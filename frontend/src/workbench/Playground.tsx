@@ -61,7 +61,7 @@ export function Inputs({
               " daily model calls left"}{" "}
           · 1,000 output tokens max per call
         </small>
-        <small>Expected labels stay out of Gemini context.</small>
+        <small>Expected labels stay out of the model input.</small>
       </div>
       {library.data.inputs.length ? (
         <label>
@@ -106,11 +106,13 @@ export function Inputs({
 }
 
 export function Planner({
+  examples,
   agent,
   input,
   busy,
   onPlan,
 }: {
+  examples?: boolean;
   agent: Revision;
   input: object;
   busy: boolean;
@@ -149,7 +151,11 @@ export function Planner({
       <div className="wb-row start">
         <button disabled={busy || running} onClick={choose}>
           <WandSparkles />
-          {running ? "Choosing reads…" : "Choose with Gemini"}
+          {running
+            ? "Choosing reads…"
+            : examples
+              ? "Use example plan"
+              : "Choose with Gemini"}
         </button>
         {result && (
           <button
@@ -389,7 +395,9 @@ export function PairedRun({
                 }
               }}
             >
-              Run comparison with Gemini
+              {desk.box?.examples
+                ? "Run scripted comparison"
+                : "Run comparison with Gemini"}
             </button>
           ) : (
             <button onClick={() => desk.go("assistant")}>Set up Gemini</button>

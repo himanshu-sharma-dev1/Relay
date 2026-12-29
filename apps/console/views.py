@@ -31,7 +31,7 @@ from apps.workspaces.models import Workspace
 
 @ensure_csrf_cookie
 def index(request):
-    port = "1655" if settings.RELAY_EXAMPLES else "1654"
+    port = str(settings.RELAY_EXAMPLE_PORT) if settings.RELAY_EXAMPLES else "1654"
     if settings.RELAY_PERSONAL and request.get_host() == "localhost:" + port:
         return HttpResponseRedirect("http://127.0.0.1:" + port + request.get_full_path())
     if not settings.DEMO and not request.user.is_authenticated:

@@ -114,6 +114,7 @@ RELAY_LOCAL_IMPORT = os.getenv("RELAY_LOCAL_IMPORT") == "1"
 RELAY_N8N_LAB = os.getenv("RELAY_N8N_LAB") == "1"
 
 RELAY_EXAMPLES = os.getenv("RELAY_EXAMPLES") == "1"
+RELAY_EXAMPLE_PORT = 1655
 RELAY_EXAMPLE_HOME = BASE_DIR / ".relay-examples"
 RELAY_RETURN_READERS = {
     n: os.getenv("RELAY_" + n.upper() + "_READER", "") for n in ("support", "invoice", "devops")

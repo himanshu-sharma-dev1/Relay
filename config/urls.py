@@ -7,6 +7,7 @@ from django.urls import path
 from apps.agents.credentials import gemini
 from apps.agents.views import assistant
 from apps.builds.views import builds
+from apps.connectors.diagnostics import diagnose
 from apps.console import imports, overview, plugins, pulse, studio, views
 from apps.flows.views import flows
 from apps.gateway import otlp
@@ -14,6 +15,8 @@ from apps.gateway.access import developer
 from apps.gateway.examples import check_apps
 from apps.gateway.live import live_traces
 from apps.gateway.returns import returns
+from apps.gateway.sessions import app_session
+from apps.gateway.starter import download as download_starter
 from apps.gateway.trials import trials
 from apps.gateway.views import sdk
 from apps.ingestion.views import Receive
@@ -69,6 +72,7 @@ urlpatterns += [
     path("api/v1/assistant", assistant),
     path("api/v1/assistant/gemini", gemini),
     path("api/v1/builds", builds),
+    path("api/v1/connection-checks", diagnose),
     path("api/v1/projects", projects),
     path("api/v1/workspace-home", home),
     path("api/v1/fielddesk", fielddesk),
@@ -78,10 +82,12 @@ urlpatterns += [
     path("api/v1/pipelines", pipelines),
     path("api/v1/traces", traces),
     path("api/v1/developer", developer),
+    path("api/v1/developer/starter", download_starter),
     path("api/v1/returns", returns),
     path("api/v1/return-trials", trials),
     path("api/v1/examples", check_apps),
     path("api/v1/live-traces", live_traces),
+    path("api/v1/app-session", app_session),
     path("api/v1/sdk/<slug:operation>", sdk),
     path("api/v1/otlp/v1/traces", otlp.traces),
     path("api/v1/datasets", datasets),

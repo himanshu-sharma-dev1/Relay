@@ -535,7 +535,9 @@ export default function Chat({ desk }: PageProps) {
                     </details>
                     <div className="wb-row">
                       <p>
-                        Send this context and the saved instructions to Google.
+                        {desk.box?.examples
+                          ? "Use this context for a scripted reply. No input goes to Google."
+                          : "Send this context and the saved instructions to Google."}
                       </p>
                       <button
                         className="primary"

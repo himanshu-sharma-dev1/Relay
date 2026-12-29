@@ -301,7 +301,7 @@ export default function Agents({ desk }: PageProps) {
                       d.tools.length +
                         (d.tools.length === 1 ? " read tool" : " read tools"),
                     ],
-                    [BrainCircuit, "Gemini"],
+                    [BrainCircuit, desk.box?.examples ? "Example" : "Gemini"],
                     [ShieldCheck, d.judge ? "Checks + judge" : "Field checks"],
                   ] as const
                 ).map(([Icon, label], i) => (
@@ -454,7 +454,9 @@ export default function Agents({ desk }: PageProps) {
                     checked={d.judge}
                     onChange={() => edit({ judge: !d.judge })}
                   />
-                  Score each result with a second Gemini call
+                  {desk.box?.examples
+                    ? "Include a scripted judge score"
+                    : "Score each result with a second Gemini call"}
                 </label>
                 <Profiles
                   models={data?.models}

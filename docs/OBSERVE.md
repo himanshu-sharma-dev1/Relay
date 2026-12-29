@@ -14,6 +14,20 @@ Open **Trace explorer** in the personal workspace. Filter the latest 250 project
 
 The **Client requests** view identifies the request that reached a published revision. Select the trace button to open the exact run, even if it has aged out of the normal 250-run window. Replays and receipt reads are counted separately. The receipt is an application response. For a reviewed Fielddesk handoff, check the independent result file.
 
+### Follow one session
+
+Select **Follow session** on a client request or app trace that carries a session ID and belongs to a registered application. This opens a snapshot of that exact application and session. Look at each attempt's source revision, check verdict, judge score, read count, approval and last independent observation. Selecting a step opens its exact evidence. A client read is distinct from an independently matched destination.
+
+The read-only owner endpoint `GET /api/v1/app-session?request=N` also accepts `?trace=N`. It resolves the session on the server, keeps selected records visible in long histories and limits each list to 100. Cross-application, cross-workspace and unrelated actor records are excluded. An app trace must already carry a validated invocation link to be attached to a request. Independent spans stay separate. **Export metrics** uses local sequence numbers and omits app names, customer IDs, timestamps, model content, approval notes, raw traces and original IDs.
+
+### Inspect costs by outcome
+
+Open [Cost & usage](http://127.0.0.1:1654/?view=traces&focus=cost). The top band uses the trace filters. The return panel has an additional destination selector. It includes attempts with a Fielddesk source or a registered app return. It excludes runs without a return path, including ordinary SDK calls. Select a state to open its traces and receipts.
+
+- The unit estimate divides the cost of all tracked attempts in the selection, including held and open ones, by the number with exact verified receipts. A retry that made a new generation adds cost. An idempotent replay, a read or a rescore does not.
+- Fielddesk reads the current source and saved draft at refresh. A changed file, different producing run, incomplete receipt or unavailable source earns no credit. App status reflects the last independent read and approval expiry. Use the receiving app to recheck it.
+- No verified receipt means no unit estimate. Any missing stage price suppresses both the average and the monthly projection. The monthly calculation scales cost per attempt to the volume you enter. It changes no quota or provider setting. Practice rates and usage are illustrative.
+
 ## Current trace contract
 
 Open **AI projects → Observe**. The last 60 accessible project records supply history. Select a run to inspect its instructions, normalized output, outcome, checks and stage waterfall. Export the selected trace as JSON. The original pasted text stays out of the trace record, but prompts and generated results can contain confidential details. Keep exports private.

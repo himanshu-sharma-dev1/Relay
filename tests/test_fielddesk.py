@@ -58,6 +58,12 @@ class DeskTests(PersonalCase):
         sig = self.post("projects", "inspect", **options).json()["signature"]
         run = self.post("projects", "run", signature=sig, **options).json()
         self.assertEqual(self.client.get(ROOT + "fielddesk").json()["items"][0]["state"], "ready")
+
+        def outcome():
+            links = self.client.get(ROOT + "traces").json()["links"]
+            return links[str(run["id"])]["destination"]["state"]
+
+        self.assertEqual(outcome(), "review")
         self.assertEqual(handoff.deliveries.get().attempt, "success")
         self.assertEqual(handoff.observations.last().status, "pending")
         self.assertTrue(
@@ -66,6 +72,7 @@ class DeskTests(PersonalCase):
         receipt = self.client.get(ROOT + "fielddesk?key=" + key).json()
         self.assertEqual(receipt["state"], "verified")
         self.assertEqual(receipt["receipt"]["output"], run["output"])
+        self.assertEqual(outcome(), "verified")
         self.assertEqual(receipt["enquiry"], handoff.pk)
         proof = handoff.observations.last()
         self.assertEqual(proof.status, "verified")
@@ -89,11 +96,22 @@ class DeskTests(PersonalCase):
         ):
             self.assertNotIn(private, json.dumps(sample))
         self.assertFalse(self.ws.suites.exists())
+        clone = self.ws.project_runs.get(pk=run["id"])
+        clone.pk = None
+        clone.save()
+        self.assertEqual(outcome(), "verified")
+        links = self.client.get(ROOT + "traces").json()["links"]
+        self.assertEqual(links[str(clone.pk)]["destination"]["state"], "different run")
         (self.root / (key + ".result")).write_text('{"run":true}')
+        self.assertEqual(outcome(), "conflict")
         self.assertFalse(lookup(self.ws.source, handoff.external_id)["complete"])
         self.post("fielddesk", "sync")
         self.assertEqual(handoff.observations.last().status, "unknown")
         source = self.root / (key + ".json")
+        source.write_text(json.dumps({**body, "text": "A new message."}))
+        self.assertEqual(outcome(), "stale")
+        source.unlink()
+        self.assertEqual(outcome(), "unknown")
         source.write_text(json.dumps({**body, "text": "A new message."}))
         self.assertEqual(self.client.get(ROOT + "fielddesk?key=" + key).json()["state"], "conflict")
 

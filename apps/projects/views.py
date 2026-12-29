@@ -1,5 +1,6 @@
 import json
 
+from django.conf import settings
 from django.core.serializers.json import DjangoJSONEncoder
 from django.http import StreamingHttpResponse
 from django.shortcuts import get_object_or_404
@@ -29,6 +30,7 @@ def serialize(run):
         "prompt": run.prompt,
         "group": run.signature[:16],
         **run.report,
+        **({"simulated": True} if settings.RELAY_EXAMPLES else {}),
     }
 
 

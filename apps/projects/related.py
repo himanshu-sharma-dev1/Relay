@@ -1,9 +1,14 @@
 """Connect the visible trace window to existing records without interpreting model output."""
 
+import re
+from collections import defaultdict
+
+from rest_framework.exceptions import ValidationError
+
 from apps.gateway.activity import visible_invocations
 from apps.workflows.models import Attempt
 
-from . import sources
+from . import receipts, sources
 from .models import Exchange, Experiment, PipelineRun
 
 
@@ -20,11 +25,35 @@ def for_runs(ws, actor, runs):
     for run, thread in exchanges.values_list("run_id", "conversation_id"):
         links[run]["thread"] = thread
 
-    jobs = visible_invocations(ws, actor).filter(run_id__in=links)
-    for run, request, delivery in jobs.values_list("run_id", "pk", "delivery__id"):
-        links[run]["invocation"] = request
+    jobs = (
+        visible_invocations(ws, actor)
+        .filter(run_id__in=links)
+        .prefetch_related(None)
+        .select_related(None)
+        .select_related("delivery", "grant__application")
+        .only(
+            "run_id",
+            "delivery__id",
+            "delivery__state",
+            "delivery__expires",
+            "grant__application__name",
+            "grant__application__environment",
+        )
+    )
+    for job in jobs:
+        link = links[job.run_id]
+        link["invocation"] = job.pk
+        delivery = getattr(job, "delivery", None)
         if delivery:
-            links[run]["delivery"] = delivery
+            link["delivery"] = delivery.pk
+            app = job.grant.application
+            if app:
+                link["destination"] = {
+                    "channel": f"app-{app.id}",
+                    "name": app.name,
+                    "environment": app.environment,
+                    "state": delivery.effective_state,
+                }
 
     # Use the same windows as the pipeline and experiment libraries. One run
     # can belong to a later rescore too, so prefer the newest scorecard.
@@ -48,10 +77,50 @@ def for_runs(ws, actor, runs):
     for trace, run in workflows.values_list("trace_id", "run_id"):
         links[trace]["workflow"] = run
 
-    cases = [r for r in runs if r.project in ("invoice", "support")]
-    if cases:
-        requests = {(item["id"], item["project"]) for item in sources.fielddesk_items()}
-        for run in cases:
-            if (run.source, run.project) in requests:
-                links[run.pk]["request"] = run.source
+    fielddesk_outcomes(ws, runs, links)
     return {key: value for key, value in links.items() if value}
+
+
+def fielddesk_outcomes(ws, runs, links):
+    """Group local attempts by source. One receipt can credit only its own exact run."""
+    cases = defaultdict(list)
+    for run in runs:
+        if (
+            run.project in ("invoice", "support")
+            and "invocation" not in links[run.pk]
+            and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", run.source)
+        ):
+            cases[run.source].append(run)
+    original = sources.pinned_requests(ws, list(cases))
+    for key, attempts in cases.items():
+        try:
+            data = sources.read(key)
+        except (OSError, ValidationError):
+            data = None
+        if data:
+            signature = sources.digest([data["project"], data["text"]])
+            state, result, _ = receipts.verified_read(key, data, attempts)
+        for run in attempts:
+            link = links[run.pk]
+            if data and data["project"] == run.project:
+                link["request"] = key
+            if not data:
+                status = "unknown"
+            elif (
+                data["project"] != run.project
+                or original.get(key, signature) != signature
+                or run.report.get("source_digest", run.signature) != signature
+            ):
+                status = "stale"
+            elif result:
+                status = "verified" if result["run"] == run.pk else "different run"
+            elif state == "conflict":
+                status = "conflict"
+            else:
+                status = "review" if run.report["passed"] else "held"
+            link["destination"] = {
+                "channel": "fielddesk",
+                "name": "Fielddesk",
+                "environment": "local",
+                "state": status,
+            }

@@ -104,8 +104,9 @@ export default function Scorecard({
         {!run.complete && (
           <div className="wb-row">
             <small>
-              Up to {todo} more Gemini calls. Leaving this view pauses after the
-              current step.
+              Up to {todo} more{" "}
+              {desk.box?.examples ? "scripted responses" : "Gemini calls"}.
+              Leaving this view pauses after the current step.
             </small>
             {busy ? (
               <button onClick={pause}>

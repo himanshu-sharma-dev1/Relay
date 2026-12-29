@@ -362,7 +362,9 @@ function Setup({
             )}
             <div className="wb-row">
               <small>
-                Inspect the cases before sending anything to Gemini.
+                {desk.box?.examples
+                  ? "Inspect the cases before the scripted run."
+                  : "Inspect the cases before sending anything to Gemini."}
               </small>
               <button
                 disabled={busy || active}

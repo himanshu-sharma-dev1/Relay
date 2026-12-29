@@ -2,6 +2,12 @@
 
 [Runbook](RUNBOOK.md) · [Six-phase roadmap](NEXT_MVP.md) · [Original plan](IMPLEMENTATION_PLAN.md)
 
+## From a client failure to a regression test
+
+**Developer hub → Client requests** groups real request records by application, date and status. Filter judge disagreements, inspect failed rules, export summary metrics, or select up to 20 returns from one application for a reviewed test set. The [session view](OBSERVE.md#follow-one-session) connects app spans, retries and source revisions to the corresponding runs and last destination checks. [Cost & usage](OBSERVE.md#inspect-costs-by-outcome) shows which attempts contributed to the cost of a verified result.
+
+The [downloadable SDK starters](DEVELOPER.md#download-a-starter) run outside the checkout. **Connections → Check connections** explicitly tests metadata access and local service health. A model listing cannot establish remaining generation quota. Practice skips external provider checks.
+
 ## Three apps and reviewed returns
 
 The [practice launcher](RUNBOOK.md#practice-apps) runs three local web apps with independent stores. Support and DevOps use Python. Invoices use Node. Each reports a client trace, requests a draft and collects it only after approval. Relay reads the resulting record from the destination. A failed rule can become a single-case prompt comparison without regenerating the baseline. [Phase 6](PHASE_6_APPLICATIONS.md) lists what is scripted and what crosses a process boundary.

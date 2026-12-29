@@ -40,7 +40,7 @@ def guard(home):
 
 class Session:
     def __init__(self):
-        self.client = Client(HTTP_HOST="127.0.0.1:1655")
+        self.client = Client(HTTP_HOST=f"127.0.0.1:{settings.RELAY_EXAMPLE_PORT}")
         self.client.force_login(account())
 
     def inspected(self, route, op, preview="preview", **args):
@@ -207,7 +207,7 @@ def connect(home, keys):
         session = Session()
         for kind, texts, cases in fixtures():
             for grant in keys[kind].values():
-                SDK(grant, port=1655).status()
+                SDK(grant, port=settings.RELAY_EXAMPLE_PORT).status()
             for source, expected in cases.items():
                 live = records.read(kind, source)
                 if not live or live["source"] != {

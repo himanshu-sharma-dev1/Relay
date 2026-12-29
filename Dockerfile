@@ -15,6 +15,7 @@ ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 COPY config/ config/
 COPY apps/ apps/
 COPY examples/ examples/
+COPY clients/ clients/
 COPY scripts/ scripts/
 COPY manage.py ./
 COPY --from=browser /ui/dist frontend/dist
