@@ -17,7 +17,11 @@ npm --prefix frontend run build
 
 On macOS you can open **Relay Live.command** instead. It installs the project dependencies and builds the console on first use. The launcher opens a single-use login in the default browser. To sign in again, run the launcher again. The paired [AI workspace](http://127.0.0.1:1654/?view=home) binds to IPv4 loopback. Keep the terminal open.
 
-The home screen summarizes actual runs, Fielddesk requests, GitHub attempts, decisions and available resources. Select a bar in Execution history to open a run. Use **Jump to** or ⌘K / Ctrl+K to find a feature. A clean checkout starts with an empty history.
+The private sidebar starts with **Essentials**. Select **All tools** for the full directory, including Pipelines, Knowledge base, Connections, Scenario studio and Plugins. On a phone, open the navigation drawer first. Use **Jump to** or ⌘K / Ctrl+K to find a feature. A clean checkout starts with an empty history.
+
+On Home, filter **Execution history** to a task. Select a bar and open the highlighted run below the chart. Use the links under the trace chart to follow the chat, agent version, API request or project result tied to that run. The task selection carries over to Trace explorer. **Reset** on Home or **Clear** in Trace explorer restores the full history. See the [workspace implementation map](PHASE_1_WORKSPACE.md) for limits.
+
+Use **Connections** for saved activity and current permissions. **Developer hub → Clients → Show revoked** reveals retired keys without showing their secret values. Historical requests and app traces remain available even when every key is revoked.
 
 ### Present the product using saved evidence
 

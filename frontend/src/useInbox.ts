@@ -15,6 +15,7 @@ import {
   type Screen,
 } from "./api";
 
+import { asScope, type RunScope } from "./projects/scope";
 import type { Walk } from "./home/walks";
 const url = new URLSearchParams(location.search);
 const initial = {
@@ -30,6 +31,7 @@ const firstScreen = (Object.keys(screens).find((k) => k === url.get("view")) ||
     : "control")) as Screen;
 type LoadMode = "replace" | "poll" | "append";
 export function useInbox() {
+  const [task, setTask] = useState(() => asScope(url.get("task")));
   const [walk, setWalk] = useState<Walk>();
   const focusedBuild = useRef<
     { id: number; watch: number; key: string } | undefined
@@ -54,6 +56,12 @@ export function useInbox() {
   const [entry, focus] = useState<string | undefined>(
     () => url.get("focus") || undefined,
   );
+  // Navigating to a record loads it. Selecting an already loaded record only
+  // updates its shareable URL, without restarting editors or triggering a second GET.
+  const [selection, setSelection] = useState<string>();
+  const navigation = useRef(0);
+  const visit = navigation.current;
+  const anchor = selection ?? entry;
   const [view, setView] = useState<Screen>(firstScreen),
     [selected, setSelected] = useState(() => {
       const key = Number(url.get("id"));
@@ -86,7 +94,9 @@ export function useInbox() {
     setMobile(true);
   };
   const go = (page: Screen, filter?: Partial<Criteria>) => {
+    navigation.current++;
     setView(page);
+    setSelection(undefined);
     focus(undefined);
     setMobile(false);
     if (filter) {
@@ -236,9 +246,10 @@ export function useInbox() {
       if (criteria[key] !== defaults[key]) p.set(key, criteria[key]);
     }
     if (view !== "inbox") p.set("view", view);
-    if (entry && box.personal && view !== "inbox") p.set("focus", entry);
+    if (task && box.personal) p.set("task", task);
+    if (anchor && box.personal && view !== "inbox") p.set("focus", anchor);
     history.replaceState({}, "", location.pathname + (p.size ? "?" + p : ""));
-  }, [view, criteria, row, box, entry]);
+  }, [view, criteria, row, box, anchor, task]);
   useEffect(() => {
     const ctrl = new AbortController();
     if (row && view === "inbox")
@@ -257,9 +268,18 @@ export function useInbox() {
   return {
     box,
     walk,
+    task,
+    selectTask: (value: RunScope) => {
+      setTask(value);
+      if (view === "traces") {
+        setSelection(undefined);
+        if (Number(entry)) focus(undefined);
+      }
+    },
     stopWalk: () => setWalk(undefined),
     follow: (next: Walk) => {
       setWalk(next);
+      setTask("");
       const item = next.steps[next.index];
       go(
         item.screen,
@@ -283,8 +303,12 @@ export function useInbox() {
     open,
     go,
     entry,
-    jump: (screen: Screen, target: string | number) => {
+    remember: (value?: string | number) => {
+      if (navigation.current === visit) setSelection(String(value ?? ""));
+    },
+    jump: (screen: Screen, target: string | number, scope: RunScope = "") => {
       go(screen);
+      if (screen === "traces" && Number(target)) setTask(scope);
       focus(String(target));
     },
     load,

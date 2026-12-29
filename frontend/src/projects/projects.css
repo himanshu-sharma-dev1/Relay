@@ -401,3 +401,23 @@
 .pj-form .pj-profile > div {
   grid-template-columns: 1fr;
 }
+
+.pj-judge b {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.wb .pj-reason {
+  border-color: color-mix(in srgb, var(--amber) 32%, var(--line));
+  background: color-mix(in srgb, var(--amber) 4%, var(--paper));
+  gap: 9px;
+}
+.wb .pj-reason .pj-hold,
+.wb .pj-reason .pj-judge b {
+  color: var(--amber);
+}
+.wb .pj-reason .pj-judge b {
+  font-size: clamp(16px, 1.5vw, 21px);
+}
+.wb .pj-reason .pj-judge {
+  padding: 12px;
+}

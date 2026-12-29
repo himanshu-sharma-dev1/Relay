@@ -1,3 +1,4 @@
+import { RequestState } from "../operations/shared";
 import type { ReactNode } from "react";
 import type { Id } from "../projects/types";
 import { LoaderCircle } from "lucide-react";
@@ -61,6 +62,9 @@ export function Frame({
   tools,
   error,
   busy,
+  loading,
+  retry,
+  recovery,
   children,
 }: {
   category: string;
@@ -69,6 +73,9 @@ export function Frame({
   tools?: ReactNode;
   error?: string;
   busy?: boolean;
+  loading: boolean;
+  retry: () => void;
+  recovery?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -78,15 +85,26 @@ export function Frame({
           <div>
             <small>{category}</small>
             <h2>{title}</h2>
-            {description && <p>{description}</p>}
+            {!loading && description && <p>{description}</p>}
           </div>
           <div className="wb-row">
-            {busy && <LoaderCircle className="spin" />}
-            {tools}
+            {!loading && busy && (
+              <LoaderCircle aria-label="Updating" className="spin" />
+            )}
+            {!loading && tools}
           </div>
         </header>
-        {error && <div role="alert">{error}</div>}
-        {children}
+        {loading ? (
+          <>
+            <RequestState title={title} error={error} retry={retry} />
+            {error && recovery}
+          </>
+        ) : (
+          <>
+            {error && <div role="alert">{error}</div>}
+            {children}
+          </>
+        )}
       </div>
     </div>
   );
@@ -118,4 +136,22 @@ export function saveFile(name: string, value: unknown) {
   a.download = name + ".json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+export function MissingRecord({
+  kind,
+  action,
+  reset,
+}: {
+  kind: string;
+  action: string;
+  reset: () => void;
+}) {
+  return (
+    <section className="wb-card wb-empty">
+      <h3>{kind} unavailable</h3>
+      <p>This link doesn’t match a record in the current workspace.</p>
+      <button onClick={reset}>{action}</button>
+    </section>
+  );
 }

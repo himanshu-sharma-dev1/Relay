@@ -9,7 +9,8 @@ import {
   ArrowRight,
   RefreshCw,
 } from "lucide-react";
-import { useData, type PageProps } from "../operations/shared";
+import { RequestState, useData, type PageProps } from "../operations/shared";
+import { scopedPath } from "./scope";
 import { catalog, type State, type Id } from "./types";
 import { Runs, Trace, Output, Checks } from "./Results";
 import { useExecution, Progress } from "./useExecution";
@@ -24,21 +25,36 @@ const phases = [
 ] as const;
 type Tab = (typeof phases)[number][0];
 export default function Projects({ desk }: PageProps) {
+  const target = desk.entry?.match(
+    /^(support|invoice|devops)-(\d+)-(Observe|Evaluate|Operate)$/,
+  );
+  const [id, setId] = useState<Id>(
+    target
+      ? (target[1] as Id)
+      : desk.entry === "support" ||
+          desk.entry === "invoice" ||
+          desk.entry === "devops"
+        ? desk.entry
+        : desk.task === "invoice" || desk.task === "support"
+          ? desk.task
+          : "devops",
+  );
   const {
     data,
     busy: submitting,
     error,
     post,
-  } = useData<State>("projects", desk);
+  } = useData<State>(
+    scopedPath("projects", id, target?.[1] === id ? target?.[2] : undefined),
+    desk,
+  );
   const stream = useExecution(desk);
   const busy = submitting || stream.busy;
-  const [id, setId] = useState<Id>(
-    desk.entry === "support" || desk.entry === "invoice"
-      ? desk.entry
-      : "devops",
+
+  const [tab, switchTo] = useState<Tab>(target ? (target[3] as Tab) : "Build");
+  const [picked, pick] = useState<number | undefined>(
+    Number(target?.[2]) || undefined,
   );
-  const [tab, switchTo] = useState<Tab>("Build");
-  const [picked, pick] = useState<number>();
   const [key, choose] = useState<string>();
   const [prompt, edit] = useState<string>();
   const [text, write] = useState("");
@@ -65,8 +81,15 @@ export default function Projects({ desk }: PageProps) {
   const other = previous.find((r) => r.id === base) ?? previous[0];
   const ready = source || text.trim();
   const body = { project: id, key: source, text: source ? "" : text };
+  function inspectRun(next: Tab, runId = run?.id) {
+    switchTo(next);
+    desk.remember(
+      next === "Build" || !runId ? id : id + "-" + runId + "-" + next,
+    );
+  }
   function select(next: Id) {
     setId(next);
+    desk.remember(next);
     choose(undefined);
     write("");
     edit(undefined);
@@ -89,7 +112,7 @@ export default function Projects({ desk }: PageProps) {
     if (result) {
       pick(result.id);
       compare(undefined);
-      switchTo("Observe");
+      inspectRun("Observe", result.id);
       say("");
     }
   }
@@ -109,32 +132,58 @@ export default function Projects({ desk }: PageProps) {
     if (result?.verified)
       say("Draft returned to Fielddesk and verified by reading it back.");
   }
+  const header = (
+    <header className="pj-heading">
+      <div>
+        <small>PRIVATE WORKSPACE / AI PROJECTS</small>
+        <h2>Run and verify an AI task</h2>
+      </div>
+      {data && (
+        <div className="inline">
+          <span>
+            {data.ready ? profile.model || data.model : "Gemini setup required"}
+          </span>
+          <button
+            disabled={busy}
+            aria-label="Refresh projects"
+            onClick={() => desk.load()}
+          >
+            <RefreshCw />
+          </button>
+        </div>
+      )}
+    </header>
+  );
+  if (!data)
+    return (
+      <div className="workspace-page projects">
+        <div className="pj-shell">
+          {header}
+          <RequestState
+            title="AI projects"
+            error={error}
+            retry={() => desk.load()}
+          />
+          {target && error && (
+            <button
+              onClick={() => {
+                desk.go("projects");
+                select(id);
+              }}
+            >
+              Show available project runs
+            </button>
+          )}
+        </div>
+      </div>
+    );
   return (
     <div
       className="workspace-page projects"
       style={{ "--pj": project.color } as CSSProperties}
     >
       <div className="pj-shell">
-        <header className="pj-heading">
-          <div>
-            <small>PRIVATE WORKSPACE / AI PROJECTS</small>
-            <h2>Run and verify an AI task</h2>
-          </div>
-          <div className="inline">
-            <span>
-              {data?.ready
-                ? profile.model || data.model
-                : "Gemini setup required"}
-            </span>
-            <button
-              disabled={busy}
-              aria-label="Refresh projects"
-              onClick={() => desk.load()}
-            >
-              <RefreshCw />
-            </button>
-          </div>
-        </header>
+        {header}
         <fieldset disabled={busy}>
           <div className="pj-picker">
             {(Object.keys(catalog) as Id[]).map((k) => {
@@ -163,7 +212,7 @@ export default function Projects({ desk }: PageProps) {
                 key={name}
                 aria-pressed={tab === name}
                 onClick={() => {
-                  switchTo(name);
+                  inspectRun(name);
                   say("");
                 }}
               >
@@ -329,7 +378,7 @@ export default function Projects({ desk }: PageProps) {
                   history={history}
                   select={(r) => {
                     pick(r.id);
-                    switchTo("Observe");
+                    inspectRun("Observe", r.id);
                   }}
                 />
                 {run && (
@@ -343,7 +392,7 @@ export default function Projects({ desk }: PageProps) {
           ) : !run ? (
             <section className="pj-card">
               <h3>No runs yet</h3>
-              <button onClick={() => switchTo("Build")}>
+              <button onClick={() => inspectRun("Build")}>
                 Configure first run
               </button>
             </section>
@@ -406,7 +455,7 @@ export default function Projects({ desk }: PageProps) {
                           );
                           write("");
                           preview(undefined);
-                          switchTo("Build");
+                          inspectRun("Build");
                         }}
                       >
                         Reuse instructions
@@ -415,6 +464,10 @@ export default function Projects({ desk }: PageProps) {
                   </>
                 )}
                 <Output desk={desk} run={run} />
+                <button onClick={() => desk.jump("traces", run.id, id)}>
+                  Open trace #{run.id}
+                  <ArrowRight />
+                </button>
                 {tab === "Operate" && (
                   <section className="pj-card">
                     <h3>
@@ -481,6 +534,7 @@ export default function Projects({ desk }: PageProps) {
                   run={run}
                   select={(r) => {
                     pick(r.id);
+                    inspectRun(tab, r.id);
                     compare(undefined);
                     say("");
                   }}

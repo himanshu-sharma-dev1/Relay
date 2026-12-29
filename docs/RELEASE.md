@@ -1,6 +1,14 @@
 # Relay engineering preview
 
-[Runbook](RUNBOOK.md) · [Roadmap](IMPLEMENTATION_PLAN.md)
+[Runbook](RUNBOOK.md) · [Six-phase roadmap](NEXT_MVP.md) · [Original plan](IMPLEMENTATION_PLAN.md)
+
+## Phase 1 workspace
+
+- Private navigation opens in **Essentials**. **All tools** exposes 28 destinations. Navigation search, saved links and the mobile drawer can open less common records.
+- The workspace and Trace explorer share a task filter. The backend applies it before pagination. A run can open its project result, agent version, chat, Fielddesk request, pipeline, experiment, dataset or client request where a relationship exists.
+- Connections reports saved activity separately from current key permissions. Revoking a key or unpublishing an agent leaves historical evidence available. The default for new unpinned private requests is `gemini-3.5-flash-lite`. Saved versions retain their chosen model.
+- The [navigation check](../frontend/navigation.e2e.mjs) uses a controlled workspace to exercise delayed loading, retry, task selection, mobile navigation, missing records and reloads without submitting a model request. The [starter check](../frontend/starter.e2e.mjs) previews sample inputs without a provider key and reopens a saved return suite.
+- A local browser check opened all 28 destinations using stored evidence. A separate read-only check followed links from saved executions back to their records. This verifies browsing and recorded outcomes. A fresh provider call or a third-party write requires a separate action. For coverage limits see [Phase 1](PHASE_1_WORKSPACE.md).
 
 ## Connected AI workspace
 

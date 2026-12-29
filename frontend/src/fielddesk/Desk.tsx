@@ -13,9 +13,15 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { stamp } from "../api";
-import { Frame, kinds, saveFile, type Registry } from "../workbench/shared";
-import { useData, type PageProps } from "../operations/shared";
-import { Checks, Output, Trace } from "../projects/Results";
+import {
+  Frame,
+  MissingRecord,
+  kinds,
+  saveFile,
+  type Registry,
+} from "../workbench/shared";
+import { RequestState, useData, type PageProps } from "../operations/shared";
+import { Checks, Output, Trace, HoldReason } from "../projects/Results";
 import { useExecution, Progress } from "../projects/useExecution";
 import type { Run, State } from "../projects/types";
 import { Profiles, type Profile } from "../projects/Profiles";
@@ -44,14 +50,14 @@ type Request = Item & {
   receipt: { run: number; output: Run["output"] } | null;
 };
 export default function Queue({ desk }: PageProps) {
-  const { data, post, busy, error } = useData<{
+  const { data, refreshing, post, busy, error } = useData<{
     items: Item[];
     monitor: boolean;
   }>("fielddesk", desk);
   const [message, say] = useState("");
   const [q, filter] = useState(""),
     [stage, choose] = useState(""),
-    [id, pick] = useState<string | undefined>(desk.entry),
+    [id, select] = useState<string | undefined>(desk.entry),
     [draft, compose] = useState<Draft>();
   const items = (data?.items ?? []).filter(
     (i) =>
@@ -61,7 +67,17 @@ export default function Queue({ desk }: PageProps) {
         .toLowerCase()
         .includes(q.toLowerCase()),
   );
+  const missing = id && data && !data.items.some((item) => item.id === id);
   const current = items.find((i) => i.id === id) ?? items[0];
+  function pick(key?: string) {
+    select(key);
+    desk.remember(key);
+  }
+  function reset() {
+    filter("");
+    choose("");
+    pick();
+  }
   async function submit(d: Draft) {
     const saved = await post<{ id: string }>({ op: "submit", ...d });
     if (saved) {
@@ -73,10 +89,12 @@ export default function Queue({ desk }: PageProps) {
   }
   return (
     <Frame
+      loading={!data}
+      retry={() => desk.load()}
       title="Fielddesk"
       category="Operate / Local handoffs"
       description="Queue tickets and invoices, verify the output and read the reviewed draft back from the local client."
-      busy={busy}
+      busy={refreshing || busy}
       error={error}
       tools={
         <>
@@ -136,7 +154,9 @@ export default function Queue({ desk }: PageProps) {
                 </span>
               </button>
             ))}
-            {!items.length && <p>No requests in this view.</p>}
+            {!items.length && !!data?.items.length && (
+              <p>No requests match these filters.</p>
+            )}
             {data &&
               !["sample-1", "sample-2", "sample-3", "sample-4"].every((k) =>
                 data.items.some((i) => i.id === k),
@@ -166,8 +186,19 @@ export default function Queue({ desk }: PageProps) {
             cancel={() => compose(undefined)}
             busy={busy}
           />
+        ) : missing ? (
+          <MissingRecord
+            kind="Request"
+            action="Show available requests"
+            reset={reset}
+          />
         ) : current ? (
           <Case desk={desk} id={current.id} key={current.id} copy={compose} />
+        ) : data?.items.length ? (
+          <div className="wb-card wb-empty">
+            <h3>No requests match</h3>
+            <button onClick={reset}>Clear filters</button>
+          </div>
         ) : (
           <div className="wb-card wb-empty">
             <Inbox />
@@ -203,7 +234,14 @@ function Case({
     [picked, pick] = useState<number>(),
     [judge, toggle] = useState(false);
   const [context, inspect] = useState<{ data: object; signature: string }>();
-  if (!d) return error ? <p role="alert">{error}</p> : <p>Reading request…</p>;
+  if (!d || !actions.data || !registry.data)
+    return (
+      <RequestState
+        title="request"
+        error={error || actions.error || registry.error}
+        retry={() => desk.load()}
+      />
+    );
   const run = d.runs.find((r) => r.id === picked) ?? d.runs[0];
   const agents =
     registry.data?.agents.flatMap((a) =>
@@ -232,7 +270,9 @@ function Case({
         </div>
         <pre>{d.text}</pre>
         <div className="wb-row">
-          <small>{d.attempts} matching runs</small>
+          <small>
+            {d.attempts} matching {d.attempts === 1 ? "run" : "runs"}
+          </small>
           <button
             disabled={busy}
             onClick={() =>
@@ -251,7 +291,10 @@ function Case({
             </button>
           )}
           {run && (
-            <button disabled={busy} onClick={() => desk.jump("traces", run.id)}>
+            <button
+              disabled={busy}
+              onClick={() => desk.jump("traces", run.id, run.project)}
+            >
               Trace #{run.id}
             </button>
           )}
@@ -263,6 +306,7 @@ function Case({
             Copy as new request
           </button>
         </div>
+        {d.state === "blocked" && d.runs[0] && <HoldReason run={d.runs[0]} />}
         {d.receipt && (
           <div className="wb-indent">
             <div className="wb-row">
@@ -395,7 +439,7 @@ function Case({
               <p>
                 {run.passed
                   ? "Review the answer and verify it in local Fielddesk."
-                  : "Correct the input or retry before returning the result."}
+                  : "This attempt must pass its checks before you can return it."}
               </p>
               <button
                 className="primary"

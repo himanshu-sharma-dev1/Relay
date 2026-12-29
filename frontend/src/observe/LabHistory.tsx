@@ -8,7 +8,9 @@ export function LabHistory({
   desk,
   items,
 }: PageProps & { items: Ledger["investigations"] }) {
-  const [selection, set] = useState<number>();
+  const [selection, set] = useState<number | undefined>(
+    () => Number(desk.entry?.match(/^lab-(\d+)$/)?.[1]) || undefined,
+  );
   const active = selection ?? items[0]?.id;
   if (!items.length)
     return (
@@ -28,7 +30,10 @@ export function LabHistory({
           <button
             key={item.id}
             aria-pressed={active === item.id}
-            onClick={() => set(item.id)}
+            onClick={() => {
+              set(item.id);
+              desk.remember("lab-" + item.id);
+            }}
           >
             <span>
               <b>{item.title}</b>

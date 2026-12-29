@@ -44,3 +44,44 @@ class WorkspaceTests(PersonalCase):
         self.assertNotIn("Hidden", str(info))
         with override_settings(DEMO=True):
             self.assertEqual(self.client.get(ROOT + "workspace-home").status_code, 403)
+
+    @patch("apps.projects.sources.fielddesk_items", return_value=[])
+    def test_task_selection_precedes_history_limits_and_keeps_card_context(self, _):
+        from apps.projects.models import ProjectRun
+
+        def record(task):
+            return ProjectRun(
+                workspace=self.ws,
+                actor=self.user.username,
+                project=task,
+                source="Manual input",
+                model="test",
+                signature="123",
+                prompt="private",
+                report={"trace": [], "passed": True, "ms": 1},
+            )
+
+        invoice = record("invoice")
+        invoice.save()
+        ProjectRun.objects.bulk_create([record("assistant") for _ in range(251)])
+        for endpoint, key in (
+            ("workspace-home", "runs"),
+            ("traces", "runs"),
+            ("projects", "history"),
+        ):
+            with self.subTest(endpoint=endpoint):
+                response = self.client.get(ROOT + endpoint, {"task": "invoice"})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual([r["id"] for r in response.json()[key]], [invoice.id])
+                self.assertEqual(
+                    self.client.get(ROOT + endpoint, {"task": "unknown"}).status_code, 400
+                )
+        home = self.client.get(ROOT + "workspace-home", {"task": "support"}).json()
+        self.assertEqual(home["runs"], [])
+        self.assertEqual(home["totals"]["runs"], 0)
+        self.assertEqual(home["byTask"]["invoice"]["latest"], invoice.pk)
+        self.assertEqual(home["byTask"]["assistant"]["count"], 251)
+        self.assertEqual(
+            self.client.get(ROOT + "traces", {"task": "support", "focus": invoice.pk}).status_code,
+            404,
+        )

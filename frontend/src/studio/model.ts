@@ -48,7 +48,11 @@ export type Report = {
   results: Result[];
   elapsedMs: number;
 };
-export type Library = { pack: Pack; saved: Saved[] };
+export type Library = {
+  pack: Pack;
+  saved: Saved[];
+  selected?: Saved & { pack: Pack };
+};
 export function exportJson(name: string, object: unknown) {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(

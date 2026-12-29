@@ -58,11 +58,31 @@ class GatewayTests(PersonalCase):
         self.assertNotIn("fingerprint", summary)
         viewed = self.client.get(ROOT + "traces?focus=" + str(result["run_id"])).json()
         self.assertEqual(viewed["focused"]["id"], result["run_id"])
+        linked = viewed["links"][str(result["run_id"])]["invocation"]
+        self.assertEqual(linked, summary["id"])
+        evidence = self.client.get(ROOT + "workspace?evidence=1").json()["evidence"]
+        self.assertEqual(evidence["keys"], {"invoke": 1, "ingest": 0})
+        self.assertEqual(evidence["requests"]["total"], 1)
+        self.assertEqual(evidence["runs"]["total"], 1)
+        self.assertNotIn("Hello", str(evidence))
+        self.assertNotIn("secret", str(evidence))
+        self.assertEqual(
+            self.client.get(ROOT + "developer", {"invocation": linked}).json()["requests"],
+            [summary],
+        )
+        self.assertEqual(
+            self.client.get(ROOT + "developer", {"invocation": "invalid"}).status_code, 400
+        )
+        self.assertEqual(
+            self.client.get(ROOT + "developer", {"invocation": 999999}).status_code, 404
+        )
+        self.assertEqual(self.client.get(ROOT + "workspace-home").json()["totals"]["clients"], 1)
         self.assertEqual(self.client.get(ROOT + "traces?focus=999999").status_code, 404)
         self.assertEqual(self.client.get(ROOT + "traces?focus=no").status_code, 400)
         self.assertEqual(self.sdk(client, "traces").status_code, 403)
         self.assertEqual(self.sdk(self.client, "invoke", **body).status_code, 403)
         self.post("registry", "unpublish", revision=rev["id"])
+        self.assertEqual(self.client.get(ROOT + "workspace-home").json()["totals"]["clients"], 0)
         self.assertEqual(self.sdk(client, "invoke", **body).status_code, 403)
         self.assertEqual(self.post("developer", "revoke", id=identifier).status_code, 200)
         self.assertEqual(self.sdk(client, "status").status_code, 403)

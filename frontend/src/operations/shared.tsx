@@ -23,20 +23,35 @@ export type BoardData = {
   serverTime: string;
 };
 export function useData<T>(url: string, desk: Desk) {
-  const [data, setData] = useState<T>(),
-    [error, setError] = useState(""),
+  const [snapshot, update] = useState<{
+      url: string;
+      data?: T;
+      error?: string;
+      loading: boolean;
+    }>(),
+    [actionError, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const current = snapshot?.url === url ? snapshot : undefined;
   useEffect(() => {
     const ctrl = new AbortController();
+    setError("");
+    update((previous) => ({
+      url,
+      data: previous?.url === url ? previous.data : undefined,
+      loading: true,
+    }));
     api<T>(url, undefined, ctrl.signal)
-      .then((d) => {
-        if (!ctrl.signal.aborted) {
-          setData(d);
-          setError("");
-        }
+      .then((data) => {
+        if (!ctrl.signal.aborted) update({ url, data, loading: false });
       })
       .catch((e) => {
-        if (!ctrl.signal.aborted) setError(e.message);
+        if (!ctrl.signal.aborted)
+          update((previous) => ({
+            url,
+            data: previous?.data,
+            error: e.message,
+            loading: false,
+          }));
       });
     return () => ctrl.abort();
   }, [url, desk.version]);
@@ -53,7 +68,36 @@ export function useData<T>(url: string, desk: Desk) {
       setBusy(false);
     }
   }
-  return { data, error, busy, post };
+  return {
+    data: current?.data,
+    error: actionError || current?.error || "",
+    refreshing: !!current?.data && current.loading,
+    busy,
+    post,
+  };
+}
+
+export function RequestState({
+  title,
+  error,
+  retry,
+}: {
+  title: string;
+  error?: string;
+  retry: () => void;
+}) {
+  if (error)
+    return (
+      <div className="request-state" role="alert">
+        <span>{error}</span>
+        <button onClick={retry}>Try again</button>
+      </div>
+    );
+  return (
+    <div className="request-state" role="status" aria-busy="true">
+      <LoaderCircle className="spin" /> Loading {title}…
+    </div>
+  );
 }
 export function Page({
   desk,
@@ -90,14 +134,13 @@ export function Page({
           </div>
           {tools}
         </div>
-        {error && <p role="alert">{error}</p>}
-        {loading && !error ? (
-          <div className="empty">
-            <LoaderCircle className="spin" />
-            Loading…
-          </div>
+        {loading ? (
+          <RequestState title={title} error={error} retry={() => desk.load()} />
         ) : (
-          children
+          <>
+            {error && <p role="alert">{error}</p>}
+            {children}
+          </>
         )}
       </div>
     </div>

@@ -1103,3 +1103,68 @@ dialog .pick input[type="file"] {
 .rail.private-rail button {
   min-height: 34px;
 }
+
+.rail-mode {
+  margin: 13px 0 10px;
+  padding: 3px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px;
+  border-radius: 9px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+}
+.rail-mode button {
+  min-height: 30px;
+  padding: 5px 0;
+  font-size: 12px;
+  color: var(--muted);
+  border: none;
+  background: transparent;
+}
+.rail-mode button:hover {
+  color: var(--ink);
+}
+.rail-mode button[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: 0 2px 4px #0001;
+}
+.rail-mode + .rail > button:first-child {
+  margin-top: 0;
+}
+.rail-group {
+  display: grid;
+  gap: 3px;
+}
+.private-rail .rail-group button {
+  min-height: 39px;
+}
+@media (max-height: 830px) {
+  .private-rail .rail-group button {
+    min-height: 34px;
+  }
+  .private-rail .rail-group h3 {
+    padding-top: 10px;
+  }
+}
+
+.request-state {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 28px 8px;
+  color: var(--muted);
+}
+.request-state[role="alert"] {
+  color: var(--red);
+}
+.request-state svg {
+  width: 17px;
+  height: 17px;
+  color: var(--lime);
+}
+.request-state span {
+  overflow-wrap: anywhere;
+}

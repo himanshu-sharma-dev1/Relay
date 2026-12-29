@@ -15,13 +15,16 @@ import SourceHistory from "./SourceHistory";
 type Passage = { ref: string; title: string; text: string };
 type Tab = "Documents" | "Archive";
 export default function KnowledgeBase({ desk }: PageProps) {
-  const { data, post, error, busy } = useData<Knowledge>("knowledge", desk);
-  const target = desk.entry?.match(/^D(\d+)\.(\d+)$/);
+  const { data, refreshing, post, error, busy } = useData<Knowledge>(
+    "knowledge",
+    desk,
+  );
+  const target = desk.entry?.match(/^D(\d+)(?:\.(\d+))?$/);
   const [requested, show] = useState<Tab>();
   const [selected, pick] = useState<number | undefined>(() =>
     target ? Number(target[1]) : undefined,
   );
-  const [anchor, point] = useState(target?.[0]);
+  const [anchor, point] = useState(target?.[2] ? target[0] : undefined);
   const [q, query] = useState(""),
     [filter, find] = useState("");
   const [name, title] = useState(""),
@@ -44,6 +47,7 @@ export default function KnowledgeBase({ desk }: PageProps) {
   function inspect(id?: number, passage?: string) {
     pick(id);
     point(passage);
+    desk.remember(passage ?? (id ? "D" + id : undefined));
     add(false);
     set(undefined);
     say("");
@@ -105,6 +109,8 @@ export default function KnowledgeBase({ desk }: PageProps) {
   }
   return (
     <Frame
+      loading={!data}
+      retry={() => desk.load()}
       category="Build / Retrieval"
       title="Knowledge base"
       description={
@@ -127,7 +133,7 @@ export default function KnowledgeBase({ desk }: PageProps) {
         </>
       }
       error={error || message}
-      busy={busy}
+      busy={refreshing || busy}
     >
       <div className="wb-layout">
         <aside className="wb-card wb-list">

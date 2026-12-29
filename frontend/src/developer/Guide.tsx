@@ -75,7 +75,13 @@ export function Snippet({ value }: { value: string }) {
     </div>
   );
 }
-export default function Guide({ initial }: { initial?: string }) {
+export default function Guide({
+  initial,
+  remember,
+}: {
+  initial?: string;
+  remember: (id: string) => void;
+}) {
   const [selected, pick] = useState<keyof typeof recipes>(
     () =>
       (Object.keys(recipes) as (keyof typeof recipes)[]).find(
@@ -88,7 +94,10 @@ export default function Guide({ initial }: { initial?: string }) {
       <Tabs
         tabs={Object.keys(recipes) as (keyof typeof recipes)[]}
         value={selected}
-        onChange={pick}
+        onChange={(id) => {
+          pick(id);
+          remember(id);
+        }}
       />
       <h3>{selected}</h3>
       <p>{item.text}</p>

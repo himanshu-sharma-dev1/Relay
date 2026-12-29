@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_protect
 from rest_framework.decorators import api_view, permission_classes
@@ -17,9 +18,16 @@ from .views import scope
 def studio(request):
     ws, role, actor = scope(request)
     if request.method == "GET":
-        return Response(
-            {"pack": builtins(), "saved": [describe(s) for s in ws.suites.defer("pack")]}
-        )
+        entries = list(ws.suites.defer("pack").order_by("-updated_at", "-id"))
+        result = {"pack": builtins(), "saved": [describe(s) for s in entries]}
+        if settings.RELAY_PERSONAL and entries:
+            target = request.query_params.get("suite")
+            selected = (
+                next((e for e in entries if str(e.pk) == target), None) if target else entries[0]
+            )
+            if selected:
+                result["selected"] = {**describe(selected), "pack": selected.pack}
+        return Response(result)
     data = request.data
     if not isinstance(data, dict):
         raise ValidationError({"detail": "Provide a valid scenario request."})

@@ -88,7 +88,17 @@ export type Inbox = Context & {
   next: number | null;
   initialize?: boolean;
 };
+type RecordCount = { total: number; latest: string | null };
 export type Workspace = Context & {
+  evidence?: {
+    provider: string;
+    configured: boolean;
+    keys: { invoke: number; ingest: number };
+    builds: RecordCount;
+    requests: RecordCount;
+    traces: RecordCount;
+    runs: RecordCount;
+  };
   counts: Record<Status | "all" | "review", number>;
   enquiries: number;
   review: number;

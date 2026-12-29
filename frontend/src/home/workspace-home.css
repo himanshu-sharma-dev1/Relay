@@ -518,3 +518,93 @@
 .aw .aw-starter [role="alert"] {
   color: var(--red);
 }
+
+.aw-resume {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--paper);
+  padding: 4px;
+  gap: 4px;
+}
+.aw-resume button {
+  display: flex;
+  height: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 11px;
+  border: none;
+  background: transparent;
+  padding: 10px 14px;
+  color: var(--body);
+}
+.aw-resume button:hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+.aw-resume button svg {
+  width: 17px;
+  flex: none;
+  color: var(--muted);
+}
+.aw-resume button svg:last-child {
+  margin-left: auto;
+  width: 15px;
+}
+.aw-resume button:hover svg {
+  color: var(--lime);
+}
+.aw-resume b {
+  font-size: 13px;
+}
+.aw-resume small {
+  margin-top: 3px;
+  font-size: 11.5px;
+}
+.aw-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.aw-filter select,
+.aw-filter button {
+  font-size: 12px;
+  min-width: 0;
+  max-width: 100%;
+  width: auto;
+  padding: 6px 9px;
+  min-height: 32px;
+}
+.aw-filter button:last-child {
+  margin-left: auto;
+  border: 0;
+  color: var(--body);
+  background: transparent;
+}
+.aw-filter button:hover {
+  color: var(--lime);
+}
+@media (max-width: 1170px) {
+  .aw-resume {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .aw-resume button {
+    padding: 7px;
+    gap: 7px;
+  }
+  .aw-resume button svg:last-child {
+    display: none;
+  }
+  .aw-filter button:last-child {
+    margin-left: 0;
+  }
+}
+@media (max-width: 410px) {
+  .aw-resume button svg {
+    display: none;
+  }
+}

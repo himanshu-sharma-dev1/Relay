@@ -103,9 +103,31 @@ function App() {
                 ) : (
                   <div className="empty placeholder">
                     <Inbox />
-                    {loading || row
-                      ? "Retrieving evidence…"
-                      : "Choose a different view to inspect a handoff."}
+                    {loading || row ? (
+                      "Retrieving evidence…"
+                    ) : box.personal ? (
+                      <>
+                        <h3>Workspace inbox</h3>
+                        <span>
+                          {box.folders.all} total · {box.folders.mine} assigned
+                          to you · {box.folders.review} need review
+                        </span>
+                        {box.folders.review > 0 && (
+                          <button
+                            onClick={() =>
+                              desk.go("inbox", { status: "review" })
+                            }
+                          >
+                            Inspect the review queue
+                          </button>
+                        )}
+                        <button onClick={() => desk.go("approvals")}>
+                          Review handoffs and receipts
+                        </button>
+                      </>
+                    ) : (
+                      "Choose a different view to inspect a handoff."
+                    )}
                   </div>
                 )}
               </div>

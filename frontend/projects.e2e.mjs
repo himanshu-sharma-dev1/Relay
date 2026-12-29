@@ -23,6 +23,10 @@ try {
   await page
     .getByText("Build, test and run AI agents")
     .waitFor({ timeout: 10000 });
+  const sidebar = page.locator(".sidebar .rail");
+  assert.equal(await sidebar.getByRole("button").count(), 9);
+  await button("All tools").click();
+  assert.equal(await sidebar.getByRole("button").count(), 28);
   await button("Open Support desk").click();
   await page.getByText("Run and verify an AI task").waitFor();
   await page.getByLabel("Source text").fill("I was charged twice");

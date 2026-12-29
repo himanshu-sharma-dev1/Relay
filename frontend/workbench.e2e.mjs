@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { testNavigation } from "./navigation.e2e.mjs";
 import { testTour } from "./tour.e2e.mjs";
 import { testClients } from "./developer.e2e.mjs";
 export async function testWorkbench({ page, button }) {
@@ -304,5 +305,6 @@ export async function testWorkbench({ page, button }) {
     await button("Document intelligence").getAttribute("aria-pressed"),
     "true",
   );
+  await testNavigation({ page, button });
   await testTour({ page, button, sizes });
 }

@@ -101,3 +101,24 @@
     font-size: 13px;
   }
 }
+
+.chat-welcome .chat-resume {
+  display: grid;
+  gap: 4px;
+  max-width: 100%;
+  text-align: left;
+  margin-top: 6px;
+  padding: 12px 18px;
+  border-color: var(--accent-line);
+  background: var(--paper);
+}
+.chat-resume span {
+  color: var(--lime);
+  font-size: 11px;
+}
+.chat-resume b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: min(46ch, 52vw);
+}

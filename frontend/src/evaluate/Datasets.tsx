@@ -12,7 +12,13 @@ import {
   BookOpen,
 } from "lucide-react";
 import { api, stamp } from "../api";
-import { Frame, kinds, saveFile, type Kind } from "../workbench/shared";
+import {
+  Frame,
+  MissingRecord,
+  kinds,
+  saveFile,
+  type Kind,
+} from "../workbench/shared";
 import { useData, type PageProps } from "../operations/shared";
 import type { State } from "../projects/types";
 import type { Collection, Dataset } from "./types";
@@ -29,12 +35,15 @@ import "./evaluation.css";
 type Seed = Pick<Dataset, "name" | "project" | "cases">;
 export default function Datasets({ desk }: PageProps) {
   const library = useData<Collection>("datasets", desk);
-  const [selection, select] = useState<number | null>();
+  const [selection, select] = useState<number | null | undefined>(
+    () => Number(desk.entry) || undefined,
+  );
   const active =
     selection === null
       ? undefined
-      : (library.data?.datasets.find((d) => d.id === selection) ??
-        library.data?.datasets[0]);
+      : selection
+        ? library.data?.datasets.find((d) => d.id === selection)
+        : library.data?.datasets[0];
   const [editing, edit] = useState(false);
   const [copy, source] = useState<Seed>();
   const [problem, warn] = useState("");
@@ -73,10 +82,12 @@ export default function Datasets({ desk }: PageProps) {
   }
   return (
     <Frame
+      loading={!library.data}
+      retry={() => desk.load()}
       title="Datasets"
       category="Evaluate / Test cases"
       description="Define what a correct response looks like, including cases that should be held for review."
-      busy={library.busy || preparing}
+      busy={library.busy || library.refreshing || preparing}
       error={library.error || problem}
       tools={
         <>
@@ -102,7 +113,10 @@ export default function Datasets({ desk }: PageProps) {
               key={d.id}
               disabled={editing}
               aria-pressed={d.id === active?.id}
-              onClick={() => select(d.id)}
+              onClick={() => {
+                select(d.id);
+                desk.remember(d.id);
+              }}
             >
               <Database />
               <span>
@@ -128,6 +142,7 @@ export default function Datasets({ desk }: PageProps) {
               edit(false);
               if (capture) desk.go("datasets");
               select(undefined);
+              desk.remember();
             }}
             busy={library.busy}
             save={async (body) => {
@@ -138,8 +153,18 @@ export default function Datasets({ desk }: PageProps) {
               if (record) {
                 select(record.id);
                 edit(false);
-                if (capture) desk.go("datasets");
+                if (capture) desk.jump("datasets", record.id);
+                else desk.remember(record.id);
               }
+            }}
+          />
+        ) : selection && !active ? (
+          <MissingRecord
+            kind="Dataset"
+            action="Show available datasets"
+            reset={() => {
+              select(undefined);
+              desk.remember();
             }}
           />
         ) : active ? (

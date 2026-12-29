@@ -28,18 +28,25 @@ import {
   type Library,
   type Rule,
 } from "./types";
+import { MissingRecord } from "../workbench/shared";
 import "./pipelines.css";
 export default function Pipelines({ desk }: PageProps) {
-  const { data, error, post, busy } = useData<Library>("pipelines", desk);
+  const { data, refreshing, error, post, busy } = useData<Library>(
+    "pipelines",
+    desk,
+  );
   const registry = useData<Registry>("registry", desk);
   const [mode, tab] = useState<"Library" | "Run history">("Library");
   const [editing, edit] = useState(false),
     [copy, seed] = useState<Pipeline>(),
-    [id, choose] = useState<number>();
+    [id, choose] = useState<number | undefined>(
+      () => Number(desk.entry?.match(/^plan-(\d+)$/)?.[1]) || undefined,
+    );
   const [current, show] = useState<Session>(),
     [working, wait] = useState(false),
     [message, warn] = useState("");
   const active = useRef(true);
+  const opening = useRef<AbortController | undefined>(undefined);
   useEffect(() => {
     if (Number(desk.entry) > 0) {
       tab("Run history");
@@ -50,11 +57,13 @@ export default function Pipelines({ desk }: PageProps) {
     active.current = true;
     return () => {
       active.current = false;
+      opening.current?.abort();
     };
   }, []);
   const versions = registry.data?.agents.flatMap((a) => a.versions) ?? [];
-  const pipeline =
-    data?.pipelines.find((p) => p.id === id) ?? data?.pipelines[0];
+  const pipeline = id
+    ? data?.pipelines.find((p) => p.id === id)
+    : data?.pipelines[0];
   const locked = working || busy;
   function compose(p?: Pipeline) {
     seed(p);
@@ -67,17 +76,30 @@ export default function Pipelines({ desk }: PageProps) {
     if (p) {
       edit(false);
       choose(p.id);
+      desk.remember("plan-" + p.id);
     }
   }
   async function open(rid: number) {
     warn("");
     wait(true);
+    opening.current?.abort();
+    const ctrl = new AbortController();
+    opening.current = ctrl;
+    show(undefined);
     try {
-      show(await api<Session>("pipelines?id=" + rid));
+      const result = await api<Session>(
+        "pipelines?id=" + rid,
+        undefined,
+        ctrl.signal,
+      );
+      if (ctrl.signal.aborted) return;
+      show(result);
+      desk.remember(result.id);
     } catch (e) {
-      warn((e as Error).message);
+      if (!ctrl.signal.aborted)
+        warn("Could not open this pipeline run. " + (e as Error).message);
     } finally {
-      wait(false);
+      if (!ctrl.signal.aborted) wait(false);
     }
   }
   async function run(op: string, config: object, all: boolean) {
@@ -86,6 +108,7 @@ export default function Pipelines({ desk }: PageProps) {
     try {
       let result = await api<Session>("pipelines", { op, ...config });
       tab("Run history");
+      desk.remember(result.id);
       show(result);
       while (all && active.current && result.state === "ready") {
         result = await api<Session>("pipelines", {
@@ -104,11 +127,13 @@ export default function Pipelines({ desk }: PageProps) {
   }
   return (
     <Frame
+      loading={!data || !registry.data}
+      retry={() => desk.load()}
       category="Build / Agent orchestration"
       title="Pipelines"
       description="Connect saved agents, check each handoff and add human decisions."
       error={message || error || registry.error}
-      busy={locked}
+      busy={refreshing || locked}
       tools={
         <button
           disabled={editing || locked}
@@ -129,10 +154,15 @@ export default function Pipelines({ desk }: PageProps) {
               onChange={(v) => {
                 tab(v);
                 warn("");
+                if (v === "Run history") {
+                  if (current) desk.remember(current.id);
+                  else if (data?.history.length) void open(data.history[0].id);
+                } else
+                  desk.remember(pipeline ? "plan-" + pipeline.id : undefined);
               }}
             />
           ) : (
-            <b>{editing ? "Editing draft" : "Running…"}</b>
+            <b>{editing ? "Editing draft" : "Working…"}</b>
           )}
           <small>
             {data?.pipelines.length ?? 0} pipelines ·{" "}
@@ -149,7 +179,10 @@ export default function Pipelines({ desk }: PageProps) {
                   <button
                     key={p.id}
                     disabled={locked || editing}
-                    onClick={() => choose(p.id)}
+                    onClick={() => {
+                      choose(p.id);
+                      desk.remember("plan-" + p.id);
+                    }}
                     aria-pressed={!editing && p.id === pipeline?.id}
                   >
                     <Workflow />
@@ -211,8 +244,24 @@ export default function Pipelines({ desk }: PageProps) {
             ) : (
               <section className="wb-card wb-empty">
                 <History />
-                <h3>Select a saved run</h3>
-                <p>Review agent responses or pick up where you left off.</p>
+                <h3>
+                  {working
+                    ? "Opening pipeline run…"
+                    : data?.history.length
+                      ? "Select a saved run"
+                      : "Run a pipeline from the library"}
+                </h3>
+                {!working && (
+                  <button
+                    onClick={() => {
+                      tab("Library");
+                      warn("");
+                      desk.remember();
+                    }}
+                  >
+                    Back to library
+                  </button>
+                )}
               </section>
             )
           ) : editing && versions.some((v) => v.project === "assistant") ? (
@@ -222,6 +271,15 @@ export default function Pipelines({ desk }: PageProps) {
               busy={locked}
               save={save}
               cancel={() => edit(false)}
+            />
+          ) : !editing && id && !pipeline ? (
+            <MissingRecord
+              kind="Pipeline"
+              action="Show available pipelines"
+              reset={() => {
+                choose(undefined);
+                desk.remember();
+              }}
             />
           ) : !editing && pipeline ? (
             <Starter

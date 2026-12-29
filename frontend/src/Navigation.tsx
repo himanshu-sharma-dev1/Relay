@@ -49,6 +49,40 @@ import { Brand } from "./Identity";
 import Compare from "./Compare";
 import type { Desk } from "./useInbox";
 
+type Destination = [Exclude<keyof typeof screens, "inbox">, typeof Inbox];
+const essentials: { title?: string; items: Destination[] }[] = [
+  {
+    items: [
+      ["home", LayoutDashboard],
+      ["projects", Blocks],
+    ],
+  },
+  {
+    title: "Build",
+    items: [
+      ["chat", MessagesSquare],
+      ["agents", Bot],
+    ],
+  },
+  {
+    title: "Inspect",
+    items: [
+      ["traces", ChartGantt],
+      ["experiments", FlaskConical],
+    ],
+  },
+  {
+    title: "Operate",
+    items: [
+      ["fielddesk", MailOpen],
+      ["approvals", ShieldCheck],
+      ["developer", PlugZap],
+    ],
+  },
+];
+const pinned = new Set(
+  essentials.flatMap((group) => group.items.map(([name]) => name)),
+);
 const folders = [
   ["all", Inbox],
   ["mine", UserRound],
@@ -67,6 +101,10 @@ export function Navigation({ desk }: { desk: Desk }) {
   const [light, toggle] = useState(
     () => localStorage.getItem("relay-theme") === "light",
   );
+  const [directory, setDirectory] = useState(
+    () => localStorage.getItem("relay-navigation") === "all",
+  );
+  const compact = box?.personal && !directory && !desk.walk;
   const shortcuts = useRef<HTMLDialogElement>(null),
     drawer = useRef<HTMLDialogElement>(null),
     switcher = useRef<HTMLDialogElement>(null);
@@ -120,16 +158,14 @@ export function Navigation({ desk }: { desk: Desk }) {
     document
       .querySelector('.sidebar .rail [aria-pressed="true"]')
       ?.scrollIntoView({ block: "nearest" });
-  }, [view, criteria.status, box?.personal]);
+  }, [view, criteria.status, box?.personal, compact]);
   const demo = box?.role === "demo",
     snapshot = box?.role === "snapshot";
   const choose = (status: Filter) => {
     go("inbox", { status });
     drawer.current?.close();
   };
-  const links = (
-    items: [Exclude<keyof typeof screens, "inbox">, typeof Inbox][],
-  ) =>
+  const links = (items: Destination[]) =>
     items.map(([name, Icon]) => (
       <button
         key={name}
@@ -156,6 +192,7 @@ export function Navigation({ desk }: { desk: Desk }) {
         </button>
       </div>
       <button
+        disabled={!box}
         className="workspace"
         aria-label={
           box?.workspaceId ? "Switch workspace" : "Workspace connections"
@@ -176,97 +213,152 @@ export function Navigation({ desk }: { desk: Desk }) {
           )}
         </span>
         <span>
-          <b>{box?.workspace || "Workspace"}</b>
+          <b>{box?.workspace || "Opening…"}</b>
           <small>
-            {box?.training
-              ? "Training"
-              : demo
-                ? "Sandbox"
-                : snapshot
-                  ? "Read-only audit"
-                  : box?.personal
-                    ? "Private · local"
-                    : "Integration"}
+            {!box
+              ? "Workspace"
+              : box.training
+                ? "Training"
+                : demo
+                  ? "Sandbox"
+                  : snapshot
+                    ? "Read-only audit"
+                    : box?.personal
+                      ? "Private · local"
+                      : "Integration"}
           </small>
         </span>
         <ChevronsUpDown />
       </button>
+      {box?.personal && !desk.walk && (
+        <div className="rail-mode" role="group" aria-label="Navigation layout">
+          {["Essentials", "All tools"].map((label, i) => (
+            <button
+              key={label}
+              aria-pressed={directory === (i === 1)}
+              onClick={() => {
+                setDirectory(i === 1);
+                localStorage.setItem(
+                  "relay-navigation",
+                  i === 1 ? "all" : "compact",
+                );
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <nav
         aria-label="Primary"
         className={"rail" + (box?.personal ? " private-rail" : "")}
       >
-        {box?.personal && (
+        {!box ? null : compact ? (
           <>
-            {links([["home", LayoutDashboard]])}
-            {links([["projects", Blocks]])}
-            <h3>Build</h3>
+            {essentials.map(({ title, items }) => (
+              <div key={items[0][0]} className="rail-group">
+                {title && <h3>{title}</h3>}
+                {links(items)}
+              </div>
+            ))}
+            {(view === "inbox" || !pinned.has(view)) && (
+              <>
+                <h3>Also open</h3>
+                {view === "inbox" ? (
+                  <button
+                    aria-pressed="true"
+                    onClick={() => drawer.current?.close()}
+                  >
+                    <Inbox />
+                    {labels[criteria.status]}
+                  </button>
+                ) : (
+                  links([[view, ArrowUpRight]])
+                )}
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            {box?.personal && (
+              <>
+                {links([["home", LayoutDashboard]])}
+                {links([["projects", Blocks]])}
+                <h3>Build</h3>
+                {links([
+                  ["chat", MessagesSquare],
+                  ["agents", Bot],
+                  ["pipelines", Network],
+                  ["knowledge", Library],
+                  ["flows", Workflow],
+                ])}
+                <h3>Observe</h3>
+                {links([
+                  ["traces", ChartGantt],
+                  ["assistant", Orbit],
+                  ["builds", GitPullRequestArrow],
+                ])}
+                <h3>Evaluate</h3>
+                {links([
+                  ["datasets", Database],
+                  ["experiments", FlaskConical],
+                ])}
+                <h3>Operate</h3>
+                {links([["fielddesk", MailOpen]])}
+                {links([["developer", PlugZap]])}
+                <h3>Automation</h3>
+                {links([
+                  ["control", RadioTower],
+                  ["overview", Waypoints],
+                  ["insights", ChartNoAxesCombined],
+                ])}
+              </>
+            )}
+            {!box?.personal && (
+              <>
+                {links([
+                  ["control", RadioTower],
+                  ["builds", GitPullRequestArrow],
+                  ["assistant", Orbit],
+                  ["flows", Workflow],
+                  ["overview", Waypoints],
+                  ["insights", ChartNoAxesCombined],
+                ])}
+              </>
+            )}
+            <h3>Inbox</h3>
+            {folders.map(([status, Icon]) => (
+              <button
+                key={status}
+                aria-pressed={
+                  view === "inbox" &&
+                  (criteria.status === status ||
+                    (status === "all" &&
+                      !folders.some(([folder]) => folder === criteria.status)))
+                }
+                onClick={() => choose(status)}
+              >
+                <Icon />
+                {labels[status]}
+                <code>{box?.folders[status] ?? "–"}</code>
+              </button>
+            ))}
+            <h3>Operations</h3>
             {links([
-              ["chat", MessagesSquare],
-              ["agents", Bot],
-              ["pipelines", Network],
-              ["knowledge", Library],
-              ["flows", Workflow],
+              ["board", Kanban],
+              ["approvals", ShieldCheck],
+              ["rules", GitBranch],
+              ["activity", History],
             ])}
-            <h3>Observe</h3>
+            <h3>Workspace</h3>
             {links([
-              ["traces", ChartGantt],
-              ["assistant", Orbit],
-              ["builds", GitPullRequestArrow],
-            ])}
-            <h3>Evaluate</h3>
-            {links([
-              ["datasets", Database],
-              ["experiments", FlaskConical],
-            ])}
-            <h3>Operate</h3>
-            {links([["fielddesk", MailOpen]])}
-            {links([["developer", PlugZap]])}
-            <h3>Automation</h3>
-            {links([
-              ["control", RadioTower],
-              ["overview", Waypoints],
-              ["insights", ChartNoAxesCombined],
+              ["studio", FlaskConical],
+              ["plugins", Blocks],
+              ["connections", Cable],
+              ["team", Users],
             ])}
           </>
         )}
-        {!box?.personal && (
-          <>
-            {links([
-              ["control", RadioTower],
-              ["builds", GitPullRequestArrow],
-              ["assistant", Orbit],
-              ["flows", Workflow],
-              ["overview", Waypoints],
-              ["insights", ChartNoAxesCombined],
-            ])}
-          </>
-        )}
-        <h3>Inbox</h3>
-        {folders.map(([status, Icon]) => (
-          <button
-            key={status}
-            aria-pressed={view === "inbox" && criteria.status === status}
-            onClick={() => choose(status)}
-          >
-            <Icon />
-            {labels[status]}
-            <code>{box?.folders[status] ?? "–"}</code>
-          </button>
-        ))}
-        <h3>Operations</h3>
-        {links([
-          ["board", Kanban],
-          ["approvals", ShieldCheck],
-          ["rules", GitBranch],
-          ["activity", History],
-        ])}
-        <h3>Workspace</h3>
-        {links([
-          ["studio", FlaskConical],
-          ["plugins", Blocks],
-          ["connections", Cable],
-          ["team", Users],
-        ])}
       </nav>
       <div className="side-foot">
         {box && (
@@ -381,7 +473,12 @@ export function Navigation({ desk }: { desk: Desk }) {
           <button
             className="plain menu"
             aria-label="Open navigation"
-            onClick={() => drawer.current?.showModal()}
+            onClick={() => {
+              drawer.current?.showModal();
+              drawer.current
+                ?.querySelector('.rail [aria-pressed="true"]')
+                ?.scrollIntoView({ block: "nearest" });
+            }}
           >
             <Menu />
           </button>

@@ -62,6 +62,7 @@ try {
         .innerText(),
       "Fielddesk copilot · v" + version,
     );
+  await button("All tools").click();
   await button("Pipelines").click();
   await page
     .getByLabel("Pipeline input")
@@ -127,10 +128,30 @@ try {
   await page.getByLabel("Suite name").fill("Training returns");
   await button("Save suite").click();
   await page.getByText("Saved Training returns · v1").waitFor();
-  await page.getByLabel("Test collection").selectOption("");
+  await button("AI workspace").click();
+  await button("Scenario studio").click();
+  const collection = page.getByLabel("Test collection");
+  await collection
+    .locator("option:checked")
+    .filter({ hasText: "Training returns · v1" })
+    .waitFor({ state: "attached" });
+  await collection.selectOption("");
+  await page.reload();
+  await collection
+    .locator("option:checked")
+    .filter({ hasText: "Relay examples" })
+    .waitFor({ state: "attached" });
   await page
     .getByLabel("Test collection")
     .selectOption({ label: "Training returns · v1" });
+  await page.waitForURL((url) =>
+    url.searchParams.get("focus")?.startsWith("suite-"),
+  );
+  await page.reload();
+  await collection
+    .locator("option:checked")
+    .filter({ hasText: "Training returns · v1" })
+    .waitFor({ state: "attached" });
   await button("Run suite").click();
   await page.getByText("4 of 4 passed").waitFor();
   assert.deepEqual(issues, []);

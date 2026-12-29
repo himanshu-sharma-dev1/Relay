@@ -11,7 +11,8 @@ from rest_framework.response import Response
 from apps.agents.views import catalog
 from apps.investigations.models import DailyCalls
 
-from .access import history_for, owner
+from . import related
+from .access import focused_run, history_for, owner, task_history
 from .models import Review
 from .sources import check
 from .views import serialize
@@ -40,20 +41,17 @@ def traces(request):
     ws, actor = owner(request)
     history = history_for(ws, actor)
     if request.method == "GET":
-        focus = request.query_params.get("focus")
-        focused = None
-        if focus is not None:
-            check(
-                focus.isascii() and focus.isdigit() and len(focus) <= 19 and 0 < int(focus) < 2**63,
-                "Choose a run.",
-            )
-            focused = annotated(get_object_or_404(history, pk=int(focus)))
+        history = task_history(request, history).select_related("review")
+        focused = focused_run(request, history)
+        page = list(history[:250])
+        records = page + ([focused] if focused else [])
         return Response(
             {
                 "budget": budget(),
                 "total": history.count(),
-                "focused": focused,
-                "runs": [annotated(r) for r in history.select_related("review")[:250]],
+                "focused": annotated(focused) if focused else None,
+                "runs": [annotated(r) for r in page],
+                "links": related.for_runs(ws, actor, records),
                 "investigations": catalog(ws, actor, {})["history"],
             }
         )

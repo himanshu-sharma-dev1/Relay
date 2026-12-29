@@ -1,8 +1,12 @@
 import Sync from "./fielddesk/Sync";
 import WorkflowLab from "./WorkflowLab";
-import { useEffect, useState } from "react";
+import { RequestState, useData } from "./operations/shared";
+import { useState } from "react";
 import {
   Cable,
+  GitPullRequestArrow,
+  Activity,
+  PlugZap,
   ArrowUpRight,
   Database,
   Workflow,
@@ -17,7 +21,6 @@ import {
   Check,
 } from "lucide-react";
 import {
-  api,
   issues,
   labels,
   outcomes,
@@ -152,6 +155,85 @@ function Insights({ data, desk }: Props) {
   );
 }
 
+function SavedActivity({ data, desk }: Props) {
+  const evidence = data.evidence;
+  if (!evidence) return null;
+  const { keys, builds, requests, traces, runs } = evidence;
+  const access = (count: number) =>
+    count === 0
+      ? "No active keys"
+      : count === 1
+        ? "1 active key"
+        : count + " active keys";
+  const items = [
+    [
+      GitPullRequestArrow,
+      "GitHub Actions",
+      builds,
+      "attempt",
+      builds.latest ? "Synced " + stamp(builds.latest) : "Open Build monitor",
+      () => desk.go("builds"),
+    ],
+    [
+      Cpu,
+      "Gemini",
+      runs,
+      "run",
+      evidence.configured
+        ? evidence.provider + " · configured"
+        : "Key required",
+      () => {
+        desk.selectTask("");
+        desk.go("traces");
+      },
+    ],
+    [
+      PlugZap,
+      "Agent API",
+      requests,
+      "request",
+      access(keys.invoke),
+      () =>
+        desk.jump(
+          "developer",
+          requests.total ? "requests" : "guide-Python SDK",
+        ),
+    ],
+    [
+      Activity,
+      "Trace intake",
+      traces,
+      "trace",
+      access(keys.ingest),
+      () =>
+        desk.jump("developer", traces.total ? "spans" : "guide-OpenTelemetry"),
+    ],
+  ] as const;
+  return (
+    <section
+      className="saved-activity"
+      aria-label="Workspace connections and activity"
+    >
+      {items.map(([Icon, name, records, kind, status, open]) => (
+        <button key={name} onClick={open}>
+          <span>
+            <Icon /> {name}
+            <ArrowUpRight />
+          </span>
+          <b>
+            {records.total} {kind}
+            {records.total === 1 ? "" : "s"}
+          </b>
+          <small>{status}</small>
+          {kind !== "attempt" && records.latest && (
+            <small>Last recorded {stamp(records.latest)}</small>
+          )}
+        </button>
+      ))}
+    </section>
+  );
+}
+
 function Connections({ data: d, desk }: Props) {
   const [copied, copy] = useState(false);
   const url =
@@ -184,6 +266,7 @@ function Connections({ data: d, desk }: Props) {
           </button>
         )}
       </div>
+      <SavedActivity data={d} desk={desk} />
       <section className="connection-path">
         <div>
           <FileText />
@@ -321,7 +404,7 @@ function Connections({ data: d, desk }: Props) {
           <dl>
             <dt>Configured mode</dt>
             <dd>{d.intelligence}</dd>
-            <dt>Reports saved</dt>
+            <dt>Incident reports saved</dt>
             <dd>{d.reports}</dd>
             <dt>Write access</dt>
             <dd>None</dd>
@@ -424,26 +507,15 @@ function Connections({ data: d, desk }: Props) {
   );
 }
 export default function WorkspacePage({ desk }: { desk: Desk }) {
-  const [data, setData] = useState<Workspace>(),
-    [error, setError] = useState("");
-  useEffect(() => {
-    const c = new AbortController();
-    api<Workspace>("workspace", undefined, c.signal)
-      .then((value) => {
-        if (!c.signal.aborted) {
-          setData(value);
-          setError("");
-        }
-      })
-      .catch((e) => {
-        if (!c.signal.aborted) setError(e.message);
-      });
-    return () => c.abort();
-  }, [desk.version]);
+  const details = desk.view === "connections" && desk.box?.personal;
+  const { data, error } = useData<Workspace>(
+    details ? "workspace?evidence=1" : "workspace",
+    desk,
+  );
   return (
     <div className="workspace-page">
       <div className="bound">
-        {error && <p role="alert">{error}</p>}
+        {data && error && <p role="alert">{error}</p>}
         {data ? (
           desk.view === "insights" ? (
             <Insights desk={desk} data={data} />
@@ -451,7 +523,11 @@ export default function WorkspacePage({ desk }: { desk: Desk }) {
             <Connections desk={desk} data={data} />
           )
         ) : (
-          !error && "Loading workspace…"
+          <RequestState
+            title="workspace"
+            error={error}
+            retry={() => desk.load()}
+          />
         )}
       </div>
     </div>

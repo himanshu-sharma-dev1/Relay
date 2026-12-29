@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Archive, ArrowUpRight, BookOpenCheck, RotateCcw } from "lucide-react";
 import { stamp } from "../api";
 import type { Run } from "../projects/types";
-import { useData, type PageProps } from "../operations/shared";
+import { RequestState, useData, type PageProps } from "../operations/shared";
 import type { Source } from "./shared";
 import "./source-history.css";
 
@@ -150,8 +150,10 @@ export default function SourceHistory({
   useEffect(() => {
     if (initial && doc) reveal(initial);
   }, [initial, doc?.id]);
-  if (error) return <p role="alert">{error}</p>;
-  if (!doc) return <p role="status">Reading source…</p>;
+  if (!doc)
+    return (
+      <RequestState title="source" error={error} retry={() => desk.load()} />
+    );
   return (
     <>
       <section className="wb-card wb-stack">
@@ -190,6 +192,7 @@ export default function SourceHistory({
         events={doc.evidence}
         focus={(value) => {
           set(value);
+          desk.remember(value);
           reveal(value);
         }}
       />

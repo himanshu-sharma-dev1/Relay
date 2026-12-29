@@ -30,19 +30,29 @@ const modes = [
 export default function Developer({ desk }: PageProps) {
   const source = desk.entry?.match(/^(requests|spans)-(\d+)$/);
   const [scoped, restrict] = useState(source?.[2]);
+  const [requestId, setRequest] = useState(
+    desk.entry?.match(/^invocation-(\d+)$/)?.[1],
+  );
   const clients = useData<Connections>(
-      scoped ? "developer?grant=" + scoped : "developer",
+      requestId
+        ? "developer?invocation=" + requestId
+        : scoped
+          ? "developer?grant=" + scoped
+          : "developer",
       desk,
     ),
     registry = useData<Registry>("registry", desk);
+  const [revoked, showRevoked] = useState(false);
   const [mode, change] = useState<(typeof modes)[number]>(
-    desk.entry === "requests" || source?.[1] === "requests"
+    requestId || desk.entry === "requests" || source?.[1] === "requests"
       ? "Client requests"
       : desk.entry === "spans" || source?.[1] === "spans"
         ? "App traces"
-        : desk.entry?.startsWith("guide")
-          ? "Integration guide"
-          : "Clients",
+        : desk.entry === "tester"
+          ? "Request tester"
+          : desk.entry?.startsWith("guide")
+            ? "Integration guide"
+            : "Clients",
   );
   const [kind, select] = useState<"invoke" | "ingest">("invoke"),
     [name, type] = useState(""),
@@ -52,6 +62,8 @@ export default function Developer({ desk }: PageProps) {
     [message, say] = useState("");
   const grants = clients.data?.clients ?? [],
     traces = clients.data?.traces ?? [];
+  const retired = grants.filter((g) => g.revoked).length;
+  const requests = clients.data?.requests ?? [];
   const candidates =
     registry.data?.agents
       .filter((a) => a.project !== "devops")
@@ -61,6 +73,20 @@ export default function Developer({ desk }: PageProps) {
     setKey(undefined);
     reveal(false);
     say("");
+  }
+  function navigate(tab: typeof mode, client?: string) {
+    clear();
+    restrict(client);
+    setRequest(undefined);
+    change(tab);
+    const target = {
+      Clients: "",
+      "App traces": "spans",
+      "Client requests": "requests",
+      "Request tester": "tester",
+      "Integration guide": "guide",
+    }[tab];
+    desk.remember(client ? target + "-" + client : target);
   }
   async function issue() {
     const created = await clients.post<{ secret: string }>({
@@ -77,11 +103,18 @@ export default function Developer({ desk }: PageProps) {
   }
   return (
     <Frame
+      loading={!clients.data || !registry.data}
+      retry={() => desk.load()}
+      recovery={
+        (scoped || requestId) && (
+          <button onClick={() => navigate("Clients")}>Show all clients</button>
+        )
+      }
       category="Connect / Local API"
       title="Developer hub"
       description="Connect your app to a published agent or send execution traces from your own code."
       error={clients.error || registry.error}
-      busy={clients.busy}
+      busy={clients.busy || clients.refreshing || registry.refreshing}
       tools={
         <>
           <button aria-label="Refresh clients" onClick={() => desk.load()}>
@@ -98,42 +131,48 @@ export default function Developer({ desk }: PageProps) {
           <Tabs
             tabs={modes}
             value={mode}
-            onChange={(value) => {
-              clear();
-              restrict(undefined);
-              change(value);
-            }}
+            onChange={(value) => navigate(value)}
           />
           <small>
             {grants.filter((k) => k.enabled).length} active keys ·{" "}
-            {traces.length} recent app traces
+            {requests.length} recent requests · {traces.length} recent app
+            traces
           </small>
         </div>
+        {requestId && (
+          <div className="wb-row wb-indent">
+            <b>Linked API request #{requestId}</b>
+            <button onClick={() => navigate("Client requests")}>
+              Show all requests
+            </button>
+          </div>
+        )}
         {scoped && (
           <div className="wb-row wb-indent">
             <b>
               Client #{scoped} ·{" "}
               {grants.find((g) => g.id === Number(scoped))?.name}
             </b>
-            <button onClick={() => restrict(undefined)}>
-              Show all clients
-            </button>
+            <button onClick={() => navigate(mode)}>Show all clients</button>
           </div>
         )}
         {mode === "Integration guide" ? (
-          <Guide initial={desk.entry?.slice(6)} />
+          <Guide
+            initial={desk.entry?.slice(6)}
+            remember={(id) => desk.remember("guide-" + id)}
+          />
         ) : mode === "Request tester" ? (
           <Tester refresh={() => desk.load()} />
         ) : mode === "Client requests" ? (
           <Requests
             desk={desk}
-            items={clients.data?.requests ?? []}
-            guide={() => change("Integration guide")}
+            items={requests}
+            guide={() => navigate("Integration guide")}
           />
         ) : mode === "App traces" ? (
           <ExternalTraces
             records={traces}
-            guide={() => change("Integration guide")}
+            guide={() => navigate("Integration guide")}
           />
         ) : (
           <>
@@ -291,48 +330,105 @@ export default function Developer({ desk }: PageProps) {
                 </p>
               </section>
               <section className="wb-card wb-stack">
-                <h3>Connected clients</h3>
-                {grants.map((g) => (
-                  <article className="wb-indent" key={g.id}>
-                    <div className="wb-row">
-                      <strong>{g.name}</strong>
-                      <span className={g.enabled ? "pj-ok" : "pj-hold"}>
-                        {g.revoked
-                          ? "Revoked"
-                          : g.enabled
-                            ? "Active"
-                            : "Version offline"}
-                      </span>
-                    </div>
-                    <small>
-                      {g.agent ? g.agent + " · v" + g.version : "Trace intake"}{" "}
-                      ·{" "}
-                      {g.last
-                        ? "Last used " + stamp(g.last)
-                        : "No requests yet"}
-                    </small>
-                    {!g.revoked && (
+                <div className="wb-row">
+                  <h3>Client activity</h3>
+                  {!!retired && (
+                    <label className="wb-check">
+                      <input
+                        type="checkbox"
+                        checked={revoked}
+                        onChange={(e) => showRevoked(e.target.checked)}
+                      />
+                      Show revoked ({retired})
+                    </label>
+                  )}
+                </div>
+                {!!grants.length && (
+                  <div className="wb-row start">
+                    <button onClick={() => navigate("Client requests")}>
+                      Inspect requests · {requests.length}
+                    </button>
+                    <button onClick={() => navigate("App traces")}>
+                      Inspect traces · {traces.length}
+                    </button>
+                  </div>
+                )}
+                {retired > 0 && retired === grants.length && !revoked && (
+                  <div className="wb-indent">
+                    <b>No active client keys</b>
+                    <p>
+                      Previous requests and traces are still available. Create a
+                      key when you’re ready to connect an app.
+                    </p>
+                    <button onClick={() => navigate("Integration guide")}>
+                      View examples
+                    </button>
+                  </div>
+                )}
+                {grants
+                  .filter((g) => revoked || !g.revoked)
+                  .map((g) => (
+                    <article className="wb-indent" key={g.id}>
                       <div className="wb-row">
-                        <small>Issued {stamp(g.created)}</small>
-                        <button
-                          disabled={clients.busy}
-                          onClick={async () => {
-                            if (
-                              window.confirm(
-                                "Immediately revoke access for " + g.name + "?",
-                              )
-                            ) {
-                              await clients.post({ op: "revoke", id: g.id });
-                              clear();
-                            }
-                          }}
-                        >
-                          Revoke
-                        </button>
+                        <strong>{g.name}</strong>
+                        <span className={g.enabled ? "pj-ok" : "pj-hold"}>
+                          {g.revoked
+                            ? "Revoked"
+                            : g.enabled
+                              ? "Active"
+                              : "Version offline"}
+                        </span>
                       </div>
-                    )}
-                  </article>
-                ))}
+                      <small>
+                        {g.agent
+                          ? g.agent + " · v" + g.version
+                          : "Trace intake"}{" "}
+                        ·{" "}
+                        {g.last
+                          ? "Last used " + stamp(g.last)
+                          : "No requests yet"}
+                      </small>
+                      {!!g.records && (
+                        <button
+                          onClick={() =>
+                            navigate(
+                              g.kind === "invoke"
+                                ? "Client requests"
+                                : "App traces",
+                              String(g.id),
+                            )
+                          }
+                        >
+                          {g.records}{" "}
+                          {g.kind === "invoke" ? "request" : "trace"}
+                          {g.records === 1 ? "" : "s"} <ArrowUpRight />
+                        </button>
+                      )}
+                      {!g.revoked && (
+                        <div className="wb-row">
+                          <small>Issued {stamp(g.created)}</small>
+                          <button
+                            disabled={clients.busy}
+                            onClick={async () => {
+                              if (
+                                window.confirm(
+                                  "Immediately revoke access for " +
+                                    g.name +
+                                    "?",
+                                )
+                              ) {
+                                await clients.post({ op: "revoke", id: g.id });
+                                showRevoked(true);
+                                clear();
+                              }
+                            }}
+                          >
+                            Revoke
+                          </button>
+                        </div>
+                      )}
+                    </article>
+                  ))}
                 {!grants.length && (
                   <div className="wb-empty">
                     <PlugZap />
@@ -341,7 +437,7 @@ export default function Developer({ desk }: PageProps) {
                       Issue one key per permission so you can disconnect clients
                       individually.
                     </p>
-                    <button onClick={() => change("Integration guide")}>
+                    <button onClick={() => navigate("Integration guide")}>
                       View code samples
                     </button>
                   </div>

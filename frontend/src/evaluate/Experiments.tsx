@@ -21,11 +21,12 @@ import Scorecard from "./Scorecard";
 import "./evaluation.css";
 
 export default function Experiments({ desk }: PageProps) {
-  const { data, error } = useData<History>("experiments", desk);
+  const { data, refreshing, error } = useData<History>("experiments", desk);
   const [run, show] = useState<Trial>(),
     [busy, loading] = useState(false),
     [message, warn] = useState("");
   const stop = useRef(false);
+  const opening = useRef<AbortController | undefined>(undefined);
   const initialized = useRef(false);
   useEffect(() => {
     if (initialized.current || (!desk.entry && !data)) return;
@@ -36,18 +37,31 @@ export default function Experiments({ desk }: PageProps) {
   useEffect(
     () => () => {
       stop.current = true;
+      opening.current?.abort();
     },
     [],
   );
   async function open(id: number) {
     loading(true);
     warn("");
+    opening.current?.abort();
+    const ctrl = new AbortController();
+    opening.current = ctrl;
+    show(undefined);
     try {
-      show(await api<Trial>("experiments?id=" + id));
+      const result = await api<Trial>(
+        "experiments?id=" + id,
+        undefined,
+        ctrl.signal,
+      );
+      if (ctrl.signal.aborted) return;
+      show(result);
+      desk.remember(result.id);
     } catch (e) {
-      warn((e as Error).message);
+      if (!ctrl.signal.aborted)
+        warn("Could not open the experiment. " + (e as Error).message);
     } finally {
-      loading(false);
+      if (!ctrl.signal.aborted) loading(false);
     }
   }
   async function execute(fresh: Trial | object) {
@@ -60,6 +74,7 @@ export default function Experiments({ desk }: PageProps) {
           ? (fresh as Trial)
           : await api<Trial>("experiments", { ...fresh, op: "start" });
       show(result);
+      desk.remember(result.id);
       while (!stop.current && !result.complete) {
         result = await api<Trial>("experiments", {
           op: "advance",
@@ -83,11 +98,13 @@ export default function Experiments({ desk }: PageProps) {
   }
   return (
     <Frame
+      loading={!data}
+      retry={() => desk.load()}
       title="Experiments"
       category="Evaluate / Agent comparison"
       description="Compare two versions on the same inputs or measure one against labeled cases."
       error={message || error}
-      busy={busy}
+      busy={refreshing || busy}
       tools={
         <>
           <button disabled={busy} onClick={() => desk.go("datasets")}>
@@ -161,6 +178,7 @@ export default function Experiments({ desk }: PageProps) {
                   copy,
                 });
                 show(next);
+                desk.remember(next.id);
                 await desk.load();
               } finally {
                 loading(false);
@@ -171,6 +189,20 @@ export default function Experiments({ desk }: PageProps) {
               stop.current = true;
             }}
           />
+        ) : busy ? (
+          <p role="status">Opening the scorecard…</p>
+        ) : message ? (
+          <div className="wb-card wb-empty">
+            <h3>Experiment unavailable</h3>
+            <button
+              onClick={() => {
+                warn("");
+                desk.jump("experiments", "new");
+              }}
+            >
+              Set up a comparison
+            </button>
+          </div>
         ) : (
           <Setup desk={desk} active={busy} start={execute} />
         )}

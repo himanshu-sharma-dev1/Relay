@@ -75,7 +75,42 @@ function Arithmetic({ run }: { run: Run }) {
     </div>
   );
 }
+export function HoldReason({ run }: { run: Run }) {
+  const issues = Object.entries(run.checks)
+    .filter(([, passed]) => !passed)
+    .map(([name]) => name);
+  if (run.passed) return null;
+  const discrepancy =
+    run.project === "invoice" &&
+    run.checks["Printed amounts"] &&
+    run.checks["Subtotal + tax = total"] === false;
+  return (
+    <div className="wb-indent wb-stack pj-reason" role="note">
+      <b className="pj-hold">
+        Run #{run.id} · {issues.length ? "Failed checks" : "Generation failed"}
+      </b>
+      {discrepancy ? (
+        <>
+          <Arithmetic run={run} />
+          <p>
+            The printed amounts don’t add up. Confirm the source with the
+            issuer, then copy it into a new request with the corrected amount.
+            The original stays on hold.
+          </p>
+        </>
+      ) : (
+        <p>
+          {issues.length
+            ? issues.join(" · ")
+            : run.trace.find((s) => s.error)?.error ||
+              "There is no checked output to return."}
+        </p>
+      )}
+    </div>
+  );
+}
 export function Checks({ run }: { run: Run }) {
+  const judge = run.trace.find((s) => s.label === "Judge");
   return (
     <section className="pj-card">
       <h3>Independent checks · #{run.id}</h3>
@@ -95,8 +130,9 @@ export function Checks({ run }: { run: Run }) {
       )}
       <div className="pj-judge">
         <small>
-          Gemini judge ·{" "}
-          {run.trace.find((s) => s.label === "Judge")?.model || run.model}
+          {judge || run.judge
+            ? "Gemini judge · " + (judge?.model || run.model)
+            : "No judge call"}
         </small>
         {run.rubric && <p>{run.rubric}</p>}
         {run.judge ? (
@@ -106,8 +142,10 @@ export function Checks({ run }: { run: Run }) {
           </>
         ) : (
           <p>
-            {run.trace.find((s) => s.label === "Judge")?.error ||
-              "No judge assessment for this run."}
+            {judge?.error ||
+              (judge
+                ? "No judge assessment for this run."
+                : "Only the independent checks apply to this result.")}
           </p>
         )}
       </div>

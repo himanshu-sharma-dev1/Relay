@@ -238,13 +238,12 @@ def catalog(ws, role):
 
 def local_tools(ws):
     """Describe installed paths, reporting configuration separately from successful reads."""
-    from django.db.models import F
-
     from apps.builds.services import allowed, visible
+    from apps.gateway.activity import active_permissions
 
-    active = ws.grants.filter(revoked__isnull=True)
-    calls = active.filter(kind="invoke", revision__agent__published=F("revision")).count()
-    traces = active.filter(kind="ingest").count()
+    permissions = active_permissions(ws)
+    calls = permissions["invoke"]
+    traces = permissions["ingest"]
     repositories = allowed(ws)
     return [
         entry(

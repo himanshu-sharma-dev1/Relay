@@ -19,6 +19,7 @@ import { useData, type PageProps } from "../operations/shared";
 import { stamp } from "../api";
 import {
   Frame,
+  MissingRecord,
   Tabs,
   kinds,
   saveFile,
@@ -72,7 +73,10 @@ function initial(data?: Registry): Definition {
   return { ...blank, prompt: data?.prompts.assistant ?? "" };
 }
 export default function Agents({ desk }: PageProps) {
-  const { data, post, error, busy } = useData<Registry>("registry", desk);
+  const { data, refreshing, post, error, busy } = useData<Registry>(
+    "registry",
+    desk,
+  );
   const refs = useData<Knowledge>("knowledge", desk);
   const created = desk.entry?.match(
     /^create-(assistant|support|invoice|devops)-(\d+)$/,
@@ -85,7 +89,7 @@ export default function Agents({ desk }: PageProps) {
     ),
     [dirty, changed] = useState(false);
   const [selected, select] = useState<Revision>(),
-    [isNew, fresh] = useState(!!recipe);
+    [isNew, fresh] = useState(!!recipe || desk.entry === "new");
   const [tab, show] = useState<
     "Compose" | "Try agent" | "Versions" | "Compare"
   >("Compose");
@@ -111,6 +115,7 @@ export default function Agents({ desk }: PageProps) {
   function load(v?: Revision, copy?: Definition) {
     if (dirty && !window.confirm("Replace this unsaved draft?")) return;
     select(v);
+    desk.remember(v ? "revision-" + v.id : "new");
     fresh(!v);
     set(copy);
     changed(!!copy);
@@ -127,6 +132,7 @@ export default function Agents({ desk }: PageProps) {
     });
     if (r) {
       select(r);
+      desk.remember("revision-" + r.id);
       set(undefined);
       changed(false);
       fresh(false);
@@ -143,8 +149,25 @@ export default function Agents({ desk }: PageProps) {
           : "Publication removed.",
       );
   }
+  if (data && pinned && !requested && !isNew && !selected)
+    return (
+      <div className="workspace-page wb">
+        <div className="wb-main">
+          {" "}
+          <MissingRecord
+            kind="Agent version"
+            action="Show available agents"
+            reset={() => {
+              desk.go("agents");
+            }}
+          />
+        </div>
+      </div>
+    );
   return (
     <Frame
+      loading={!data || !refs.data}
+      retry={() => desk.load()}
       category="Build / Agents & prompts"
       title="Agent studio"
       description="Create a reusable task, attach sources and run a saved version."
@@ -154,7 +177,7 @@ export default function Agents({ desk }: PageProps) {
           New agent
         </button>
       }
-      busy={busy}
+      busy={refreshing || busy}
       error={error || refs.error}
     >
       <div className="wb-layout">

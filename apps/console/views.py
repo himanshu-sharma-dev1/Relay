@@ -108,6 +108,14 @@ def handoff(request):
 
 @api
 def workspace(request):
+    if settings.RELAY_PERSONAL and request.query_params.get("evidence") == "1":
+        from apps.projects.access import owner
+        from apps.projects.home import connections
+
+        ws, actor = owner(request)
+        return Response(
+            {**workspace_data(ws, "manager", actor), "evidence": connections(ws, actor)}
+        )
     return Response(workspace_data(*scope(request)))
 
 

@@ -23,7 +23,11 @@ import "./studio.css";
 
 type Tab = "editor" | "suite";
 export default function Studio({ desk }: PageProps) {
-  const { data, busy, error, post } = useData<Library>("studio", desk);
+  const target = desk.entry?.match(/^suite-(\d+)$/)?.[1];
+  const { data, busy, error, post } = useData<Library>(
+    target ? "studio?suite=" + target : "studio",
+    desk,
+  );
   const restore = desk.studioDraft.current;
   const [local, set] = useState<Pack | undefined>(restore?.pack),
     [index, select] = useState(restore?.index ?? 0),
@@ -36,7 +40,21 @@ export default function Studio({ desk }: PageProps) {
     [issue, alert] = useState("");
   const [token, newToken] = useState(() => crypto.randomUUID());
   const upload = useRef<HTMLInputElement>(null);
-  const pack = local ?? data?.pack;
+  const initialized = useRef(!!restore);
+  const first = desk.entry !== "examples" && !initialized.current;
+  useEffect(() => {
+    if (!data || !first) return;
+    initialized.current = true;
+    if (data.selected) {
+      set(data.selected.pack);
+      pick(data.selected);
+      rename(data.selected.name);
+      desk.remember("suite-" + data.selected.id);
+    } else if (target)
+      alert("That collection is unavailable. Showing Relay examples.");
+  }, [data, first, target]);
+  const pack =
+    local ?? (first ? data?.selected?.pack : undefined) ?? data?.pack;
   const item = pack?.cases[index];
   useEffect(() => {
     // Hold an unsaved draft in this tab, never in persistent browser storage.
@@ -80,6 +98,7 @@ export default function Studio({ desk }: PageProps) {
   function replace(next: Pack, suite?: Saved) {
     set(next);
     pick(suite);
+    desk.remember(suite ? "suite-" + suite.id : "examples");
     edit(0);
     update(undefined);
     changed(false);
@@ -149,6 +168,7 @@ export default function Studio({ desk }: PageProps) {
     });
     if (next) {
       pick(next);
+      desk.remember("suite-" + next.id);
       changed(false);
       rename(next.name);
       say("Saved " + next.name + " · v" + next.version);

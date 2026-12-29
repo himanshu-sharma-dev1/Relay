@@ -11,6 +11,7 @@ import { stamp } from "../api";
 import { useData, type PageProps } from "../operations/shared";
 import { Frame, kinds, Tabs, saveFile } from "../workbench/shared";
 import { Checks, Output, Trace } from "../projects/Results";
+import { asScope, scopedPath } from "../projects/scope";
 import { price, outcome } from "../projects/types";
 import {
   duration,
@@ -21,6 +22,7 @@ import {
   type Rating,
 } from "./metrics";
 import { Analytics, Summary } from "./Analytics";
+import TraceLinks from "./TraceLinks";
 import { LabHistory } from "./LabHistory";
 import "./explorer.css";
 const modes = [
@@ -30,20 +32,30 @@ const modes = [
   "Agent lab traces",
 ] as const;
 type Mode = (typeof modes)[number];
+const modeTargets: Record<Mode, string> = {
+  Timeline: "",
+  "Cost & usage": "cost",
+  "Review queue": "review",
+  "Agent lab traces": "lab",
+};
 const ratingList = Object.entries(ratings);
 export default function Explorer({ desk }: PageProps) {
-  const key =
-    desk.entry && /^\d+$/.test(desk.entry) ? "?focus=" + desk.entry : "";
-  const { data, post, busy, error } = useData<Ledger>("traces" + key, desk);
+  const key = desk.entry && /^\d+$/.test(desk.entry) ? desk.entry : undefined;
+  const task = desk.task;
+  const { data, post, busy, error, refreshing } = useData<Ledger>(
+    scopedPath("traces", task, key),
+    desk,
+  );
   const [q, query] = useState(""),
-    [task, setTask] = useState(""),
     [status, setStatus] = useState(""),
     [mode, tab] = useState<Mode>(
-      desk.entry === "cost"
-        ? "Cost & usage"
-        : desk.entry === "review"
-          ? "Review queue"
-          : "Timeline",
+      desk.entry?.match(/^lab(-\d+)?$/)
+        ? "Agent lab traces"
+        : desk.entry === "cost"
+          ? "Cost & usage"
+          : desk.entry === "review"
+            ? "Review queue"
+            : "Timeline",
     ),
     [id, set] = useState<number>(Number(desk.entry) || 0),
     [sort, order] = useState("Newest");
@@ -54,7 +66,6 @@ export default function Explorer({ desk }: PageProps) {
       : entries;
   const rows = runs.filter(
     (r) =>
-      (!task || task === r.project) &&
       (!status ||
         status === outcome(r) ||
         status === (r.review?.rating ?? "unreviewed")) &&
@@ -81,12 +92,20 @@ export default function Explorer({ desk }: PageProps) {
     rows.sort((a, b) => Number(price(b).slice(1)) - Number(price(a).slice(1)));
   const run = rows.find((r) => r.id === id) ?? rows[0];
   const clear = () => {
-    setTask("");
     query("");
     setStatus("");
     order("Newest");
     set(0);
   };
+  function selectRun(id: number) {
+    set(id);
+    desk.remember(id);
+  }
+  function changeScope(value: string) {
+    clear();
+    desk.selectTask(asScope(value));
+    desk.remember(modeTargets[mode]);
+  }
   const baseline = rows.slice(0, 42).reverse();
   const [metric, chart] = useState<"Latency" | "Tokens">("Latency");
   const amount = (r: Reviewed) =>
@@ -96,6 +115,21 @@ export default function Explorer({ desk }: PageProps) {
   const peak = Math.max(1, ...baseline.map(amount));
   return (
     <Frame
+      loading={!data}
+      retry={() => desk.load()}
+      recovery={
+        key && (
+          <button
+            onClick={() => {
+              clear();
+              desk.selectTask("");
+              desk.go("traces");
+            }}
+          >
+            Show available runs
+          </button>
+        )
+      }
       category="Observe / Private workspace"
       title="Trace explorer"
       description={
@@ -104,13 +138,13 @@ export default function Explorer({ desk }: PageProps) {
             runs.length +
             " of " +
             data.total +
-            " project runs and " +
+            (task ? " " + kinds[task] + " runs and " : " project runs and ") +
             data.investigations.length +
-            " recent investigations."
+            " workspace investigations."
           : "Loading run history…"
       }
       error={error}
-      busy={busy || !data}
+      busy={busy || refreshing}
       tools={
         <>
           <button aria-label="Refresh traces" onClick={() => desk.load()}>
@@ -137,6 +171,7 @@ export default function Explorer({ desk }: PageProps) {
               onChange={(v) => {
                 clear();
                 tab(v);
+                desk.remember(modeTargets[v]);
               }}
             />
             <button onClick={() => desk.go("agents")}>
@@ -165,7 +200,9 @@ export default function Explorer({ desk }: PageProps) {
                 <select
                   aria-label="Trace task"
                   value={task}
-                  onChange={(e) => setTask(e.target.value)}
+                  onChange={(e) => {
+                    changeScope(e.target.value);
+                  }}
                 >
                   <option value="">All tasks</option>
                   {Object.entries(kinds).map(([k, v]) => (
@@ -201,7 +238,13 @@ export default function Explorer({ desk }: PageProps) {
                   ))}
                 </select>
                 {(q || status || task) && (
-                  <button onClick={clear}>Clear</button>
+                  <button
+                    onClick={() => {
+                      changeScope("");
+                    }}
+                  >
+                    Clear
+                  </button>
                 )}
               </div>
               <Summary rows={rows} budget={data.budget} />
@@ -240,7 +283,7 @@ export default function Explorer({ desk }: PageProps) {
                             " · " +
                             price(r)
                           }
-                          onClick={() => set(r.id)}
+                          onClick={() => selectRun(r.id)}
                         >
                           <i
                             className={r.passed ? "passed" : ""}
@@ -266,13 +309,18 @@ export default function Explorer({ desk }: PageProps) {
                       </small>
                     </div>
                   </section>
+                  <TraceLinks
+                    desk={desk}
+                    run={run}
+                    links={data.links[run.id]}
+                  />
                   <div className="wb-layout ob-layout">
                     <aside className="wb-card wb-list">
                       {rows.map((r) => (
                         <button
                           key={r.id}
                           aria-pressed={r.id === run.id}
-                          onClick={() => set(r.id)}
+                          onClick={() => selectRun(r.id)}
                         >
                           <span>
                             <b>
@@ -322,9 +370,19 @@ export default function Explorer({ desk }: PageProps) {
                       ? "No runs match this view"
                       : "Your first trace starts with a run"}
                   </h3>
-                  <p>Run a project or a saved agent to capture a timeline.</p>
-                  <button onClick={() => desk.go("projects")}>
-                    Open AI projects
+                  <p>
+                    {data.total
+                      ? "Try a different search, outcome or task."
+                      : "Run a project or a saved agent to capture a timeline."}
+                  </p>
+                  <button
+                    onClick={() =>
+                      desk.go(task === "assistant" ? "agents" : "projects")
+                    }
+                  >
+                    {task === "assistant"
+                      ? "Open Agent studio"
+                      : "Open AI projects"}
                   </button>
                 </div>
               )}

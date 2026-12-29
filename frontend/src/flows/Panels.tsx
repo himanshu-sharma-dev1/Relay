@@ -319,7 +319,11 @@ export function Test({ ed }: { ed: Editor }) {
         aria-label="Test enquiry"
       >
         <option disabled value="">
-          {data?.cases.length ? "Select an enquiry…" : "No matching enquiries"}
+          {!data
+            ? "Loading enquiries…"
+            : data.cases.length
+              ? "Select an enquiry…"
+              : "No matching enquiries"}
         </option>
         {data?.cases.map((c) => (
           <option key={c.id} value={c.id}>

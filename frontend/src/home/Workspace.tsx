@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   GitPullRequestArrow,
   FileScan,
@@ -6,7 +5,6 @@ import {
   ArrowUpRight,
   Bot,
   Plus,
-  Activity,
   TriangleAlert,
   Network,
   FlaskConical,
@@ -16,34 +14,18 @@ import {
   PlugZap,
   ArrowRight,
   Library,
-  Coins,
-  MessagesSquare,
 } from "lucide-react";
-import { useData, type PageProps } from "../operations/shared";
+import { scopedPath } from "../projects/scope";
+import { RequestState, useData, type PageProps } from "../operations/shared";
 import { stamp, type Screen } from "../api";
-import { duration, runName, summary, type Budget } from "../observe/metrics";
-import { states, type Entry as Pipeline } from "../pipelines/types";
-import type { Entry } from "../evaluate/types";
-import { outcome, price, type Run, type Id } from "../projects/types";
+import { states } from "../pipelines/types";
+import type { WorkspaceSnapshot } from "./snapshot";
+import RunHistory from "./RunHistory";
+import Resume from "./Resume";
 import { WalkPicker } from "./Walkthrough";
-import type { WalkTargets } from "./walks";
 import Starter from "./Starter";
 import "./workspace-home.css";
 
-type Data = {
-  walkthrough: WalkTargets;
-  checked: string;
-  configured: boolean;
-  provider: string;
-  budget: Budget;
-  totals: Record<string, number>;
-  runs: Run[];
-  recent: Entry[];
-  paths: Pipeline[];
-  decisions: Pipeline[];
-  requests: { state: string; project: Id; id: string }[];
-  tasks: Record<string, number>;
-};
 const tasks = [
   [
     "devops",
@@ -65,16 +47,18 @@ const sourceLabels = {
   invoice: "Fielddesk",
 };
 export default function Workspace({ desk }: PageProps) {
-  const { data, error } = useData<Data>("workspace-home", desk);
+  const { data, error, refreshing } = useData<WorkspaceSnapshot>(
+    scopedPath("workspace-home", desk.task),
+    desk,
+  );
   if (!data)
     return (
-      <div className="empty">
-        {error || (
-          <>
-            <LoaderCircle className="spin" />
-            Opening your AI workspace…
-          </>
-        )}
+      <div className="workspace-page aw">
+        <RequestState
+          title="AI workspace"
+          error={error}
+          retry={() => desk.load()}
+        />
       </div>
     );
   const t = data.totals;
@@ -94,7 +78,7 @@ export default function Workspace({ desk }: PageProps) {
           </div>
           <div>
             <button aria-label="Refresh workspace" onClick={() => desk.load()}>
-              <RefreshCw />
+              {refreshing ? <LoaderCircle className="spin" /> : <RefreshCw />}
             </button>
             <WalkPicker
               desk={desk}
@@ -108,9 +92,12 @@ export default function Workspace({ desk }: PageProps) {
               <PlugZap />
               Connect an app
             </button>
-            <button className="primary" onClick={() => desk.go("agents")}>
+            <button
+              className="primary"
+              onClick={() => desk.jump("agents", "new")}
+            >
               <Plus />
-              Agent studio
+              New agent
             </button>
           </div>
         </header>
@@ -126,8 +113,7 @@ export default function Workspace({ desk }: PageProps) {
         {!t.agents && <Starter desk={desk} />}
         <section className="aw-tasks" aria-label="Three AI projects">
           {tasks.map(([kind, name, action, Icon], i) => {
-            const rows = data.runs.filter((r) => r.project === kind),
-              last = rows[0];
+            const last = data.byTask[kind];
             const count =
               kind === "devops" ? t.inspected : (data.tasks[kind] ?? 0);
             return (
@@ -159,8 +145,8 @@ export default function Workspace({ desk }: PageProps) {
                   <small>
                     {last ? (
                       <>
-                        <i className={last.passed ? "ok" : "hold"} /> #{last.id}{" "}
-                        · {outcome(last)}
+                        <i className={last.passed ? "ok" : "hold"} /> #
+                        {last.latest} · {last.passed ? "Passed" : "Check run"}
                       </>
                     ) : (
                       "Ready for input"
@@ -171,12 +157,19 @@ export default function Workspace({ desk }: PageProps) {
             );
           })}
         </section>
+        <Resume desk={desk} data={data} />
         <div className="aw-split">
-          <Monitor desk={desk} data={data} />
+          <RunHistory desk={desk} data={data} />
           <section className="aw-panel aw-activity">
             <header>
-              <h3>Needs a decision</h3>
-              <small>{t.reviews + t.queued - t.receipts}</small>
+              <h3>
+                {t.queued || data.paths.length
+                  ? "Needs a decision"
+                  : "Start a review"}
+              </h3>
+              {(t.queued > 0 || data.paths.length > 0) && (
+                <small>{t.reviews + t.queued - t.receipts}</small>
+              )}
             </header>
             {data.decisions.slice(0, 3).map((s) => (
               <button key={s.id} onClick={() => desk.jump("pipelines", s.id)}>
@@ -215,36 +208,65 @@ export default function Workspace({ desk }: PageProps) {
             ))}
             {!data.requests.length && !data.decisions.length && (
               <p>
-                <ShieldCheck /> All caught up. New Fielddesk requests and
-                pipeline reviews will appear here.
+                {t.queued || data.paths.length
+                  ? "No drafts or pipeline steps are waiting for a decision."
+                  : "Bring in a request and check the result before returning it to the source."}
               </p>
             )}
-            <button onClick={() => desk.go("approvals")}>
-              <ShieldCheck />
-              <span>
-                <b>Approvals and receipts</b>
-                <small>
-                  {t.receipts} verified · {t.queued} recent{" "}
-                  {t.queued === 1 ? "request" : "requests"}
-                </small>
-              </span>
-              <ArrowUpRight />
-            </button>
-            <button onClick={() => desk.jump("traces", "review")}>
-              <MessagesSquare />
-              <span>
-                <b>Rate model responses</b>
-                <small>{t.unreviewed} unrated runs</small>
-              </span>
-              <ArrowUpRight />
-            </button>
+            {!t.queued && (
+              <button onClick={() => desk.go("fielddesk")}>
+                <MailOpen />
+                <span>
+                  <b>Open the Fielddesk queue</b>
+                  <small>Enter a ticket or load four examples</small>
+                </span>
+                <ArrowRight />
+              </button>
+            )}
+            {(t.queued > 0 || data.paths.length > 0) && (
+              <button onClick={() => desk.go("approvals")}>
+                <ShieldCheck />
+                <span>
+                  <b>Approvals and receipts</b>
+                  <small>
+                    {t.receipts} verified · {t.queued} recent{" "}
+                    {t.queued === 1 ? "request" : "requests"}
+                  </small>
+                </span>
+                <ArrowUpRight />
+              </button>
+            )}
+            {desk.box && desk.box.folders.review > 0 && (
+              <button onClick={() => desk.go("inbox", { status: "review" })}>
+                <TriangleAlert />
+                <span>
+                  <b>Check handoff outcomes</b>
+                  <small>
+                    {desk.box.folders.review}{" "}
+                    {desk.box.folders.review === 1 ? "needs" : "need"} review in
+                    the shared inbox
+                  </small>
+                </span>
+                <ArrowRight />
+              </button>
+            )}
+            {!data.decisions.length && t.pipelines > 0 && (
+              <button onClick={() => desk.go("pipelines")}>
+                <Network />
+                <span>
+                  <b>Inspect a pipeline</b>
+                  <small>Preview its steps and approvals</small>
+                </span>
+                <ArrowRight />
+              </button>
+            )}
           </section>
         </div>
         <div className="aw-split">
           <section className="aw-panel aw-activity">
             <header>
               <h3>Recent work</h3>
-              <small>Experiments & pipelines</small>
+              <small>Across the workspace</small>
             </header>
             {data.paths.map((p) => (
               <button
@@ -291,7 +313,9 @@ export default function Workspace({ desk }: PageProps) {
               <span>
                 <b>Compare agent versions</b>
                 <small>
-                  {t.datasets} saved datasets · {t.experiments} experiments
+                  {t.datasets} saved {t.datasets === 1 ? "dataset" : "datasets"}{" "}
+                  · {t.experiments}{" "}
+                  {t.experiments === 1 ? "experiment" : "experiments"}
                 </small>
               </span>
               <ArrowRight />
@@ -313,19 +337,25 @@ export default function Workspace({ desk }: PageProps) {
                   "knowledge",
                   Library,
                   "Knowledge",
-                  t.documents + " active documents",
+                  t.documents +
+                    (t.documents === 1
+                      ? " active document"
+                      : " active documents"),
                 ],
                 [
                   "pipelines",
                   Network,
                   "Pipelines",
-                  t.pipelines + " saved paths",
+                  t.pipelines +
+                    (t.pipelines === 1
+                      ? " saved pipeline"
+                      : " saved pipelines"),
                 ],
                 [
                   "developer",
                   PlugZap,
                   "App connections",
-                  t.traces + " external traces",
+                  t.clients + " active keys · " + t.traces + " app traces",
                 ],
                 [
                   "builds",
@@ -348,110 +378,5 @@ export default function Workspace({ desk }: PageProps) {
         </div>
       </div>
     </div>
-  );
-}
-function Monitor({ desk, data }: PageProps & { data: Data }) {
-  const [selected, pick] = useState<number>();
-  const rows = data.runs.slice(0, 40).reverse();
-  const run = rows.find((r) => r.id === selected) ?? rows.at(-1);
-  const stats = summary(rows);
-  const peak = Math.max(1, ...rows.map((r) => r.ms));
-  return (
-    <section className="aw-panel aw-observe">
-      <header>
-        <h3>
-          <Activity />
-          Execution history
-        </h3>
-        <button onClick={() => desk.go("traces")}>
-          Explore all {data.totals.runs} runs <ArrowUpRight />
-        </button>
-      </header>
-      <div className="aw-metrics">
-        <div>
-          <small>Checks passed</small>
-          <b>{rows.length ? stats.passed + " / " + rows.length : "—"}</b>
-        </div>
-        <div>
-          <small>p95 latency</small>
-          <b>{stats.p95 == null ? "—" : duration(stats.p95)}</b>
-        </div>
-        <button onClick={() => desk.jump("traces", "cost")}>
-          <small>
-            Est. spend <Coins />
-          </small>
-          <b>{stats.priced ? "$" + stats.cost.toFixed(5) : "—"}</b>
-        </button>
-        <div>
-          <small>Daily calls</small>
-          <b>
-            {data.budget.used} / {data.budget.limit}
-          </b>
-        </div>
-      </div>
-      {run ? (
-        <>
-          <div className="aw-chart" aria-label="Run duration by execution">
-            {rows.map((r) => (
-              <button
-                key={r.id}
-                aria-label={"Select run " + r.id}
-                aria-pressed={r.id === run.id}
-                title={"#" + r.id + " · " + runName(r) + " · " + duration(r.ms)}
-                onClick={() => pick(r.id)}
-                onFocus={() => pick(r.id)}
-              >
-                <i
-                  className={r.passed ? "ok" : "hold"}
-                  style={{ height: Math.max(4, (100 * r.ms) / peak) + "%" }}
-                />
-              </button>
-            ))}
-          </div>
-          <div className="aw-legend">
-            <small>
-              Last {rows.length} runs · {stats.priced} fully priced
-            </small>
-            <small>
-              <i className="ok" />
-              Passed <i className="hold" />
-              Held or failed
-            </small>
-          </div>
-          <button
-            className="aw-selection"
-            onClick={() => desk.jump("traces", run.id)}
-          >
-            <span>
-              <b>
-                #{run.id} · {runName(run)}
-              </b>
-              <small>
-                {run.source} · {duration(run.ms)} · {price(run)}
-              </small>
-            </span>
-            <span className={run.passed ? "aw-pass" : "aw-hold"}>
-              {outcome(run)}
-            </span>
-            <ArrowUpRight />
-          </button>
-        </>
-      ) : (
-        <div className="aw-first">
-          <Activity />
-          <p>
-            Each project run becomes a trace with checks, latency and usage.
-            Start with an inspected source.
-          </p>
-          <button onClick={() => desk.go("projects")}>
-            Run your first task
-          </button>
-        </div>
-      )}
-      <small>
-        {data.configured ? "Configured · " + data.provider : "Setup required"} ·
-        Daily calls include other tools.
-      </small>
-    </section>
   );
 }

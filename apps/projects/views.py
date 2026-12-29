@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from apps.investigations.providers import configured
 
 from . import handoffs
-from .access import history_for, owner
+from .access import focused_run, history_for, owner, task_history
 from .contracts import PROMPTS, prepare
 from .execution import inspect, process, process_stages
 from .profiles import models
@@ -39,12 +39,17 @@ def projects(request):
     ws, actor = owner(request)
     history = history_for(ws, actor)
     if request.method == "GET":
+        history = task_history(request, history)
+        focused = focused_run(request, history)
+        page = list(history[:60])
+        if focused and focused not in page:
+            page.append(focused)
         provider = configured()
         return Response(
             {
                 "prompts": PROMPTS,
                 "items": items(ws),
-                "history": [serialize(r) for r in history[:60]],
+                "history": [serialize(r) for r in page],
                 "model": provider.model,
                 "models": models(),
                 "ready": bool(provider.key),

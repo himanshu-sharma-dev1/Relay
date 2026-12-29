@@ -4,7 +4,7 @@
 
 [Try the starter](docs/WORKSPACE.md) · [Connect your app](docs/DEVELOPER.md) · [See what was tested](docs/RELEASE.md) · [GitHub Actions](https://github.com/himanshu-sharma-dev1/Relay/actions)
 
-[Product direction](docs/RELAY_ONE.md) · [Connected walkthrough](docs/PROJECTS.md) · [Build](docs/BUILD.md) · [Observe](docs/OBSERVE.md) · [Evaluate](docs/EVALUATE.md) · [Operate](docs/OPERATE.md)
+[Six-phase MVP roadmap](docs/NEXT_MVP.md) · [Product direction](docs/RELAY_ONE.md) · [Connected walkthrough](docs/PROJECTS.md) · [Build](docs/BUILD.md) · [Observe](docs/OBSERVE.md) · [Evaluate](docs/EVALUATE.md) · [Operate](docs/OPERATE.md)
 
 ## Start on port 1654
 
@@ -18,6 +18,8 @@ npm --prefix frontend run build
 ```
 
 In a fresh **AI workspace**, choose **Install sample project**. Inspect a customer question, compare two versions of a copilot and preview a review pipeline without credentials. For hosted runs, add a Gemini key in **Agent lab**. Use approved inputs only. The private launcher keeps credentials on the server and runs no local model.
+
+**Essentials** keeps nine common destinations in the private sidebar. Switch to **All tools** or use ⌘K / Ctrl+K for the full directory. On Home, choose a task in **Execution history**, select a bar and open its run. Links beneath the trace lead back to the matching records. **Connections** shows what Relay has received and whether a client can send new requests.
 
 To present a run, choose **AI workspace → Take a tour**. Follow a request from its source through model checks, approvals and independent read-back. The full tour covers all 28 sidebar entries. Navigation alone makes no model calls.
 

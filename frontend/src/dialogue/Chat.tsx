@@ -15,6 +15,7 @@ import { api } from "../api";
 import { useData, type PageProps } from "../operations/shared";
 import {
   Frame,
+  MissingRecord,
   saveFile,
   type Registry,
   type Revision,
@@ -34,7 +35,7 @@ type Item = {
 };
 type Thread = Item & { config: Revision; turns: Turn[] };
 export default function Chat({ desk }: PageProps) {
-  const { data, post, busy, error } = useData<{ threads: Item[] }>(
+  const { data, refreshing, post, busy, error } = useData<{ threads: Item[] }>(
     "dialogues",
     desk,
   );
@@ -61,9 +62,10 @@ export default function Chat({ desk }: PageProps) {
   const available =
     registry.data?.agents.filter((a) => a.project === "assistant") ?? [];
   const agents = available.flatMap((a) => a.versions);
+  const requested = agents.find((r) => r.id === version);
   const agent =
     thread?.config ??
-    agents.find((r) => r.id === version) ??
+    requested ??
     agents.find((r) => available.some((a) => a.published === r.id)) ??
     agents[0];
   const threads = data?.threads.filter((x) => x.archived === archive) ?? [];
@@ -73,13 +75,17 @@ export default function Chat({ desk }: PageProps) {
     text: message,
     memory,
   };
+  const last = !archive && threads[0];
   const disabled = loading || busy;
+  const target = desk.entry?.match(/^thread-(\d+)$/)?.[1];
+  const opening = useRef<AbortController | undefined>(undefined);
   function update(text: string) {
     write(text);
     inspect(undefined);
   }
   function display(t?: Thread) {
     show(t);
+    desk.remember(t ? "thread-" + t.id : undefined);
     rename(t?.title ?? "");
     update("");
     toggle(false);
@@ -94,19 +100,29 @@ export default function Chat({ desk }: PageProps) {
     });
   }
   async function open(id: number) {
+    opening.current?.abort();
+    const ctrl = new AbortController();
+    opening.current = ctrl;
     wait(true);
+    warn("");
     try {
-      display(await api<Thread>("dialogues?id=" + id));
+      const result = await api<Thread>(
+        "dialogues?id=" + id,
+        undefined,
+        ctrl.signal,
+      );
+      if (!ctrl.signal.aborted) display(result);
     } catch (e) {
-      warn((e as Error).message);
+      if (!ctrl.signal.aborted)
+        warn("Could not open that conversation. " + (e as Error).message);
     } finally {
-      wait(false);
+      if (!ctrl.signal.aborted) wait(false);
     }
   }
   useEffect(() => {
-    const target = desk.entry?.match(/^thread-(\d+)$/);
-    if (target) void open(Number(target[1]));
-  }, [desk.entry]);
+    if (target) void open(Number(target));
+    return () => opening.current?.abort();
+  }, [target]);
   async function action(op: string) {
     const next = await post<Thread>({
       op,
@@ -122,16 +138,19 @@ export default function Chat({ desk }: PageProps) {
   }
   return (
     <Frame
+      loading={!data || !registry.data || (loading && !thread)}
+      retry={() => desk.load()}
       category="Build / Try a conversation"
       title="Agent chat"
       description="Chat with a saved assistant. Inspect exactly which messages and references go to Gemini."
-      busy={disabled}
+      busy={refreshing || disabled}
       error={problem || error || registry.error}
       tools={
         <button
           className="primary"
           disabled={disabled}
           onClick={() => {
+            if (!requested) pick(0);
             display();
             filter(false);
           }}
@@ -179,7 +198,17 @@ export default function Chat({ desk }: PageProps) {
             </p>
           )}
         </aside>
-        {agent ? (
+        {version && !requested && !thread ? (
+          <MissingRecord
+            kind="Chat assistant"
+            action="Choose an available assistant"
+            reset={() => {
+              pick(0);
+              display();
+              desk.go("chat");
+            }}
+          />
+        ) : agent ? (
           <section className="wb-stack wb-card">
             <header className="wb-row">
               {thread ? (
@@ -191,6 +220,7 @@ export default function Chat({ desk }: PageProps) {
                   value={agent.id}
                   onChange={(e) => {
                     pick(Number(e.target.value));
+                    desk.remember(e.target.value);
                     inspect(undefined);
                   }}
                 >
@@ -263,6 +293,19 @@ export default function Chat({ desk }: PageProps) {
                   {versionName(agent)} · {agent.model || "Workspace model"}
                 </b>
                 <p>{agent.prompt}</p>
+                {last && !message && !version && (
+                  <button
+                    className="chat-resume"
+                    disabled={disabled}
+                    onClick={() => open(last.id)}
+                  >
+                    <span>
+                      Resume last chat · {last.size}{" "}
+                      {last.size === 1 ? "turn" : "turns"}
+                    </span>
+                    <b>{last.title}</b>
+                  </button>
+                )}
                 <code>{agent.tools.join(" · ") || "No optional tools"}</code>
                 <p>
                   The latest 60 turns are displayed. Earlier questions remain
@@ -289,6 +332,19 @@ export default function Chat({ desk }: PageProps) {
                 <MessagesSquare />
                 <h3>Ask {agent.name}</h3>
                 <p>{agent.prompt}</p>
+                {last && !message && !version && (
+                  <button
+                    className="chat-resume"
+                    disabled={disabled}
+                    onClick={() => open(last.id)}
+                  >
+                    <span>
+                      Resume last chat · {last.size}{" "}
+                      {last.size === 1 ? "turn" : "turns"}
+                    </span>
+                    <b>{last.title}</b>
+                  </button>
+                )}
               </div>
             )}
             {!thread?.archived && (

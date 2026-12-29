@@ -134,9 +134,39 @@ export default function Queue({ desk }: { desk: Desk }) {
         {!box.rows.length && !loading && (
           <div className="empty">
             <SearchX />
-            <h3>No matching enquiries</h3>
-            <p>Try another branch, time range or keyword.</p>
-            <button onClick={() => change(defaults)}>Clear filters</button>
+            {criteria.q || filters || !box.personal ? (
+              <>
+                <h3>No matching enquiries</h3>
+                <p>Try another branch, time range or keyword.</p>
+                <button onClick={() => change(defaults)}>Clear filters</button>
+              </>
+            ) : box.folders.all ? (
+              <>
+                <h3>
+                  {criteria.status === "mine"
+                    ? "Nothing assigned to you"
+                    : "No enquiries need review"}
+                </h3>
+                <p>
+                  {box.folders.review} need review across {box.folders.all}{" "}
+                  workspace enquiries.
+                </p>
+                <button onClick={() => change(defaults)}>
+                  View all enquiries
+                </button>
+              </>
+            ) : (
+              <>
+                <h3>Bring in your first request</h3>
+                <p>
+                  Add a ticket or invoice in Fielddesk, then sync it to see the
+                  expected result here.
+                </p>
+                <button onClick={() => desk.go("fielddesk")}>
+                  Open Fielddesk
+                </button>
+              </>
+            )}
           </div>
         )}
         {box.next && (

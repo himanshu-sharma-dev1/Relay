@@ -2,6 +2,8 @@
 
 **Can we prove an AI workflow did the right thing, at an acceptable cost, before we trust it with the next request?** Relay gives an engineer a place to run a task, see exactly what happened, compare an alternative and verify a handoff. The operator can withhold a result even when the model is confident.
 
+See the [next six phases](NEXT_MVP.md) for implementation order, product examples and the distinction between current and planned integrations.
+
 Start with the [private workspace tutorial](WORKSPACE.md) or the [three runnable projects](PROJECTS.md). The [first eight weeks](IMPLEMENTATION_PLAN.md) describe the original enquiry verification foundation. The table distinguishes the shipped MVP from future work.
 
 ## Who uses it

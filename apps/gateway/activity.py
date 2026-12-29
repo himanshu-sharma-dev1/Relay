@@ -1,10 +1,18 @@
 """Show the owner which client requested a run and later fetched its receipt."""
 
-from django.db.models import Q
+from django.db.models import Count, F, Q
 
 from apps.projects.access import history_for
 
 from .models import Invocation
+
+
+def active_permissions(ws):
+    # An unrevoked invocation grant can still be offline after unpublishing.
+    return ws.grants.filter(revoked__isnull=True).aggregate(
+        invoke=Count("pk", filter=Q(kind="invoke", revision__agent__published=F("revision"))),
+        ingest=Count("pk", filter=Q(kind="ingest")),
+    )
 
 
 def summarize(job):
@@ -27,13 +35,17 @@ def summarize(job):
     }
 
 
-def activity(ws, actor, grant=None):
-    jobs = (
+def visible_invocations(ws, actor):
+    return (
         Invocation.objects.filter(grant__workspace=ws, grant__revision__agent__workspace=ws)
         .filter(Q(run__isnull=True) | Q(run__in=history_for(ws, actor)))
         .select_related("grant__revision__agent", "run")
         .order_by("-id")
     )
+
+
+def activity(ws, actor, grant=None):
+    jobs = visible_invocations(ws, actor)
     if grant:
         jobs = jobs.filter(grant=grant)
     return [summarize(job) for job in jobs[:100]]

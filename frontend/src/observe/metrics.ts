@@ -11,7 +11,16 @@ export type Reviewed = Run & {
   review: { rating: Rating; note: string; updated: string } | null;
 };
 export type Budget = { used: number; limit: number; day: string };
+export type Relations = {
+  thread?: number;
+  invocation?: number;
+  experiment?: number;
+  dataset?: number;
+  pipeline?: number;
+  request?: string;
+};
 export type Ledger = {
+  links: Record<number, Relations>;
   focused?: Reviewed | null;
   runs: Reviewed[];
   budget: Budget;

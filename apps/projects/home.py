@@ -2,6 +2,7 @@
 
 from collections import Counter
 
+from django.db.models import Count, Max
 from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
@@ -9,13 +10,35 @@ from rest_framework.response import Response
 
 from apps.builds.models import Build
 from apps.builds.services import visible
+from apps.gateway.activity import active_permissions, visible_invocations
 from apps.gateway.models import ExternalTrace
 from apps.investigations.providers import configured
 
 from . import experiments, fielddesk, handoffs, pipelines
-from .access import history_for, owner
+from .access import history_for, owner, task_history
 from .models import Conversation, Experiment, PipelineRun
 from .observe import budget
+
+
+def connections(ws, actor):
+    """Evidence of earlier activity is independent of current provider access."""
+    profile = configured()
+    watches = visible(ws)
+    return {
+        "keys": active_permissions(ws),
+        "builds": Build.objects.filter(watch__in=watches).aggregate(
+            total=Count("pk"), latest=Max("watch__synced")
+        ),
+        "requests": visible_invocations(ws, actor).aggregate(
+            total=Count("pk"), latest=Max("created")
+        ),
+        "traces": ExternalTrace.objects.filter(grant__workspace=ws).aggregate(
+            total=Count("pk"), latest=Max("created")
+        ),
+        "provider": profile.model,
+        "configured": bool(profile.key),
+        "runs": history_for(ws, actor).aggregate(total=Count("pk"), latest=Max("created")),
+    }
 
 
 def compact(run):
@@ -34,11 +57,29 @@ def compact(run):
     }
 
 
+def task_index(history):
+    """Card counts and last results must not depend on the current chart window."""
+    groups = list(
+        history.order_by().values("project").annotate(count=Count("id"), latest=Max("id"))
+    )
+    recent = history.filter(pk__in=[g["latest"] for g in groups]).only("id", "report")
+    results = {run.id: run.report["passed"] for run in recent}
+    return {
+        g["project"]: {
+            "count": g["count"],
+            "latest": g["latest"],
+            "passed": results.get(g["latest"]),
+        }
+        for g in groups
+    }
+
+
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def home(request):
     ws, actor = owner(request)
-    runs = history_for(ws, actor)
+    history = history_for(ws, actor)
+    runs = task_history(request, history)
     profile = configured()
     builds = Build.objects.filter(watch__in=visible(ws))
     experiments_qs = Experiment.objects.filter(actor=actor, dataset__workspace=ws).select_related(
@@ -47,7 +88,7 @@ def home(request):
     sessions = PipelineRun.objects.filter(actor=actor, pipeline__workspace=ws).select_related(
         "pipeline"
     )
-    items = fielddesk.listing(ws, runs)
+    items = fielddesk.listing(ws, history)
     actions = [
         {"id": i["id"], "state": i["state"], "project": i["project"]}
         for i in items
@@ -60,7 +101,7 @@ def home(request):
     )
     citation = None
     if thread:
-        latest = runs.filter(exchange__conversation=thread).only("report").first()
+        latest = history.filter(exchange__conversation=thread).only("report").first()
         if latest:
             ref = latest.report.get("output", {}).get("citation")
             if ref and any(item["ref"] == ref for item in latest.report.get("references", [])):
@@ -74,7 +115,7 @@ def home(request):
         example = {
             "id": request_key,
             "enquiry": handoffs.enquiry_id(ws, request_key),
-            "run": runs.filter(source=request_key, project=selected["project"])
+            "run": history.filter(source=request_key, project=selected["project"])
             .values_list("pk", flat=True)
             .first(),
         }
@@ -86,6 +127,8 @@ def home(request):
         "pipelines": ws.agent_pipelines.count(),
         "datasets": ws.evaluation_sets.count(),
         "experiments": experiments_qs.count(),
+        "clients": sum(active_permissions(ws).values()),
+        "invocations": visible_invocations(ws, actor).count(),
         "traces": ExternalTrace.objects.filter(grant__workspace=ws).count(),
         "builds": builds.count(),
         "inspected": builds.filter(inspected__isnull=False).count(),
@@ -104,6 +147,8 @@ def home(request):
                 "request": example,
             },
             "totals": totals,
+            "byTask": task_index(history),
+            "receipt": next((i["id"] for i in items if i["state"] == "verified"), None),
             "runs": [compact(r) for r in runs[:100]],
             "recent": [experiments.summary(r) for r in experiments_qs.order_by("-id")[:3]],
             "paths": [pipelines.summary(r) for r in sessions.order_by("-id")[:3]],

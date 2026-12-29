@@ -194,3 +194,28 @@
     gap: 1px;
   }
 }
+
+.ob-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ob-links small {
+  font-family: var(--mono);
+  padding-right: 4px;
+}
+.ob-links button {
+  font-size: 12px;
+  padding: 6px 10px;
+  min-height: 32px;
+  overflow-wrap: anywhere;
+}
+.ob-links button svg {
+  width: 14px;
+  color: var(--muted);
+  flex: none;
+}
+.ob-links button:hover svg {
+  color: var(--lime);
+}

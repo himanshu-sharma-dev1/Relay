@@ -54,7 +54,9 @@ const catalog: [Screen, string, string?, string?][] = [
   ["builds", "GitHub Actions, jobs and failures"],
   ["flows", "Design a workflow for incidents"],
   ["control", "Review automation health"],
-  ["inbox", "Triage an enquiry"],
+  ["inbox", "Triage an enquiry", "all", "All enquiries"],
+  ["inbox", "My unresolved cases", "mine", "Assigned to me"],
+  ["inbox", "Results requiring attention", "review", "Needs review"],
   ["overview", "Follow each handoff"],
   ["insights", "Analyze outcomes"],
   ["rules", "Assign ownership"],
@@ -106,6 +108,12 @@ export default function CommandMenu({ desk }: PageProps) {
     if (!rows[i]) return;
     const [screen, , target] = rows[i];
     ref.current?.close();
+    if (screen === "inbox") {
+      desk.go("inbox", {
+        status: target === "mine" || target === "review" ? target : "all",
+      });
+      return;
+    }
     if (desk.view === screen && target) {
       location.assign("/?view=" + screen + "&focus=" + target);
       return;

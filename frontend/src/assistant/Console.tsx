@@ -292,7 +292,7 @@ function Library({ desk }: { desk: Desk }) {
   const { catalog, run, active, result, target, write } = useInvestigation();
   const [selected, choose] = useState<boolean>();
   const history = catalog?.history || [];
-  const library = selected ?? (!!desk.walk && history.length > 0);
+  const library = selected ?? (!!desk.box?.personal && history.length > 0);
   const recipes = catalog?.recipes ?? [];
   return (
     <aside className="agent-library">
@@ -314,13 +314,15 @@ function Library({ desk }: { desk: Desk }) {
         <div>
           <span>Gemini</span>
           <b>
-            {catalog?.available
-              ? result?.fallback
-                ? "Fallback"
-                : result?.mode === "hosted"
-                  ? "Responded"
-                  : "Configured"
-              : "Key required"}
+            {!catalog
+              ? "Checking…"
+              : catalog.available
+                ? result?.fallback
+                  ? "Fallback"
+                  : result?.mode === "hosted"
+                    ? "Responded"
+                    : "Configured"
+                : "Key required"}
           </b>
         </div>
         {write && <Gemini personal={desk.box!.personal} />}
@@ -332,7 +334,8 @@ function Library({ desk }: { desk: Desk }) {
         </button>
         <button aria-pressed={library} onClick={() => choose(true)}>
           <History />
-          History
+          History{" "}
+          {desk.box?.personal && catalog && <small>({history.length})</small>}
         </button>
       </div>
       <section className="agent-list">
