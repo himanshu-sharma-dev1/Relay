@@ -1,3 +1,4 @@
+import RecordSplit from "../workbench/RecordSplit";
 import { useState } from "react";
 import { stamp } from "../api";
 import { useData, type PageProps } from "../operations/shared";
@@ -24,7 +25,7 @@ export function LabHistory({
       </div>
     );
   return (
-    <div className="wb-layout">
+    <RecordSplit label="investigations">
       <aside className="wb-card wb-list">
         {items.map((item) => (
           <button
@@ -46,7 +47,7 @@ export function LabHistory({
         ))}
       </aside>
       {active && <Investigation desk={desk} key={active} id={active} />}
-    </div>
+    </RecordSplit>
   );
 }
 function Investigation({ desk, id }: PageProps & { id: number }) {

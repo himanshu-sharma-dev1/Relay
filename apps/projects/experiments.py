@@ -85,8 +85,17 @@ def summary(exp):
 
 def detail(ws, actor, exp):
     runs = history_for(ws, actor).in_bulk([cell["run"] for cell in exp.cells])
+    proposal = getattr(exp, "validation_for", None) or getattr(exp, "holdout_for", None)
     return {
         **summary(exp),
+        "optimization": (
+            {
+                "source": proposal.batch.source_id,
+                "stage": "validation" if proposal.validation_id == exp.id else "holdout",
+            }
+            if proposal
+            else None
+        ),
         "cases": exp.dataset.cases,
         "project": exp.dataset.project,
         "versions": [registry.serialize(v) for v in exp.versions],

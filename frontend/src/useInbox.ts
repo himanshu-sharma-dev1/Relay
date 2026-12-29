@@ -39,10 +39,13 @@ export function useInbox() {
   const focusedCase = useRef<{ id: number; key: string } | undefined>(
     undefined,
   );
+  const automation = useRef<import("./workflows/model").Draft | undefined>(
+    undefined,
+  );
   const flowDraft = useRef<Draft | undefined>(undefined);
   useEffect(() => {
     function guard(e: BeforeUnloadEvent) {
-      if (!flowDraft.current?.dirty) return;
+      if (!flowDraft.current?.dirty && !automation.current?.dirty) return;
       e.preventDefault();
       e.returnValue = true;
     }
@@ -114,6 +117,7 @@ export function useInbox() {
     if (e instanceof ApiError && e.status === 403) {
       studioDraft.current = undefined;
       flowDraft.current = undefined;
+      automation.current = undefined;
       focusedBuild.current = undefined;
       focusedCase.current = undefined;
       setBox(undefined);
@@ -209,6 +213,7 @@ export function useInbox() {
       setDetail(undefined);
       studioDraft.current = undefined;
       flowDraft.current = undefined;
+      automation.current = undefined;
       focusedBuild.current = undefined;
       focusedCase.current = undefined;
       if (reset) await api("demo/runs", {});
@@ -315,6 +320,7 @@ export function useInbox() {
     switchData,
     studioDraft,
     flowDraft,
+    automation,
     focusedBuild,
     focusedCase,
     back: () => setMobile(false),

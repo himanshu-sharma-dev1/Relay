@@ -1,5 +1,6 @@
 import {
   GitPullRequestArrow,
+  Workflow,
   FileScan,
   MailOpen,
   ArrowUpRight,
@@ -302,6 +303,16 @@ export default function Workspace({ desk }: PageProps) {
                 <ArrowUpRight />
               </button>
             ))}
+            <button onClick={() => desk.jump("flows", "work")}>
+              <Workflow />
+              <span>
+                <b>AI workflows</b>
+                <small>
+                  Route requests, review model steps and verify n8n receipts
+                </small>
+              </span>
+              <ArrowRight />
+            </button>
             {!data.recent.length && !data.paths.length && (
               <p>
                 Save an agent, then run a comparison on a labeled dataset or

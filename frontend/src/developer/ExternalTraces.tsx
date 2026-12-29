@@ -1,3 +1,4 @@
+import RecordSplit from "../workbench/RecordSplit";
 import { useState } from "react";
 import { Cable, Download, Network } from "lucide-react";
 import { stamp } from "../api";
@@ -34,7 +35,7 @@ export default function ExternalTraces({
   );
   const active = rows.find((r) => r.id === id) ?? rows[0];
   return records.length ? (
-    <div className="wb-layout">
+    <RecordSplit label="app traces">
       <aside className="wb-card wb-list">
         <input
           type="search"
@@ -71,7 +72,7 @@ export default function ExternalTraces({
       ) : (
         <p>No matching app traces.</p>
       )}
-    </div>
+    </RecordSplit>
   ) : (
     <div className="wb-card wb-empty">
       <Cable />

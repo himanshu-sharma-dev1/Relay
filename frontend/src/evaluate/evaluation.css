@@ -128,3 +128,32 @@
 .eval-release .pj-hold {
   color: var(--amber);
 }
+.eval-dimensions {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.eval-dimensions > div {
+  display: grid;
+  grid-template-columns: minmax(98px, 1fr) minmax(64px, 0.65fr) minmax(
+      118px,
+      2.4fr
+    );
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+.eval-dimensions small {
+  min-width: 0;
+}
+@media (max-width: 730px) {
+  .eval-dimensions > div {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+  .eval-dimensions small {
+    grid-column: 1/-1;
+  }
+}

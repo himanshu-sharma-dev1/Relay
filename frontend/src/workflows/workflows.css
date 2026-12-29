@@ -1,0 +1,206 @@
+.wf-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(310px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.wf-grid > * {
+  min-width: 0;
+}
+.wf-work pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 340px;
+  overflow: auto;
+  margin: 5px 0;
+  background: var(--raised);
+  border-radius: 9px;
+  padding: 14px;
+  font: 12px/1.62 var(--mono);
+}
+.wf-work h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+.wf-work h3 svg {
+  color: var(--lime);
+}
+.wf-settings {
+  padding: 3px 4px;
+}
+.wf-select label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.wf-select label select {
+  max-width: min(330px, 100%);
+  min-width: 0;
+}
+.wf-work .wb-row input,
+.wf-work .wb-row select {
+  max-width: min(350px, 100%);
+  min-width: 0;
+}
+.wf-work .wb-row > * {
+  max-width: 100%;
+}
+.wf-work .wb-list button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  max-width: 100%;
+  text-align: left;
+  gap: 12px;
+}
+.wf-work .wb-list small {
+  display: block;
+}
+.wf-work .wb-list span {
+  min-width: 0;
+}
+.wf-insert {
+  display: flex;
+  align-items: end;
+  gap: 7px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.wf-insert label {
+  min-width: 0;
+  flex: 1;
+}
+.wf-work .wf-canvas {
+  position: relative;
+  height: clamp(450px, 61vh, 690px);
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--raised) 32%, transparent);
+  overflow: hidden;
+  margin-bottom: 7px;
+}
+.wf-tile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--paper);
+  border: 1.5px solid var(--strong);
+  padding: 13px;
+  border-radius: 12px;
+  width: 210px;
+  min-height: 76px;
+  overflow-wrap: anywhere;
+}
+.wf-tile.current {
+  border-color: var(--lime);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--lime) 13%, transparent);
+}
+.wf-tile.complete > svg,
+.wf-tile.current > svg {
+  color: var(--lime);
+}
+.wf-tile > svg {
+  color: var(--blue);
+  width: 23px;
+  height: 23px;
+  flex-shrink: 0;
+}
+.wf-tile small {
+  font: 11px var(--mono);
+  display: block;
+  margin-bottom: 5px;
+}
+.wf-tile b {
+  font-size: 14px;
+}
+.wf-work .react-flow__handle {
+  background: var(--blue);
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--paper);
+}
+.wf-work .react-flow__controls button {
+  background: var(--raised);
+  border-color: var(--line);
+  color: var(--ink);
+  min-height: 28px;
+  padding: 6px;
+  box-sizing: content-box;
+}
+.wf-work .react-flow__controls svg {
+  fill: currentColor;
+}
+.wf-work .wf-evidence {
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+}
+.wf-run.review,
+.wf-run.inspect {
+  border-left: 3px solid var(--blue);
+}
+.wf-run.verified,
+.wf-run.done {
+  border-left: 3px solid var(--green);
+}
+.wf-run.held,
+.wf-run.pending,
+.wf-run.unknown {
+  border-left: 3px solid #d68f38;
+}
+.wf-stats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.wf-stats b {
+  padding: 8px 11px;
+  background: var(--raised);
+  border-radius: 8px;
+  font: 12px var(--mono);
+}
+@media (max-width: 1030px) {
+  .wf-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wf-editor .wf-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .wf-editor .wf-grid > * {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .wf-work .wf-canvas {
+    height: 388px;
+  }
+}
+@media (max-width: 550px) {
+  .wf-work .wb-row input,
+  .wf-work .wb-row select {
+    width: 100%;
+  }
+  .wf-work .wb-list button {
+    flex-wrap: wrap;
+  }
+  .wf-work .wf-canvas {
+    height: 330px;
+  }
+  .wf-insert {
+    flex-wrap: wrap;
+  }
+  .wf-work .wf-select label select {
+    width: 100%;
+  }
+  .wf-work .wf-select label {
+    width: 100%;
+  }
+}
+.wf-tabs {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

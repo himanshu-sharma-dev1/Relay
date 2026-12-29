@@ -145,7 +145,9 @@ function App() {
                     desk={desk}
                     key={
                       view +
-                      (view === "developer" || view === "traces"
+                      (view === "developer" ||
+                      view === "traces" ||
+                      view === "flows"
                         ? (desk.entry ?? "")
                         : "")
                     }

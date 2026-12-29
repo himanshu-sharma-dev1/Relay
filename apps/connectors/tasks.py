@@ -30,14 +30,19 @@ def scan():
 def execute(pk, lease):
     row = live().select_related("workspace").get(pk=pk)
     started = monotonic()
-    evidence = lookup(row.workspace.source, row.external_id)
+    from apps.workflows import dispatch
+
+    if row.run == dispatch.KIND:
+        evidence = dispatch.checked(row.external_id)
+        adapter = "n8n → CRM sandbox"
+    else:
+        evidence = lookup(row.workspace.source, row.external_id)
+        adapter = adapter_name(row.workspace.source)
     duration = int((monotonic() - started) * 1000)
     with transaction.atomic():
         # A new delivery while the network read is in flight invalidates this lease.
         if live().select_for_update(of=("self",)).filter(pk=pk, next_check=lease).exists():
-            return record(
-                row, adapter=adapter_name(row.workspace.source), duration_ms=duration, **evidence
-            )
+            return record(row, adapter=adapter, duration_ms=duration, **evidence)
     return None
 
 

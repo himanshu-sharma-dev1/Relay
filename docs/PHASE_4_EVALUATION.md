@@ -6,7 +6,17 @@
 
 Start from an answer that failed a check. Turn it into a reproducible case, propose a targeted prompt change, rerun the same inputs and show the cost and quality trade-off. Keep a held-out set for the final decision. A reviewer should be able to decline a candidate, explain the failure and retain the previous version.
 
-## What already works
+## Try a complete comparison
+
+1. In **Trace explorer**, pick a retained playground result, a chat turn or a dataset run. Open **Evaluate this trace**. Save a rules snapshot or inspect one model judgment. A blind pair requires two runs on the same input. Historical snapshots stay intact when labels change.
+2. Use **Create labeled case**. Check the expected outcome independently. Add the tool names, expected phrase, limits and a group identifier for related requests. Prepare disjoint training, validation and final sets for the same task.
+3. In **Experiments**, run the training data. Choose **Improve instructions** on a completed comparison. A missed example or a poor human rating is required. Inspect up to six examples. The [optimizer](../apps/projects/optimizer.py) receives no validation or final prompts. Use a manual edit for zero proposal calls or request up to three suggestions in one hosted call.
+4. Save a proposal, compare with the prior version and review the [ranking](../apps/projects/candidates.py). A proposal must pass validation to enter its one final comparison. Release checks enforce the final result. Check affected client keys before publishing or rolling back. A key pinned to another version stays on that version.
+5. Open **Trace explorer → Cost & usage**. Filter the run totals, then review the separate workspace totals for saved proposals, tool choices and [assessments](../apps/projects/assessments.py). Unmetered attempts have unknown prices. Human agreement compares the latest complete rubric to each current label. A positive result needs all three scores ≥4 and no unsupported claims.
+
+The [dimension checks](../apps/projects/dimensions.py) distinguish missing evidence from a failure. The release gate uses exact dataset assertions. A subjective score cannot override an unsafe result. Separate test sets do not prevent semantic overlap if an author omits group labels. This is a small evaluation workflow, not statistical proof.
+
+## Available foundation
 
 [Datasets](../apps/projects/datasets.py) provide examples and assertions. [Experiments](../apps/projects/experiments.py) pin inputs and revisions, run a comparison one cell at a time and rescore captured answers. [Quality checks](../apps/projects/quality.py) provide release criteria. [Publication](../apps/projects/releases.py) is an explicit operation. The current [runtime](../apps/projects/runtime.py) has one optional Gemini judge with a score and reason. Human ratings are stored separately.
 

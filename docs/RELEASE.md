@@ -2,6 +2,14 @@
 
 [Runbook](RUNBOOK.md) · [Six-phase roadmap](NEXT_MVP.md) · [Original plan](IMPLEMENTATION_PLAN.md)
 
+## Evaluation, workflows and record navigation
+
+[Phase 4](PHASE_4_EVALUATION.md) adds trace scorecards, blind pairs, human agreement, failure-led prompt proposals and separate validation and final comparisons. The final decision includes the effect on pinned clients. Rollback is an explicit, recorded operation.
+
+[Phase 5](PHASE_5_AUTOMATION.md) adds an AI workflow mode to Flow builder. The private editor and incident editor keep separate graphs and permissions. Webhooks and schedules queue work. Model input inspection, timed approval and independent readback remain explicit. A signed-in operator can approve a bounded synthetic effect only.
+
+The private workbench keeps pickers beside the selected record on wider layouts. Long histories scroll inside the list. Small screens have a return-to-list action. Agent inputs and outputs share a row when space permits.
+
 ## Phase 1 workspace
 
 - Private navigation opens in **Essentials**. **All tools** exposes 28 destinations. Navigation search, saved links and the mobile drawer can open less common records.
@@ -32,7 +40,7 @@ Use **AI workspace → Take a tour → Follow a handoff** in the [workspace guid
 
 **Knowledge base** links passages to matching saved agent runs. Open a citation from chat to see the original passage and inspect the trace. **Scenario studio → Capture returns** turns recorded Fielddesk verdicts into portable tests with synthetic IDs and deadline-relative ages. These two features use local evidence without additional inference.
 
-On this release, 157 backend tests passed on PostgreSQL. SQLite skipped the two PostgreSQL-only cases. Five browser workflows passed against PostgreSQL with controlled provider responses, including the 30-stop tour of all 28 sidebar entries and a no-key invoice example. The hosted smoke run above is separate from these repeatable checks.
+In the earlier project preview, 157 backend tests passed on PostgreSQL. SQLite skipped the two PostgreSQL-only cases. Five browser workflows passed against PostgreSQL with controlled provider responses, including the 30-stop tour of all 28 sidebar entries and a no-key invoice example. The hosted smoke run above is separate from these repeatable checks.
 
 ## What was exercised
 

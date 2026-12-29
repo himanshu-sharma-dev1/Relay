@@ -1,3 +1,4 @@
+import { review } from "./optimization.e2e.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -90,6 +91,7 @@ try {
     .nth(1)
     .waitFor();
   await sizes("pair");
+  await review({ page, button, sizes });
   assert.deepEqual(issues, []);
   console.log(
     "PASS real MCP read, selection, linked chat and same-input comparison with controlled hosted responses",

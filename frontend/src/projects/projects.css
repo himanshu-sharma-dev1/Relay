@@ -421,3 +421,20 @@
 .wb .pj-reason .pj-judge {
   padding: 12px;
 }
+@media (min-width: 780px) and (max-width: 1000px) {
+  .pj-grid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+  .pj-grid .pj-metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (min-width: 780px) {
+  .pj-grid > .pj-stack:last-child {
+    position: sticky;
+    top: 14px;
+    max-height: calc(100dvh - 108px);
+    overflow: auto;
+  }
+}

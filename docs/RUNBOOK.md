@@ -2,6 +2,12 @@
 
 [Home](../README.md) · [Release checks](RELEASE.md) · [Synthetic fixtures](../examples/lead_cases.json)
 
+## Private workflows and evaluations
+
+Use [the evaluation guide](PHASE_4_EVALUATION.md) to test a prompt change without publishing it. Inspect input before requesting a judgment or a suggestion. Publishing and rollback act on the exact revision in the preview.
+
+Use [AI workflows](PHASE_5_AUTOMATION.md) for versioned routing. To exercise the n8n path, start the existing lab separately. With the local services available, run `RELAY_TEST_LAB=1 .venv/bin/python manage.py test tests.test_workflows tests.browser_team.TeamBrowserTest.test_automation` after building the frontend. This check uses a disposable database, recorded Gemini replies, the actual loopback n8n workflow and its CRM sandbox. Without the flag the browser exercises a controlled adapter. Keep `RELAY_WORKFLOW_LAB` disabled in the private profile when presenting personal evidence.
+
 ## Local preview
 
 See [Flow builder](PLAYBOOKS.md) for a walkthrough of editing, comparing and approving incident workflows. This uses the same server.

@@ -15,6 +15,7 @@ from apps.gateway.live import live_traces
 from apps.gateway.views import sdk
 from apps.ingestion.views import Receive
 from apps.operations import views as operations
+from apps.projects.assessments import assessments
 from apps.projects.datasets import datasets
 from apps.projects.dialogues import dialogues
 from apps.projects.experiments import experiments
@@ -22,6 +23,7 @@ from apps.projects.fielddesk import fielddesk
 from apps.projects.home import home
 from apps.projects.knowledge import knowledge
 from apps.projects.observe import traces
+from apps.projects.optimizer import optimizer
 from apps.projects.pipelines import pipelines
 from apps.projects.playground import playground
 from apps.projects.registry import registry
@@ -29,6 +31,8 @@ from apps.projects.releases import releases
 from apps.projects.starter import starter
 from apps.projects.toolbox import tools
 from apps.projects.views import projects
+from apps.workflows.triggers import webhook
+from apps.workflows.views import workflows
 from apps.workspaces.personal import pair
 
 urlpatterns = [
@@ -67,12 +71,16 @@ urlpatterns += [
     path("api/v1/sdk/<slug:operation>", sdk),
     path("api/v1/otlp/v1/traces", otlp.traces),
     path("api/v1/datasets", datasets),
+    path("api/v1/assessments", assessments),
     path("api/v1/dialogues", dialogues),
     path("api/v1/starter", starter),
     path("api/v1/releases", releases),
+    path("api/v1/optimizer", optimizer),
     path("api/v1/experiments", experiments),
     path("api/v1/knowledge", knowledge),
     path("api/v1/flows", flows),
+    path("api/v1/workflows", workflows),
+    path("api/v1/workflows/intake", webhook),
     path("api/v1/pulse", pulse.pulse),
     path("api/v1/overview", overview.overview),
     path("api/v1/studio", studio.studio),

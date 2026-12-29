@@ -1,3 +1,4 @@
+import RecordSplit from "../workbench/RecordSplit";
 import { useEffect, useRef, useState } from "react";
 import {
   Plus,
@@ -170,7 +171,7 @@ export default function Pipelines({ desk }: PageProps) {
             waiting for review
           </small>
         </div>
-        <div className="wb-layout">
+        <RecordSplit label="pipelines">
           <aside className="wb-card wb-list">
             {mode === "Library" ? (
               <>
@@ -309,7 +310,7 @@ export default function Pipelines({ desk }: PageProps) {
               {editing && <button onClick={() => edit(false)}>Cancel</button>}
             </section>
           )}
-        </div>
+        </RecordSplit>
       </div>
     </Frame>
   );

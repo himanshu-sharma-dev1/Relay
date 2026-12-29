@@ -103,6 +103,13 @@ export function Edit({ ed }: { ed: Editor }) {
         <GitBranch />
         <b>{external.labels[n.id]}</b>
         <p>
+          {equivalent(external.labels[n.id])
+            ? "Rebuild manually with " +
+              equivalent(external.labels[n.id]) +
+              " in AI workflows."
+            : "Keep this operation in the external service."}
+        </p>
+        <p>
           External component ·{" "}
           {graph.edges.filter((e) => e.target === n.id).length} inputs ·{" "}
           {graph.edges.filter((e) => e.source === n.id).length} outputs. Only
@@ -273,6 +280,20 @@ export function Palette({ ed }: { ed: Editor }) {
     </aside>
   );
 }
+function equivalent(type: string) {
+  const names: Record<string, string> = {
+    manualTrigger: "Manual input",
+    webhook: "Incoming webhook",
+    if: "Condition",
+    set: "Map field",
+    scheduleTrigger: "Scheduled input",
+    wait: "Wait",
+    merge: "Parallel reads + join",
+    agent: "Saved agent",
+    httpRequest: "Check services (loopback only)",
+  };
+  return Object.hasOwn(names, type) ? names[type] : undefined;
+}
 export function Test({ ed }: { ed: Editor }) {
   const { trace, data, current, step, highlight, external } = ed;
   if (external)
@@ -280,6 +301,11 @@ export function Test({ ed }: { ed: Editor }) {
       <div className="empty-flow">
         <Workflow />
         <b>{external.source} graph</b>
+        <p>
+          {Object.values(external.labels).filter((t) => equivalent(t)).length}{" "}
+          of {Object.keys(external.labels).length} steps have a similar Relay
+          step. Select a node to see the suggested mapping.
+        </p>
         <p>
           Read-only structure. This file stays in the browser. Parameters,
           prompts, connection secrets and executable code are excluded.

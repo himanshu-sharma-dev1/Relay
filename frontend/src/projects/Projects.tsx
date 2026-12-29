@@ -1,3 +1,4 @@
+import ResultPane from "../workbench/ResultPane";
 import { useState, type CSSProperties } from "react";
 import {
   Blocks,
@@ -83,6 +84,11 @@ export default function Projects({ desk }: PageProps) {
   const body = { project: id, key: source, text: source ? "" : text };
   function inspectRun(next: Tab, runId = run?.id) {
     switchTo(next);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(".pj-shell nav")
+        ?.scrollIntoView({ block: "nearest" }),
+    );
     desk.remember(
       next === "Build" || !runId ? id : id + "-" + runId + "-" + next,
     );
@@ -319,17 +325,6 @@ export default function Projects({ desk }: PageProps) {
                   <Search />
                   Inspect input
                 </button>
-                {inspect && <pre>{JSON.stringify(inspect.data, null, 2)}</pre>}
-                {inspect && source && (
-                  <button
-                    onClick={() =>
-                      desk.jump("datasets", "capture-" + id + "-" + source)
-                    }
-                  >
-                    Make test case
-                    <ArrowRight />
-                  </button>
-                )}
                 <label>
                   Agent instruction
                   <textarea
@@ -374,6 +369,29 @@ export default function Projects({ desk }: PageProps) {
                 )}
               </section>
               <div className="pj-stack">
+                {inspect && (
+                  <ResultPane identity={inspect.signature}>
+                    <div className="pj-card">
+                      <h3>Inspected input</h3>{" "}
+                      {inspect && (
+                        <pre>{JSON.stringify(inspect.data, null, 2)}</pre>
+                      )}
+                      {inspect && source && (
+                        <button
+                          onClick={() =>
+                            desk.jump(
+                              "datasets",
+                              "capture-" + id + "-" + source,
+                            )
+                          }
+                        >
+                          Make test case
+                          <ArrowRight />
+                        </button>
+                      )}
+                    </div>
+                  </ResultPane>
+                )}
                 <Runs
                   history={history}
                   select={(r) => {

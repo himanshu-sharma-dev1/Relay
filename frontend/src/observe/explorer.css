@@ -219,3 +219,70 @@
 .ob-links button:hover svg {
   color: var(--lime);
 }
+
+.wb .ob-layout.record-split .ob-rail {
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ob-rail .ob-plot.wb-card {
+  padding: 13px;
+}
+.ob-rail .ob-plot h3 {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ob-rail .ob-bars {
+  height: 60px;
+  gap: 2px;
+}
+.ob-rail .ob-plot .wb-tabs button {
+  font-size: 11px;
+  padding: 4px 8px;
+  min-height: 28px;
+}
+.ob-rail .ob-plot p,
+.ob-rail .ob-plot small {
+  font-size: 11px;
+}
+.ob-rail .ob-plot .wb-row {
+  gap: 6px;
+}
+.ob-layout .ob-links {
+  min-height: 37px;
+}
+@media (min-width: 760px) {
+  .wb .ob-layout.record-split {
+    grid-template-columns: clamp(234px, 23vw, 330px) minmax(0, 1fr);
+  }
+  .wb .ob-layout.record-split > aside.ob-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    overflow: hidden;
+    max-height: max(410px, calc(100dvh - 110px));
+  }
+  .wb .ob-layout.record-split > aside.ob-rail .wb-list {
+    display: grid;
+    align-content: start;
+    overflow: auto;
+    max-height: min(660px, 64dvh);
+    min-height: 135px;
+  }
+  .ob-rail .ob-plot {
+    flex-shrink: 0;
+  }
+  .ob-band > div {
+    padding-block: 12px;
+  }
+  .ob-band b {
+    margin: 3px 0;
+  }
+}
+@media (max-width: 759px) {
+  .wb .ob-layout.record-split > aside.ob-rail {
+    max-height: 310px;
+  }
+  .ob-rail .ob-bars {
+    height: 45px;
+  }
+}

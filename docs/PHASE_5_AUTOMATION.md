@@ -6,6 +6,22 @@
 
 A support operator wants one route for routine questions and a review queue for risky replies. An engineer wants to see which step failed, whether the destination already saved the result and what a retry would do. Give both users a view of the same execution.
 
+## Available in the local MVP
+
+Open **AI workspace → AI workflows** or **Flow builder → AI workflows**. The incident editor remains available via **Incident flows**. Use the template menu to select one of eight starting graphs. Pick a card or use **Edit step**. Connect ports, select named exits or insert a new step. Save a version, inspect the request and start a run. The editor rejects cycles, unreachable nodes, references to unavailable fields and writes without review and verification.
+
+- **Parcel triage** is a no-key route. PKG-104 should reach review, PKG-205 should stop held. Review a request from Approvals. Each run links to the exact graph used.
+- **Support copilot** and **Invoice guard** stop before a model call. Inspect the actual evidence and instruction. **Agent pipeline** creates a child run. Open it, complete its own steps and collect the result. A failed check cannot authorize delivery.
+- **Verify an n8n handoff** is restricted to an explicitly enabled local lab. Check the two services first. The synthetic East desk assignment is the only webhook target. The job contains a generated reference, time, branch, assignment and schema version. Private input text and model output stay in Relay. Review lasts ten minutes. A changed source requires a new run. A timeout leads to readback, never another POST. Recheck pending or uncertain results from Runs.
+- **Orders in parallel** joins up to six synthetic parcel reads from three workers in request order. Batch uses the same limit sequentially. The two read nodes report missing items. Workspace lookup uses approved queries. HTTP health checks are limited to the local n8n and CRM services. MCP reads use the server authorized in Agent studio.
+- **Webhook inbox** accepts a server-only bearer token issued under Triggers. POST a stable request ID and the displayed JSON to `/api/v1/workflows/intake` on the owning loopback profile. A duplicate returns the existing ID, changed text returns 409. Disable tokens independently.
+- **Scheduled check** queues one request per due schedule when an owner clicks **Queue due** or invokes the `queue_workflows` Django command inside the profile. Missed intervals coalesce. Open the queued request to proceed. Wait steps also resume explicitly. No daemon starts paid work.
+- **Incident review** pins a current incident and observation. Switching this graph to a Fielddesk trigger binds the selected file contents instead.
+
+The [validator](../apps/workflows/schema.py) checks up to 24 nodes. The [planner](../apps/workflows/planning.py) freezes input, the [engine](../apps/workflows/engine.py) records an attempt before each operation and the [adapter](../apps/workflows/dispatch.py) verifies receipts against the [CRM reader](../apps/connectors/crm.py). Review [tests](../tests/test_workflows.py) and the [browser journey](../frontend/workflows.e2e.mjs) for repeated requests, approvals, timeouts, partial reads, denied access and independent confirmation.
+
+Imported diagrams show mapping suggestions. They remain local and read-only. Hosted Make, Zapier, Slack, Sheets delivery and custom scripts are outside this workflow MVP.
+
 ## Keep the existing paths clear
 
 | Capability | Available foundation | Next extension |

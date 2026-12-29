@@ -7,6 +7,9 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from apps.workspaces.personal import ACTOR
+
+from . import dimensions
 from .access import owner
 from .contracts import PROMPTS, suggested_checks
 from .sources import check, source
@@ -52,7 +55,40 @@ def validate_case(ws, project, case, index):
         type(passed) is bool and isinstance(contains, str) and len(contains) <= 400,
         "Choose a verdict and a short phrase.",
     )
+    optional = {}
+    if case.get("source_run") is not None:
+        run = dimensions.run_for(ws, ACTOR, case["source_run"])
+        original = dimensions.capture(ws, ACTOR, run)["cases"][0]
+        check(
+            project == run.project and (text, key) == (original["text"], original["key"]),
+            "Keep the source input fixed or detach its trace.",
+        )
+        optional["source_run"] = run.id
+    for field in ("max_ms", "max_microusd"):
+        limit = case.get(field)
+        if limit is not None:
+            check(type(limit) is int and 0 <= limit <= 10**9, "Use nonnegative integer limits.")
+            optional[field] = limit
+    if case.get("tools") is not None:
+        from .registry import TOOLS
+
+        tools = case["tools"]
+        check(
+            isinstance(tools, list)
+            and all(isinstance(x, str) and x in TOOLS for x in tools)
+            and len(set(tools)) == len(tools),
+            "Choose supported read tools.",
+        )
+        optional["tools"] = tools
+    group = case.get("group", "")
+    check(
+        isinstance(group, str) and len(group) <= 80 and (not group or group.isprintable()),
+        "Use a short case group.",
+    )
+    if group.strip():
+        optional["group"] = group.strip()
     return {
+        **optional,
         "name": name.strip(),
         "key": key,
         "text": text,
@@ -78,12 +114,16 @@ def serialize(dataset):
 @permission_classes([AllowAny])
 @csrf_protect
 def datasets(request):
-    ws, _ = owner(request)
+    ws, actor = owner(request)
     if request.method == "GET":
         return Response(
             {"datasets": [serialize(d) for d in ws.evaluation_sets.order_by("-id")[:50]]}
         )
     body = request.data
+    if isinstance(body, dict) and body.get("op") == "trace":
+        return Response(
+            dimensions.capture(ws, actor, dimensions.run_for(ws, actor, body.get("run")))
+        )
     if isinstance(body, dict) and body.get("op") == "capture":
         project = body.get("project")
         key = body.get("key")
@@ -145,5 +185,23 @@ def assess(run, case):
         tests["Cited document"] = any(
             paper.get("ref") == output.get("citation") and paper["title"] == reference
             for paper in report.get("references", [])
+        )
+    if case.get("tools"):
+        observed = dimensions.reads(report)
+        tests["Required tools"] = (
+            set(case["tools"]).issubset(observed)
+            and len(set(observed)) == len(observed)
+            and all(
+                s.get("status", "ok") == "ok"
+                for s in report["trace"]
+                if s.get("tool") in case["tools"]
+            )
+        )
+    if case.get("max_ms") is not None:
+        tests["Latency limit"] = report.get("ms") is not None and report["ms"] <= case["max_ms"]
+    if case.get("max_microusd") is not None:
+        cost = dimensions.price(report)
+        tests["Cost limit"] = (
+            cost is not None and round(cost * 1_000_000, 3) <= case["max_microusd"]
         )
     return {"run": run.pk, "matched": all(tests.values()), "tests": tests}

@@ -161,6 +161,10 @@ def registry(request):
         return Response(save(ws, data))
     check(data.get("op") in ("publish", "unpublish"), "Choose an agent action.")
     revision = get_revision(ws, data.get("revision"))
+    check(
+        data["op"] != "publish" or not hasattr(revision, "proposal"),
+        "Publish optimizer candidates from their final held-out release check.",
+    )
     agent = revision.agent
     agent.published = revision if data["op"] == "publish" else None
     agent.save(update_fields=["published", "updated"])

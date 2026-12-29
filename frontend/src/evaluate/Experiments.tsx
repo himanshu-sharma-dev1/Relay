@@ -1,3 +1,4 @@
+import RecordSplit from "../workbench/RecordSplit";
 import { useState, useRef, useEffect } from "react";
 import {
   FlaskConical,
@@ -127,7 +128,7 @@ export default function Experiments({ desk }: PageProps) {
         </>
       }
     >
-      <div className="wb-layout">
+      <RecordSplit label="experiments">
         <aside className="wb-card wb-list">
           <h3>
             <Past /> History
@@ -167,6 +168,8 @@ export default function Experiments({ desk }: PageProps) {
           <Scorecard
             key={run.id}
             desk={desk}
+            open={open}
+            start={execute}
             run={run}
             busy={busy}
             rescore={async (copy) => {
@@ -206,7 +209,7 @@ export default function Experiments({ desk }: PageProps) {
         ) : (
           <Setup desk={desk} active={busy} start={execute} />
         )}
-      </div>
+      </RecordSplit>
     </Frame>
   );
 }

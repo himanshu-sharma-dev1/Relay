@@ -1,3 +1,4 @@
+import RecordSplit from "../workbench/RecordSplit";
 import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
@@ -48,16 +49,19 @@ export default function Datasets({ desk }: PageProps) {
   const [copy, source] = useState<Seed>();
   const [problem, warn] = useState("");
   const [preparing, load] = useState(false);
-  const capture = desk.entry?.match(
-    /^capture-(support|invoice|devops)-([A-Za-z0-9_-]+)$/,
-  );
+  const fromTrace = desk.entry?.match(/^trace-(\d+)$/);
+  const capture =
+    fromTrace ??
+    desk.entry?.match(/^capture-(support|invoice|devops)-([A-Za-z0-9_-]+)$/);
   useEffect(() => {
     if (!capture) return;
     const ctrl = new AbortController();
     load(true);
     api<Seed>(
       "datasets",
-      { op: "capture", project: capture[1], key: capture[2] },
+      fromTrace
+        ? { op: "trace", run: +fromTrace[1] }
+        : { op: "capture", project: capture[1], key: capture[2] },
       ctrl.signal,
     )
       .then((seed) => {
@@ -105,7 +109,7 @@ export default function Datasets({ desk }: PageProps) {
         </>
       }
     >
-      <div className="wb-layout">
+      <RecordSplit label="datasets">
         <aside className="wb-list wb-card">
           <h3>Saved datasets</h3>
           {library.data?.datasets.map((d) => (
@@ -231,6 +235,19 @@ export default function Datasets({ desk }: PageProps) {
                   ))}
                   {c.contains && <small>Must include “{c.contains}”</small>}
                   {c.excludes && <small>Must exclude “{c.excludes}”</small>}
+                  {c.source_run && (
+                    <button onClick={() => desk.jump("traces", c.source_run!)}>
+                      Source trace #{c.source_run}
+                    </button>
+                  )}
+                  {c.group && <small>Group · {c.group}</small>}
+                  {c.tools?.length ? (
+                    <small>Reads · {c.tools.join(", ")}</small>
+                  ) : null}
+                  {c.max_ms != null && <small>Max {c.max_ms} ms</small>}
+                  {c.max_microusd != null && (
+                    <small>Max {c.max_microusd} micro USD</small>
+                  )}
                   {c.reference && <small>Must cite “{c.reference}”</small>}
                 </div>
               </article>
@@ -247,7 +264,7 @@ export default function Datasets({ desk }: PageProps) {
             <button onClick={() => compose()}>Create test cases</button>
           </section>
         )}
-      </div>
+      </RecordSplit>
     </Frame>
   );
 }
@@ -458,10 +475,23 @@ export function Editor({
               rows={4}
               maxLength={6000}
               value={row.text}
-              readOnly={scoring}
+              readOnly={scoring || !!row.source_run}
               onChange={(e) => update({ text: e.target.value })}
             />
           </label>
+        )}
+        {row.source_run && (
+          <div className="wb-row">
+            <small>
+              Source trace #{row.source_run} · changing the input requires
+              detaching this record.
+            </small>
+            {!scoring && (
+              <button onClick={() => update({ source_run: undefined })}>
+                Detach source
+              </button>
+            )}
+          </div>
         )}
         <label>
           Expected JSON fields
@@ -514,6 +544,60 @@ export function Editor({
             </select>
           </label>
         </div>
+        <details className="wb-indent">
+          <summary>Tool, cost and timing checks</summary>
+          <div className="wb-stack">
+            <label>
+              Related case group
+              <input
+                value={row.group || ""}
+                maxLength={80}
+                placeholder="Keep variants in one split"
+                onChange={(e) => update({ group: e.target.value })}
+              />
+            </label>
+            <div className="wb-two">
+              {(["max_ms", "max_microusd"] as const).map((k) => (
+                <label key={k}>
+                  {k === "max_ms" ? "Maximum ms" : "Maximum cost in micro USD"}
+                  <input
+                    type="number"
+                    min={0}
+                    max={1000000000}
+                    value={row[k] ?? ""}
+                    onChange={(e) =>
+                      update({
+                        [k]:
+                          e.target.value === "" ? undefined : +e.target.value,
+                      })
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+            <small>
+              Choose required reads. Missing usage fails an explicit cost limit.
+            </small>
+            {["knowledge", "orders", "mcp_orders", "builds", "queue"].map(
+              (k) => (
+                <label key={k} className="wb-check">
+                  <input
+                    type="checkbox"
+                    checked={!!row.tools?.includes(k)}
+                    onChange={(e) =>
+                      update({
+                        tools: e.target.checked
+                          ? [...(row.tools || []), k]
+                          : row.tools?.filter((t) => t !== k),
+                      })
+                    }
+                  />
+                  {k}
+                </label>
+              ),
+            )}
+          </div>
+        </details>
       </div>
       {error && <div role="alert">{error}</div>}
       <div className="wb-row end">

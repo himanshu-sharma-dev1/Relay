@@ -17,6 +17,12 @@ export default function TraceLinks({ desk, run, links = {} }: Props) {
       "invocation-" + links.invocation,
       "API request #" + links.invocation,
     ]);
+  if (links.workflow)
+    targets.push([
+      "flows",
+      "work-" + links.workflow,
+      "Workflow run #" + links.workflow,
+    ]);
   if (links.pipeline)
     targets.push([
       "pipelines",

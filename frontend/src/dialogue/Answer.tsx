@@ -108,7 +108,16 @@ function CaseForm({ desk, turn }: { turn: Turn } & PageProps) {
         op: "save",
         project: "assistant",
         name,
-        cases: [{ name, text, expect: fields, contains, passed: pass }],
+        cases: [
+          {
+            name,
+            text,
+            expect: fields,
+            contains,
+            passed: pass,
+            source_run: text === turn.question ? turn.run.id : undefined,
+          },
+        ],
       }),
     );
   }

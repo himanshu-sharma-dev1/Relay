@@ -1,3 +1,4 @@
+import RecordSplit from "./RecordSplit";
 import { useState } from "react";
 import {
   BookOpen,
@@ -135,7 +136,7 @@ export default function KnowledgeBase({ desk }: PageProps) {
       error={error || message}
       busy={refreshing || busy}
     >
-      <div className="wb-layout">
+      <RecordSplit label="documents">
         <aside className="wb-card wb-list">
           <Tabs
             tabs={["Documents", "Archive"] as const}
@@ -313,7 +314,7 @@ export default function KnowledgeBase({ desk }: PageProps) {
             )
           )}
         </div>
-      </div>
+      </RecordSplit>
     </Frame>
   );
 }

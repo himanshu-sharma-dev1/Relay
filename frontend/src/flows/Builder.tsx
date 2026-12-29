@@ -17,6 +17,7 @@ import {
   Workflow,
   X,
 } from "lucide-react";
+import { lazy } from "react";
 import { type PageProps } from "../operations/shared";
 import { templates, catalog } from "./model";
 import { download } from "./exchange";
@@ -73,7 +74,15 @@ function Review({ ed }: { ed: Editor }) {
   );
 }
 
+const Workflows = lazy(() => import("../workflows/Workflows"));
 export default function Builder({ desk }: PageProps) {
+  return desk.box?.personal && desk.entry?.startsWith("work") ? (
+    <Workflows desk={desk} />
+  ) : (
+    <IncidentBuilder desk={desk} />
+  );
+}
+function IncidentBuilder({ desk }: PageProps) {
   const ed = useEditor(desk);
   const { graph, external, tab, step, trace, draft, write, busy } = ed;
   return (
@@ -111,6 +120,12 @@ export default function Builder({ desk }: PageProps) {
             </div>
           </div>
           <div className="builder-tools">
+            {desk.box?.personal && (
+              <button onClick={() => desk.jump("flows", "work")}>
+                <Workflow />
+                AI workflows
+              </button>
+            )}
             <input
               hidden
               ref={ed.file}

@@ -1,8 +1,9 @@
 """Check server-owned experiment evidence before changing a local publication."""
 
 from django.conf import settings
-from django.db import transaction
+from django.db import models, transaction
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import ValidationError
@@ -26,6 +27,8 @@ def receipt(item):
         "target": revision.version,
         "experiment": item.experiment_id,
         "previous": item.previous,
+        "rolled_back": item.rolled_back,
+        "rollback_actor": item.rollback_actor,
         "created": item.created,
         "limits": item.limits,
         "verdict": item.verdict,
@@ -45,6 +48,64 @@ def evaluate(report, limits):
         raise ValidationError(str(exc)) from exc
 
 
+def rollback(ws, actor, records, data):
+    item = get_object_or_404(
+        ExperimentRelease.objects.select_for_update(),
+        experiment__in=records,
+        pk=experiments.key(data.get("release")),
+    )
+    revision = item.experiment.versions[-1]
+    agent = get_object_or_404(ws.custom_agents.select_for_update(), pk=revision.agent_id)
+    if (
+        item.rolled_back
+        or agent.published_id != revision.id
+        or ExperimentRelease.objects.filter(pk__gt=item.pk, experiment__in=records)
+        .filter(
+            models.Q(experiment__candidate__agent=agent)
+            | models.Q(experiment__candidate=None, experiment__baseline__agent=agent)
+        )
+        .exists()
+    ):
+        raise Stale("The publication has changed. Reopen the latest release.")
+    target = agent.versions.filter(version=item.previous).first() if item.previous else None
+    check(not item.previous or target, "The previous version is unavailable.")
+    if target and "knowledge" in target.config["tools"]:
+        knowledge.documents(ws, target.config["documents"])
+
+    def keys(rev):
+        return (
+            list(
+                ws.grants.filter(revision=rev, revoked=None)
+                .order_by("id")
+                .values_list("id", flat=True)
+            )
+            if rev
+            else []
+        )
+
+    outgoing, incoming = keys(revision), keys(target)
+    signature = digest([item.pk, agent.published_id, item.previous, outgoing, incoming])
+    if data["op"] == "preview_rollback":
+        return Response(
+            {
+                "release": item.pk,
+                "signature": signature,
+                "current": revision.version,
+                "previous": item.previous,
+                "deactivating": len(outgoing),
+                "activating": len(incoming),
+            }
+        )
+    if signature != data.get("signature"):
+        raise Stale("Review the current release and client impact again.")
+    agent.published = target
+    agent.save(update_fields=["published", "updated"])
+    item.rolled_back = timezone.now()
+    item.rollback_actor = actor
+    item.save(update_fields=["rolled_back", "rollback_actor"])
+    return Response(receipt(item))
+
+
 @api_view(["GET", "POST"])
 @permission_classes([AllowAny])
 @csrf_protect
@@ -60,6 +121,8 @@ def releases(request):
         )
         return Response({"history": [receipt(r) for r in history]})
     data = request.data
+    if isinstance(data, dict) and data.get("op") in ("preview_rollback", "rollback"):
+        return rollback(ws, actor, records, data)
     check(
         isinstance(data, dict) and data.get("op") in ("check", "publish"),
         "Inspect a completed experiment.",
@@ -69,6 +132,12 @@ def releases(request):
     report = experiments.detail(ws, actor, exp)
     verdict = evaluate(report, limits)
     revision = exp.versions[-1]
+    proposal = getattr(revision, "proposal", None)
+    if proposal and (
+        proposal.holdout_id != exp.id or proposal.declined or not grade(report)["passed"]
+    ):
+        verdict["reasons"].append("final_review_required")
+        verdict["passed"] = False
     agent = get_object_or_404(ws.custom_agents.select_for_update(), pk=revision.agent_id)
     current = agent.published.version if agent.published_id else None
     same = agent.published_id == revision.id

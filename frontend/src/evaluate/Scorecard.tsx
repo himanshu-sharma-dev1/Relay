@@ -6,6 +6,7 @@ import { price } from "../projects/types";
 import { versionName, type Trial, type Cell } from "./types";
 import { resultsCSV } from "./files";
 import type { PageProps } from "../operations/shared";
+import Optimizer from "./Optimizer";
 import Release from "./Release";
 import { Editor } from "./Datasets";
 export default function Scorecard({
@@ -14,16 +15,30 @@ export default function Scorecard({
   busy,
   resume,
   pause,
+  open,
+  start,
   rescore,
 }: PageProps & {
   run: Trial;
   busy: boolean;
   resume: () => void;
   pause: () => void;
+  open: (id: number) => void;
+  start: (trial: Trial) => void;
   rescore: (copy: object) => Promise<void>;
 }) {
   const [focus, set] = useState(0),
     [failures, filter] = useState(false);
+  const [reason, choose] = useState("");
+  const reasons = [
+    ...new Set(
+      run.cells.flatMap((c) =>
+        Object.entries(c.tests)
+          .filter(([, v]) => !v)
+          .map(([k]) => k),
+      ),
+    ),
+  ];
   const [scoring, toggle] = useState(false);
   const n = run.versions.length;
   const todo = run.versions.reduce(
@@ -115,6 +130,9 @@ export default function Scorecard({
           cancel={() => toggle(false)}
         />
       )}
+      {run.complete && (
+        <Optimizer desk={desk} run={run} open={open} start={start} />
+      )}
       {run.complete && <Release key={run.id} desk={desk} run={run} />}
       <div className={n === 2 ? "wb-two" : "wb-stack"}>
         {run.versions.map((v, i) => {
@@ -161,6 +179,17 @@ export default function Scorecard({
       <section className="wb-card wb-stack">
         <div className="wb-row">
           <h3>Case results</h3>
+          {!!reasons.length && (
+            <label>
+              Failure type
+              <select value={reason} onChange={(e) => choose(e.target.value)}>
+                <option value="">All checks</option>
+                {reasons.map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="wb-check">
             <input
               type="checkbox"
@@ -180,6 +209,8 @@ export default function Scorecard({
         )}
         {run.cases.map((c, i) => {
           const cells = run.cells.slice(i * n, (i + 1) * n);
+          if (reason && !cells.some((c) => c.tests[reason] === false))
+            return null;
           if (failures && cells.every((cell) => cell.matched)) return null;
           return (
             <article className="eval-line" key={i}>
@@ -222,7 +253,7 @@ export default function Scorecard({
                   </div>
                   <div className={n === 2 ? "wb-two" : "wb-stack"}>
                     {cells.map((cell, j) => (
-                      <Answer cell={cell} key={j} />
+                      <Answer desk={desk} cell={cell} key={j} />
                     ))}
                   </div>
                 </div>
@@ -234,7 +265,7 @@ export default function Scorecard({
     </div>
   );
 }
-function Answer({ cell }: { cell: Cell }) {
+function Answer({ cell, desk }: { cell: Cell } & PageProps) {
   const r = cell.run;
   if (!r) return <p>Run no longer available in this workspace.</p>;
   return (
@@ -248,6 +279,9 @@ function Answer({ cell }: { cell: Cell }) {
         </small>
       </div>
       <pre>{JSON.stringify(r.output, null, 2)}</pre>
+      <button onClick={() => desk.jump("traces", r.id)}>
+        Review trace #{r.id}
+      </button>
       {Object.entries(cell.tests).map(([k, v]) => (
         <div key={k} className="wb-row">
           <small>{k}</small>

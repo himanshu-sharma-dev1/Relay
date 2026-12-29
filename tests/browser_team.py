@@ -149,9 +149,46 @@ class TeamBrowserTest(StaticLiveServerTestCase):
         user = get_user_model().objects.create_user(ACTOR)
         ws = Workspace.objects.create(name="Feature lab", source="engineering")
         Membership.objects.create(user=user, workspace=ws, role="manager")
+        from apps.projects import datasets
+
+        for name, text in (
+            ("Validation routing", "My order arrived with a damaged parcel."),
+            ("Reserved routing", "Parcel damage in transit."),
+        ):
+            datasets.create(
+                ws,
+                {
+                    "name": name,
+                    "project": "assistant",
+                    "cases": [{"text": text, "expect": {"team": "Dispatch"}}],
+                },
+            )
         usage = {"prompt_tokens": 80, "completion_tokens": 18}
 
         def answer(provider, prompt, body, *args):
+            if "failures" in body:
+                return {
+                    "drafts": [
+                        {
+                            "prompt": "Ask for an invoice reference on duplicate payments and a photo on damaged parcels.",
+                            "effect": "Separate billing from parcel claims.",
+                        }
+                    ]
+                }, usage
+            if "answers" in body:
+                return {
+                    "choice": "tie",
+                    "reason": "Both responses use the same information.",
+                }, usage
+            if "answer" in body:
+                return {
+                    "grounding": 5,
+                    "relevance": 4,
+                    "completeness": 4,
+                    "reason": "Includes the deadline.",
+                    "references": [body["references"][0]["ref"]],
+                    "unsupported": [],
+                }, usage
             if "allowed" in body:
                 return {"tool": "knowledge"}, usage
             return {
@@ -164,6 +201,8 @@ class TeamBrowserTest(StaticLiveServerTestCase):
             TemporaryDirectory() as root,
             patch("apps.projects.sources.folder", return_value=Path(root)),
             patch("apps.projects.selection.structured", side_effect=answer),
+            patch("apps.projects.assessments.structured", side_effect=answer),
+            patch("apps.projects.optimizer.structured", side_effect=answer),
             patch("apps.projects.runtime.structured", side_effect=answer),
         ):
             self.exercise("feature-lab", RELAY_TEST_PAIR=ticket(user))
@@ -193,6 +232,67 @@ class TeamBrowserTest(StaticLiveServerTestCase):
         self.assertEqual(ws.enquiry_set.count(), 4)
         self.assertEqual(ws.evaluation_sets.count(), 2)
         self.assertFalse(ws.project_runs.exists())
+
+    @override_settings(
+        RELAY_PERSONAL=True,
+        RELAY_ACTIONS_SOURCE="engineering",
+        RELAY_GEMINI_KEY="fixture",
+        RELAY_WORKFLOW_LAB=True,
+    )
+    def test_automation(self):
+        from contextlib import ExitStack
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        from apps.workflows.models import Execution
+        from apps.workspaces.personal import ACTOR, ticket
+
+        user = get_user_model().objects.create_user(ACTOR)
+        ws = Workspace.objects.create(name="Workflow lab", source="engineering")
+        Membership.objects.create(user=user, workspace=ws, role="manager")
+        with ExitStack() as stack:
+            root = stack.enter_context(TemporaryDirectory())
+            stack.enter_context(patch("apps.projects.sources.folder", return_value=Path(root)))
+            if os.getenv("RELAY_TEST_LAB") != "1":
+
+                def response(key):
+                    return {
+                        "complete": True,
+                        "fresh": True,
+                        "jobs": [
+                            dict(
+                                enquiry_id=key,
+                                branch="east",
+                                job_id="job-" + key,
+                                owner="East desk",
+                            )
+                        ],
+                    }
+
+                stack.enter_context(
+                    patch(
+                        "apps.workflows.dispatch.check_lab", return_value={"n8n": True, "crm": True}
+                    )
+                )
+                stack.enter_context(
+                    patch("apps.workflows.dispatch.send", return_value={"transport": "success"})
+                )
+                stack.enter_context(patch("apps.workflows.dispatch.read", side_effect=response))
+            answer = {
+                "invoice": "INV-42",
+                "currency": "USD",
+                "subtotal": 21500,
+                "tax": 1000,
+                "total": 27500,
+            }
+            stack.enter_context(
+                patch("apps.projects.runtime.structured", return_value=(answer, {}))
+            )
+            self.exercise("workflows", RELAY_TEST_PAIR=ticket(user))
+        self.assertEqual(Execution.objects.filter(state="verified").count(), 1)
+        self.assertEqual(ws.project_runs.count(), 1)
+        self.assertFalse(ws.project_runs.first().report["passed"])
 
     def exercise(self, script, **values):
         env = {

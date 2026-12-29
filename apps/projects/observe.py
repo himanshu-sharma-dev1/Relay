@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from apps.agents.views import catalog
 from apps.investigations.models import DailyCalls
 
-from . import related
+from . import calibration, related
 from .access import focused_run, history_for, owner, task_history
 from .models import Review
 from .sources import check
@@ -41,6 +41,8 @@ def traces(request):
     ws, actor = owner(request)
     history = history_for(ws, actor)
     if request.method == "GET":
+        if request.query_params.get("lens") == "quality":
+            return Response(calibration.report(ws, actor, history))
         history = task_history(request, history).select_related("review")
         focused = focused_run(request, history)
         page = list(history[:250])

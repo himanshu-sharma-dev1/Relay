@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   RefreshCw,
 } from "lucide-react";
+import type { Summary } from "../workflows/model";
 import type { Item } from "../fielddesk/Desk";
 import { states, type Library } from "../pipelines/types";
 import { Page, useData, type PageProps, SearchBox } from "./shared";
@@ -23,7 +24,7 @@ type Phase = (typeof stages)[number];
 type Decision = {
   id: string | number;
   name: string;
-  kind: "Pipeline" | "Invoice" | "Ticket";
+  kind: "Workflow" | "Pipeline" | "Invoice" | "Ticket";
   detail: string;
   label: string;
   phase: Phase;
@@ -36,8 +37,20 @@ const returns: Record<Item["state"], [Phase, string, string]> = {
   conflict: ["Held", "Receipt conflict", "Compare return"],
   verified: ["Closed", "Receipt verified", "View receipt"],
 };
-function collect(items: Item[], pipelines: Library["history"]) {
-  const rows: Decision[] = [];
+function collect(
+  items: Item[],
+  pipelines: Library["history"],
+  workflows: Summary[],
+) {
+  const rows: Decision[] = workflows.map((w) => ({
+    id: "work-" + w.id,
+    kind: "Workflow",
+    name: w.name,
+    label: "Approval needed",
+    phase: "Needs review",
+    detail: "Run #" + w.id + " · v" + w.revision + " · " + w.cursor,
+    action: "Review workflow",
+  }));
   for (const r of pipelines) {
     const review = r.state === "review",
       held = r.state === "blocked" || r.state === "condition";
@@ -81,10 +94,15 @@ function collect(items: Item[], pipelines: Library["history"]) {
 }
 export default function Decisions({ desk }: PageProps) {
   const deskData = useData<{ items: Item[] }>("fielddesk", desk),
+    workflows = useData<{ items: Summary[] }>("workflows?queue=1", desk),
     flows = useData<Library>("pipelines", desk);
   const [stage, show] = useState<Phase>("All"),
     [query, find] = useState("");
-  const rows = collect(deskData.data?.items ?? [], flows.data?.history ?? []);
+  const rows = collect(
+    deskData.data?.items ?? [],
+    flows.data?.history ?? [],
+    workflows.data?.items ?? [],
+  );
   const visible = rows.filter(
     (r) =>
       (stage === "All" || stage === r.phase) &&
@@ -97,9 +115,9 @@ export default function Decisions({ desk }: PageProps) {
     <Page
       desk={desk}
       title="Approvals"
-      subtitle="Review a draft before returning it to Fielddesk or decide whether a pipeline may continue."
+      subtitle="Review a draft before returning it to Fielddesk or decide whether a workflow or pipeline may continue."
       loading={!deskData.data || !flows.data}
-      error={deskData.error || flows.error}
+      error={deskData.error || flows.error || workflows.error}
       tools={
         <button onClick={() => desk.load()}>
           <RefreshCw /> Refresh decisions
@@ -128,7 +146,7 @@ export default function Decisions({ desk }: PageProps) {
       <section className="panel decision-list" aria-label="Decisions">
         {visible.map((r) => {
           const Icon =
-            r.kind === "Pipeline"
+            r.kind === "Pipeline" || r.kind === "Workflow"
               ? Network
               : r.kind === "Invoice"
                 ? FileText
@@ -147,7 +165,11 @@ export default function Decisions({ desk }: PageProps) {
               <button
                 onClick={() =>
                   desk.jump(
-                    r.kind === "Pipeline" ? "pipelines" : "fielddesk",
+                    r.kind === "Workflow"
+                      ? "flows"
+                      : r.kind === "Pipeline"
+                        ? "pipelines"
+                        : "fielddesk",
                     r.id,
                   )
                 }

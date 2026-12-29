@@ -17,6 +17,7 @@ export type Relations = {
   experiment?: number;
   dataset?: number;
   pipeline?: number;
+  workflow?: number;
   request?: string;
 };
 export type Ledger = {

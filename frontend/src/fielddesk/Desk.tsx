@@ -1,3 +1,4 @@
+import RecordSplit from "../workbench/RecordSplit";
 import { useState } from "react";
 import {
   Inbox,
@@ -116,7 +117,7 @@ export default function Queue({ desk }: PageProps) {
         </>
       }
     >
-      <div className="wb-layout">
+      <RecordSplit label="requests">
         <aside className="wb-stack">
           <div className="wb-card wb-list">
             <input
@@ -213,7 +214,7 @@ export default function Queue({ desk }: PageProps) {
             </button>
           </div>
         )}
-      </div>
+      </RecordSplit>
     </Frame>
   );
 }

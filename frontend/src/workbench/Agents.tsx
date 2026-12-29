@@ -1,3 +1,4 @@
+import RecordSplit from "./RecordSplit";
 import { useState } from "react";
 import {
   Bot,
@@ -181,7 +182,7 @@ export default function Agents({ desk }: PageProps) {
       busy={refreshing || busy}
       error={error || refs.error}
     >
-      <div className="wb-layout">
+      <RecordSplit label="agents">
         <aside className="wb-stack">
           <section className="wb-card wb-list">
             <div className="wb-row">
@@ -582,7 +583,7 @@ export default function Agents({ desk }: PageProps) {
             ))
           )}
         </div>
-      </div>
+      </RecordSplit>
     </Frame>
   );
 }

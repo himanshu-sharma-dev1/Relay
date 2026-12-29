@@ -141,3 +141,9 @@
 .stream-controls {
   margin: 8px 0;
 }
+@media (min-width: 800px) and (max-width: 940px) {
+  .dev-columns {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 12px;
+  }
+}

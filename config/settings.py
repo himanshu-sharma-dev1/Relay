@@ -179,6 +179,7 @@ INSTALLED_APPS += [
     "apps.agents",
     "apps.projects",
     "apps.gateway",
+    "apps.workflows",
 ]
 
 # Workflow metadata has a separate, read-only allowlist from GitHub Issues.
@@ -188,6 +189,7 @@ RELAY_ACTIONS_REPOSITORIES = [
 ]
 RELAY_ACTIONS_TOKEN = os.getenv("RELAY_ACTIONS_TOKEN", "")
 
+RELAY_WORKFLOW_LAB = os.getenv("RELAY_WORKFLOW_LAB") == "1"
 RELAY_PERSONAL = os.getenv("RELAY_PERSONAL") == "1"
 if RELAY_PERSONAL:
     if DEMO or os.getenv("PGHOST") or RELAY_LOCAL_IMPORT:

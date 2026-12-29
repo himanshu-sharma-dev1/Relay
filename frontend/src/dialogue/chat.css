@@ -122,3 +122,9 @@
   text-overflow: ellipsis;
   max-width: min(46ch, 52vw);
 }
+@media (max-width: 759px) {
+  .record-split .wb-list button span b {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

@@ -136,7 +136,11 @@ export async function testWorkbench({ page, button }) {
   await sizes("experiment-results");
   await page.getByLabel("Mismatches only").check();
   await page.getByRole("button", { name: /2. Duplicate billing/ }).click();
-  await page.getByText("Field · team").first().waitFor();
+  await page
+    .getByText("Field · team")
+    .filter({ visible: true })
+    .first()
+    .waitFor();
   await sizes("experiment-misses");
   const download = page.waitForEvent("download");
   await button("Report JSON").click();

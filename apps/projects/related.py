@@ -1,6 +1,7 @@
 """Connect the visible trace window to existing records without interpreting model output."""
 
 from apps.gateway.activity import visible_invocations
+from apps.workflows.models import Attempt
 
 from . import sources
 from .models import Exchange, Experiment, PipelineRun
@@ -38,6 +39,12 @@ def for_runs(ws, actor, runs):
             run = cell["run"]
             if run in links and "experiment" not in links[run]:
                 links[run].update(experiment=trial, dataset=dataset)
+
+    workflows = Attempt.objects.filter(
+        run__edition__workflow__workspace=ws, run__actor=actor, trace_id__in=links
+    )
+    for trace, run in workflows.values_list("trace_id", "run_id"):
+        links[trace]["workflow"] = run
 
     cases = [r for r in runs if r.project in ("invoice", "support")]
     if cases:

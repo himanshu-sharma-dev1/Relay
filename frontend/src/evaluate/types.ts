@@ -2,6 +2,11 @@ import type { Kind, Revision } from "../workbench/shared";
 import type { Run } from "../projects/types";
 import type { Budget } from "../observe/metrics";
 export type Case = {
+  source_run?: number;
+  group?: string;
+  tools?: string[];
+  max_ms?: number;
+  max_microusd?: number;
   name: string;
   key: string;
   text: string;
@@ -45,6 +50,7 @@ export type Entry = {
   created: string;
 };
 export type Trial = Entry & {
+  optimization?: { source: number; stage: "validation" | "holdout" };
   cases: Case[];
   versions: Revision[];
   cells: Cell[];

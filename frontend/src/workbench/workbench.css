@@ -441,3 +441,172 @@
 .wb .pj-card .pj-hold {
   color: var(--orange, #eaa874);
 }
+
+/* Shared picker and selected record. Keep a stable reading column on tablets. */
+.record-split,
+.record-split .split-detail {
+  scroll-margin-block-start: 14px;
+}
+.record-split .split-detail {
+  min-width: 0;
+  outline: none;
+  container-type: inline-size;
+  container-name: detail;
+}
+.record-split .split-detail > .split-back {
+  display: none;
+}
+.record-split .wb-list button > span,
+.record-split .wb-row > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.record-split .wb-row > button {
+  white-space: normal;
+}
+.record-split .wb-list button,
+.record-split code {
+  overflow-wrap: anywhere;
+}
+.record-split > aside {
+  scrollbar-width: thin;
+  overscroll-behavior: auto;
+}
+@media (min-width: 760px) {
+  .wb .record-split {
+    grid-template-columns: clamp(214px, 21vw, 304px) minmax(0, 1fr);
+    gap: clamp(13px, 1.4vw, 24px);
+  }
+  .wb .record-split > aside,
+  .wb .record-split > aside.wb-list {
+    position: sticky;
+    top: 14px;
+    max-height: calc(100dvh - 108px);
+    overflow: auto;
+    grid-template-columns: minmax(0, 1fr);
+    align-self: start;
+  }
+  .wb .record-split > aside .wb-list {
+    max-height: none;
+    overflow: visible;
+  }
+  .wb .record-split .wb-card {
+    align-content: start;
+  }
+  .wb .record-split > aside.wb-list {
+    align-content: start;
+  }
+}
+@media (min-width: 760px) and (max-width: 940px) {
+  .wb .record-split {
+    grid-template-columns: 202px minmax(0, 1fr);
+  }
+  .wb .record-split > aside .wb-list,
+  .wb .record-split > aside.wb-list {
+    padding: 9px;
+  }
+  .record-split .wb-list button {
+    font-size: 12px;
+    padding: 8px;
+    gap: 6px;
+  }
+  .record-split .wb-list h3 {
+    padding: 6px;
+  }
+}
+@container detail (max-width:550px) {
+  .split-detail .wb-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .split-detail .wb-row {
+    gap: 8px;
+  }
+  .split-detail .wb-row > * {
+    max-width: 100%;
+  }
+  .split-detail .wb-tabs button {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .split-detail .wb-card {
+    padding: 14px;
+  }
+}
+@media (max-width: 759px) {
+  .record-split > aside {
+    max-height: 270px;
+    overflow: auto;
+  }
+  .record-split .split-detail > .split-back {
+    display: flex;
+    font-size: 12px;
+    min-height: 32px;
+    margin-bottom: 10px;
+    gap: 6px;
+  }
+  .record-split .split-detail > .split-back svg {
+    width: 14px;
+    height: 14px;
+  }
+  .wb-layout.record-split > aside.wb-stack {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wb-layout.record-split > aside.wb-stack .wb-list {
+    max-height: none;
+    overflow: visible;
+  }
+  .wb-layout.record-split > aside.wb-stack .wb-list:nth-child(2) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .record-split .wb-list button {
+    min-height: 48px;
+  }
+}
+.wb-output-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.wb-output-split > * {
+  min-width: 0;
+}
+.wb-output-split pre {
+  max-height: 40dvh;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.result-pane {
+  scroll-margin-top: 16px;
+}
+.wb-output-split .tool-log {
+  max-height: 510px;
+  overflow: auto;
+}
+@container detail (min-width:675px) {
+  .wb-output-split {
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+  }
+  .wb-output-split .wb-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wb-output-split > .wb-stack {
+    position: sticky;
+    top: 14px;
+    max-height: calc(100dvh - 105px);
+    overflow: auto;
+  }
+  .wb-output-split .wb-card {
+    padding: 16px;
+    gap: 13px;
+  }
+  .wb-output-split .wb-card .wb-row {
+    gap: 8px;
+  }
+  .wb-output-split .pj-card {
+    padding: 14px;
+  }
+  .wb-output-split .pj-card .pj-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

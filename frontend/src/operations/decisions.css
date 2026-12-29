@@ -118,3 +118,10 @@
     font-size: 12px;
   }
 }
+@media (max-width: 1040px) {
+  .decision-name b {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+}

@@ -1,3 +1,4 @@
+import RecordSplit from "../workbench/RecordSplit";
 import { useState, useRef, useEffect } from "react";
 import {
   Archive,
@@ -187,7 +188,7 @@ export default function Chat({ desk }: PageProps) {
         </button>
       }
     >
-      <div className="wb-layout">
+      <RecordSplit label="chats">
         <aside className="wb-card wb-list">
           <div className="wb-row">
             <h3>Chats</h3>
@@ -566,7 +567,7 @@ export default function Chat({ desk }: PageProps) {
             </button>
           </div>
         )}
-      </div>
+      </RecordSplit>
     </Frame>
   );
 }

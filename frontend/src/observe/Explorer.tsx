@@ -1,3 +1,4 @@
+import RecordSplit from "../workbench/RecordSplit";
 import { useState } from "react";
 import {
   ArrowUpRight,
@@ -24,7 +25,9 @@ import {
 import { Analytics, Summary } from "./Analytics";
 import TraceLinks from "./TraceLinks";
 import { LabHistory } from "./LabHistory";
+import Assessment from "../evaluate/Assessment";
 import Live from "./Live";
+import Calibration from "./Calibration";
 import "./explorer.css";
 const modes = [
   "Timeline",
@@ -258,101 +261,115 @@ export default function Explorer({ desk }: PageProps) {
               </div>
               <Summary rows={rows} budget={data.budget} />
               {mode === "Cost & usage" ? (
-                <Analytics rows={rows} budget={data.budget} />
+                <>
+                  <Analytics rows={rows} budget={data.budget} />
+                  <Calibration desk={desk} />
+                </>
               ) : run ? (
                 <>
-                  <section className="ob-plot wb-card">
-                    <div className="wb-row">
-                      <div>
-                        <h3>
-                          {runName(run)} · #{run.id}
-                        </h3>
-                        <p>
-                          {stamp(run.created)} · {duration(run.ms)} ·{" "}
-                          {price(run)} · {outcome(run)}
-                        </p>
-                      </div>
-                      <Tabs
-                        tabs={["Latency", "Tokens"] as const}
-                        value={metric}
-                        onChange={chart}
-                      />
-                    </div>
-                    <div className="ob-bars">
-                      {baseline.map((r) => (
-                        <button
-                          key={r.id}
-                          aria-label={"Inspect run " + r.id}
-                          aria-pressed={r.id === run.id}
-                          title={
-                            "#" +
-                            r.id +
-                            " · " +
-                            duration(r.ms) +
-                            " · " +
-                            price(r)
-                          }
-                          onClick={() => selectRun(r.id)}
-                        >
-                          <i
-                            className={r.passed ? "passed" : ""}
-                            style={{
-                              height:
-                                Math.max(4, (100 * amount(r)) / peak) + "%",
-                            }}
+                  <RecordSplit label="runs" className="ob-layout">
+                    <aside className="wb-stack ob-rail">
+                      <section className="ob-plot wb-card">
+                        <div className="wb-row">
+                          <div>
+                            <h3>
+                              {runName(run)} · #{run.id}
+                            </h3>
+                            <p>
+                              {stamp(run.created)} · {duration(run.ms)} ·{" "}
+                              {price(run)} · {outcome(run)}
+                            </p>
+                          </div>
+                          <Tabs
+                            tabs={["Latency", "Tokens"] as const}
+                            value={metric}
+                            onChange={chart}
                           />
-                        </button>
-                      ))}
-                    </div>
-                    <div className="wb-row">
-                      <small>
-                        {baseline.length} shown · select a bar to inspect
-                      </small>
-                      <small>
-                        Peak{" "}
-                        {metric === "Latency"
-                          ? duration(peak)
-                          : peak === 1
-                            ? "—"
-                            : peak.toLocaleString() + " reported tokens"}
-                      </small>
-                    </div>
-                  </section>
-                  <TraceLinks
-                    desk={desk}
-                    run={run}
-                    links={data.links[run.id]}
-                  />
-                  <div className="wb-layout ob-layout">
-                    <aside className="wb-card wb-list">
-                      {rows.map((r) => (
-                        <button
-                          key={r.id}
-                          aria-pressed={r.id === run.id}
-                          onClick={() => selectRun(r.id)}
-                        >
-                          <span>
-                            <b>
-                              #{r.id} · {runName(r)}
-                            </b>
-                            <small>
-                              {r.source} · {duration(r.ms)}
-                            </small>
-                            <small>
-                              <span className={r.passed ? "pj-ok" : "pj-hold"}>
-                                {outcome(r)}
-                              </span>{" "}
-                              · {r.review ? ratings[r.review.rating] : price(r)}
-                            </small>
-                          </span>
-                        </button>
-                      ))}
+                        </div>
+                        <div className="ob-bars">
+                          {baseline.map((r) => (
+                            <button
+                              key={r.id}
+                              aria-label={"Inspect run " + r.id}
+                              aria-pressed={r.id === run.id}
+                              title={
+                                "#" +
+                                r.id +
+                                " · " +
+                                duration(r.ms) +
+                                " · " +
+                                price(r)
+                              }
+                              onClick={() => selectRun(r.id)}
+                            >
+                              <i
+                                className={r.passed ? "passed" : ""}
+                                style={{
+                                  height:
+                                    Math.max(4, (100 * amount(r)) / peak) + "%",
+                                }}
+                              />
+                            </button>
+                          ))}
+                        </div>
+                        <div className="wb-row">
+                          <small>
+                            {baseline.length} shown · select a bar to inspect
+                          </small>
+                          <small>
+                            Peak{" "}
+                            {metric === "Latency"
+                              ? duration(peak)
+                              : peak === 1
+                                ? "—"
+                                : peak.toLocaleString() + " reported tokens"}
+                          </small>
+                        </div>
+                      </section>
+
+                      <div className="wb-card wb-list">
+                        {rows.map((r) => (
+                          <button
+                            key={r.id}
+                            aria-pressed={r.id === run.id}
+                            onClick={() => selectRun(r.id)}
+                          >
+                            <span>
+                              <b>
+                                #{r.id} · {runName(r)}
+                              </b>
+                              <small>
+                                {r.source} · {duration(r.ms)}
+                              </small>
+                              <small>
+                                <span
+                                  className={r.passed ? "pj-ok" : "pj-hold"}
+                                >
+                                  {outcome(r)}
+                                </span>{" "}
+                                ·{" "}
+                                {r.review ? ratings[r.review.rating] : price(r)}
+                              </small>
+                            </span>
+                          </button>
+                        ))}
+                      </div>
                     </aside>
                     <div className="wb-stack">
+                      <TraceLinks
+                        desk={desk}
+                        run={run}
+                        links={data.links[run.id]}
+                      />
                       {mode === "Review queue" && (
                         <Output desk={desk} run={run} />
                       )}
                       {mode !== "Review queue" && <Trace run={run} />}
+                      <Assessment
+                        desk={desk}
+                        key={"scores-" + run.id}
+                        run={run}
+                      />
                       <Feedback
                         key={run.id + "-" + run.review?.updated}
                         row={run}
@@ -369,7 +386,7 @@ export default function Explorer({ desk }: PageProps) {
                       </div>
                       {mode === "Review queue" && <Trace run={run} />}
                     </div>
-                  </div>
+                  </RecordSplit>
                 </>
               ) : (
                 <div className="wb-card wb-empty">

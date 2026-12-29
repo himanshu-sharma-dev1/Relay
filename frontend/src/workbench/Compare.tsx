@@ -5,7 +5,7 @@ import type { Agent, Revision, Source } from "./shared";
 import { PairedRun } from "./Playground";
 import "./prompts.css";
 
-function words(a: string, b: string) {
+export function words(a: string, b: string) {
   const left = a.split(/(\s+)/),
     right = b.split(/(\s+)/);
   const common = Array.from(

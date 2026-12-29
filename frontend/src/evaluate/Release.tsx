@@ -22,7 +22,15 @@ type Verdict = {
   estimate_usd: number | null;
   reasons: string[];
 };
+type Undo = {
+  release: number;
+  signature: string;
+  previous: number | null;
+  activating: number;
+  deactivating: number;
+};
 type Receipt = {
+  rolled_back?: string | null;
   id: number;
   name: string;
   experiment: number;
@@ -43,6 +51,8 @@ type Decision = {
   signature: string;
 };
 const reasons: Record<string, string> = {
+  final_review_required:
+    "An optimizer candidate requires a passing, approved final comparison.",
   regression: "Baseline passed and candidate missed",
   match_rate: "Below the required match rate",
   latency: "p95 is above the limit",
@@ -80,6 +90,7 @@ function Controls({ desk, run }: Props) {
     "releases",
     desk,
   );
+  const [undo, reviewUndo] = useState<Undo>();
   const [result, show] = useState<Decision>(),
     [done, record] = useState<Receipt>();
   const [rate, quality] = useState("100"),
@@ -259,6 +270,54 @@ function Controls({ desk, run }: Props) {
             {stamp(item.created)} · {item.name} ·{" "}
             {item.previous ? "v" + item.previous + " → " : ""}v{item.target}
           </small>
+          {item.rolled_back ? (
+            <b>Reverted · {stamp(item.rolled_back)}</b>
+          ) : undo?.release === item.id ? (
+            <div className="wb-indent">
+              <p>
+                {undo.previous
+                  ? "Restore v" + undo.previous
+                  : "Unpublish this version"}{" "}
+                · {undo.deactivating} keys will stop working and{" "}
+                {undo.activating} will become active.
+              </p>
+              <button disabled={busy} onClick={() => reviewUndo(undefined)}>
+                Cancel
+              </button>
+              <button
+                disabled={busy}
+                onClick={async () => {
+                  if (
+                    await post({
+                      op: "rollback",
+                      release: item.id,
+                      signature: undo.signature,
+                    })
+                  ) {
+                    reviewUndo(undefined);
+                    show(undefined);
+                    record(undefined);
+                  }
+                }}
+              >
+                Confirm rollback
+              </button>
+            </div>
+          ) : (
+            <button
+              disabled={busy}
+              onClick={async () =>
+                reviewUndo(
+                  await post<Undo>(
+                    { op: "preview_rollback", release: item.id },
+                    false,
+                  ),
+                )
+              }
+            >
+              Review rollback
+            </button>
+          )}
           <button onClick={() => saveFile("relay-release-" + item.id, item)}>
             <FileDown />
             Release receipt

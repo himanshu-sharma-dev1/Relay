@@ -146,6 +146,8 @@ class Exchange(models.Model):
 
 
 class ExperimentRelease(models.Model):
+    rolled_back = models.DateTimeField(null=True)
+    rollback_actor = models.CharField(max_length=150, default="")
     experiment = models.ForeignKey(Experiment, on_delete=models.CASCADE, related_name="releases")
     previous = models.PositiveIntegerField(null=True)
     limits = models.JSONField()
@@ -178,4 +180,50 @@ class ToolConsent(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["workspace", "key"], name="approved_read_per_workspace")
+        ]
+
+
+class Assessment(models.Model):
+    run = models.ForeignKey(ProjectRun, related_name="assessments", on_delete=models.CASCADE)
+    other = models.ForeignKey(ProjectRun, null=True, related_name="+", on_delete=models.CASCADE)
+    actor = models.CharField(max_length=150)
+    mode = models.CharField(max_length=18)
+    version = models.PositiveIntegerField(default=1)
+    status = models.CharField(max_length=30)
+    dimensions = models.JSONField()
+    scores = models.JSONField(default=dict)
+    usage = models.JSONField(default=dict)
+    model = models.CharField(max_length=120, default="")
+    target = models.JSONField(default=dict)
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class Optimization(models.Model):
+    source = models.ForeignKey(Experiment, related_name="optimizations", on_delete=models.CASCADE)
+    validation = models.ForeignKey(Dataset, related_name="+", on_delete=models.CASCADE)
+    holdout = models.ForeignKey(Dataset, related_name="+", on_delete=models.CASCADE)
+    actor = models.CharField(max_length=150)
+    proposals = models.JSONField()
+    model = models.CharField(max_length=120, default="")
+    usage = models.JSONField(default=dict)
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class Candidate(models.Model):
+    batch = models.ForeignKey(Optimization, related_name="candidates", on_delete=models.CASCADE)
+    position = models.PositiveSmallIntegerField()
+    revision = models.OneToOneField(
+        AgentRevision, related_name="proposal", on_delete=models.CASCADE
+    )
+    validation = models.OneToOneField(
+        Experiment, null=True, related_name="validation_for", on_delete=models.SET_NULL
+    )
+    holdout = models.OneToOneField(
+        Experiment, null=True, related_name="holdout_for", on_delete=models.SET_NULL
+    )
+    declined = models.CharField(max_length=280, default="")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["batch", "position"], name="one_save_per_proposal")
         ]
