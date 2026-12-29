@@ -157,6 +157,22 @@ try {
       throw Error("Unable to sign in");
     });
   await owner.locator(".practice-bar").waitFor();
+  await click(owner, "Guided demos");
+  const guide = owner.getByRole("dialog");
+  for (const [name, port, id] of [
+    ["Invoices", 11663, "IV-275"],
+    ["Support", 11661, "FD-356"],
+    ["DevOps", 11662, "demo-86081-1"],
+  ]) {
+    await click(guide, name);
+    assert.equal(
+      await link(guide, "Open " + id).getAttribute("href"),
+      "http://localhost:" + port + "/?case=" + id,
+    );
+    assert.equal(await guide.getByRole("listitem").count(), 4);
+  }
+  await owner.keyboard.press("Escape");
+  await guide.waitFor({ state: "hidden" });
   await owner.locator(".aw-examples a").first().waitFor();
   assert.equal(await owner.locator(".aw-examples a").count(), 3);
   assert.equal(
