@@ -64,6 +64,8 @@ def validate_case(ws, project, case, index):
             "Keep the source input fixed or detach its trace.",
         )
         optional["source_run"] = run.id
+        if "policy" in original:
+            optional["policy"] = original["policy"]
     for field in ("max_ms", "max_microusd"):
         limit = case.get(field)
         if limit is not None:
@@ -169,6 +171,8 @@ def assess(run, case):
         "Output contract": report["checks"].get("Output contract", False),
         "Expected verdict": report["passed"] == case["passed"],
     }
+    if case.get("policy"):
+        tests["Client rules applied"] = case["policy"] == report.get("client_policy")
     for field, expected in case["expect"].items():
         tests["Field · " + field] = field in output and output[field] == expected
     if case["contains"]:

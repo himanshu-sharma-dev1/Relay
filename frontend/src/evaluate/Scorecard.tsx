@@ -8,6 +8,7 @@ import { resultsCSV } from "./files";
 import type { PageProps } from "../operations/shared";
 import Optimizer from "./Optimizer";
 import Release from "./Release";
+import { ClientChanges } from "./ClientTrial";
 import { Editor } from "./Datasets";
 export default function Scorecard({
   desk,
@@ -120,6 +121,7 @@ export default function Scorecard({
           </div>
         )}
       </section>
+      <ClientChanges desk={desk} run={run} />
       {scoring && (
         <Editor
           desk={desk}

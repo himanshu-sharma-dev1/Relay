@@ -62,7 +62,16 @@ def activity(request):
         )[:300]
     )
     group = request.query_params.get("group", "")
-    if group not in ("", "operations", "runs", "pipelines", "experiments", "access"):
+    if group not in (
+        "",
+        "operations",
+        "runs",
+        "pipelines",
+        "experiments",
+        "access",
+        "returns",
+        "workflows",
+    ):
         raise ValidationError({"detail": "Choose an activity group."})
     items = []
     total = 0

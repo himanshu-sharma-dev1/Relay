@@ -51,7 +51,10 @@ export class RelayClient {
           hostname: "127.0.0.1",
           port: this.#port,
           method: "POST",
-          path: "/api/v1/sdk/" + operation,
+          path:
+            operation === "workflow"
+              ? "/api/v1/workflows/intake"
+              : "/api/v1/sdk/" + operation,
           headers: {
             "Content-Type": "application/json",
             "Content-Length": Buffer.byteLength(body),
@@ -61,7 +64,10 @@ export class RelayClient {
         },
         (res) => {
           res.on("error", failure);
-          if (res.statusCode !== 200) {
+          if (
+            res.statusCode !== 200 &&
+            !(operation === "workflow" && res.statusCode === 202)
+          ) {
             res.resume();
             reject(
               new RelayError(
@@ -90,13 +96,23 @@ export class RelayClient {
   status() {
     return this.#post("status", {});
   }
-  async invoke(text, requestId, { session_id, correlation_id } = {}) {
+  async invoke(text, requestId, { session_id, correlation_id, record } = {}) {
     return this.#post("invoke", {
       text,
       request_id: id(requestId),
+      record,
       session_id,
       correlation_id,
     });
+  }
+  queue(requestId, input) {
+    return this.#post("workflow", { request_id: id(requestId), input });
+  }
+  pull(requestId) {
+    return this.#post("pull", { request_id: id(requestId) });
+  }
+  verify(requestId) {
+    return this.#post("verify", { request_id: id(requestId) });
   }
   async receipt(requestId) {
     return this.#post("receipt", { request_id: id(requestId) });

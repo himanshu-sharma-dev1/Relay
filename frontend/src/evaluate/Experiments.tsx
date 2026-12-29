@@ -19,9 +19,18 @@ import {
   type Preview,
 } from "./types";
 import Scorecard from "./Scorecard";
+import ClientTrial from "./ClientTrial";
 import "./evaluation.css";
 
 export default function Experiments({ desk }: PageProps) {
+  const target = Number(desk.entry?.match(/^return-(\d+)$/)?.[1]);
+  return target ? (
+    <ClientTrial key={target} desk={desk} id={target} />
+  ) : (
+    <ExperimentHistory desk={desk} />
+  );
+}
+function ExperimentHistory({ desk }: PageProps) {
   const { data, refreshing, error } = useData<History>("experiments", desk);
   const [run, show] = useState<Trial>(),
     [busy, loading] = useState(false),
@@ -128,7 +137,7 @@ export default function Experiments({ desk }: PageProps) {
         </>
       }
     >
-      <RecordSplit label="experiments">
+      <RecordSplit label="experiments" active={desk.entry}>
         <aside className="wb-card wb-list">
           <h3>
             <Past /> History

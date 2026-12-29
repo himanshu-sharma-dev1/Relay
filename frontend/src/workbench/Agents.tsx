@@ -182,7 +182,7 @@ export default function Agents({ desk }: PageProps) {
       busy={refreshing || busy}
       error={error || refs.error}
     >
-      <RecordSplit label="agents">
+      <RecordSplit label="agents" active={desk.entry}>
         <aside className="wb-stack">
           <section className="wb-card wb-list">
             <div className="wb-row">

@@ -29,7 +29,7 @@ def key(value):
 
 
 def assemble(ws, actor, dataset, row, revision):
-    return inspect(
+    task = inspect(
         ws,
         actor,
         {
@@ -39,6 +39,12 @@ def assemble(ws, actor, dataset, row, revision):
             "key": row["key"],
         },
     )
+
+    if row.get("policy") and row.get("source_run"):
+        previous = get_object_or_404(history_for(ws, actor), pk=row["source_run"])
+        if (previous.retained_input or {}).get("context") == task.data:
+            task.signature = previous.signature
+    return task
 
 
 def matrix(ws, actor, body):
@@ -124,6 +130,10 @@ def advance(ws, actor, exp, step, guard):
         if task.signature != exp.signatures[step]:
             raise Stale("The source changed. Inspect a new experiment.")
         run = process(ws, actor, task, {}, guard=guard)
+        if item.get("policy"):
+            from apps.gateway.records import policy
+
+            policy(item["policy"], item, run)
         exp.cells = [*exp.cells, datasets.assess(run, item)]
         exp.save(update_fields=["cells"])
         return detail(ws, actor, exp)
@@ -137,7 +147,7 @@ def rescore(ws, actor, original, dataset):
     check(original.dataset_id != dataset.pk, "Choose a new copy of the dataset.")
 
     def inputs(d):
-        return [(row["key"], row["text"]) for row in d.cases]
+        return [(row["key"], row["text"], row.get("policy")) for row in d.cases]
 
     check(
         original.dataset.project == dataset.project and inputs(original.dataset) == inputs(dataset),

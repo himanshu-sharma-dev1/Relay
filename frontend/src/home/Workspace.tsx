@@ -23,6 +23,7 @@ import { states } from "../pipelines/types";
 import type { WorkspaceSnapshot } from "./snapshot";
 import RunHistory from "./RunHistory";
 import Resume from "./Resume";
+import Examples from "./Examples";
 import { WalkPicker } from "./Walkthrough";
 import Starter from "./Starter";
 import "./workspace-home.css";
@@ -158,6 +159,7 @@ export default function Workspace({ desk }: PageProps) {
             );
           })}
         </section>
+        {desk.box?.personal && <Examples desk={desk} />}
         <Resume desk={desk} data={data} />
         <div className="aw-split">
           <RunHistory desk={desk} data={data} />

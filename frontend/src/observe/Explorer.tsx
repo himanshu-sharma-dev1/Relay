@@ -267,7 +267,7 @@ export default function Explorer({ desk }: PageProps) {
                 </>
               ) : run ? (
                 <>
-                  <RecordSplit label="runs" className="ob-layout">
+                  <RecordSplit label="runs" active={key} className="ob-layout">
                     <aside className="wb-stack ob-rail">
                       <section className="ob-plot wb-card">
                         <div className="wb-row">

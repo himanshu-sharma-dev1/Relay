@@ -136,7 +136,7 @@ export default function KnowledgeBase({ desk }: PageProps) {
       error={error || message}
       busy={refreshing || busy}
     >
-      <RecordSplit label="documents">
+      <RecordSplit label="documents" active={target?.[1]}>
         <aside className="wb-card wb-list">
           <Tabs
             tabs={["Documents", "Archive"] as const}

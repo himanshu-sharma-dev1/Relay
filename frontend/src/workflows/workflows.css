@@ -161,7 +161,56 @@
   border-radius: 8px;
   font: 12px var(--mono);
 }
-@media (max-width: 1030px) {
+.wf-back {
+  display: none;
+}
+.wf-settings,
+.wf-grid > aside {
+  scroll-margin-top: 12px;
+  outline: none;
+}
+@media (min-width: 760px) {
+  .wf-editor .wf-grid > div:first-child,
+  .wf-grid > aside {
+    position: sticky;
+    top: 12px;
+  }
+  .wf-grid > aside {
+    max-height: calc(100dvh - 117px);
+    overflow: auto;
+  }
+}
+@media (min-width: 760px) and (max-width: 1110px) {
+  .wf-grid {
+    grid-template-columns: minmax(0, 1.13fr) minmax(275px, 1fr);
+    gap: 12px;
+  }
+  .wf-editor .wf-grid {
+    grid-template-columns: minmax(0, 1.12fr) minmax(290px, 1fr);
+  }
+  .wf-editor .wf-settings .wb-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wf-editor .wf-insert {
+    flex-wrap: wrap;
+  }
+  .wf-grid .wb-card,
+  .wf-editor.wb-card {
+    padding: 14px;
+  }
+  .wf-work .wf-grid .wf-canvas {
+    height: clamp(440px, 58dvh, 540px);
+  }
+  .wf-settings > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+@media (max-width: 759px) {
+  .wf-back {
+    display: inline-flex;
+    justify-self: start;
+  }
   .wf-grid {
     grid-template-columns: minmax(0, 1fr);
   }

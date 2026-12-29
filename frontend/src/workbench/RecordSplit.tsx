@@ -1,4 +1,10 @@
-import { Children, useRef, type MouseEvent, type ReactNode } from "react";
+import {
+  Children,
+  useEffect,
+  useRef,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { ArrowUp } from "lucide-react";
 
 /** A bounded picker next to the active record. Moving between records must
@@ -7,14 +13,34 @@ export default function RecordSplit({
   children,
   label,
   className = "",
+  active,
 }: {
   children: ReactNode;
   label: string;
   className?: string;
+  active?: string | number;
 }) {
   const root = useRef<HTMLDivElement>(null),
     pane = useRef<HTMLDivElement>(null);
   const [list, ...detail] = Children.toArray(children);
+  // For direct links there is no initiating click. Bring the requested
+  // record into view once, without moving the reader during live refresh.
+  useEffect(() => {
+    if (!active) return;
+    const frame = requestAnimationFrame(() => {
+      const target = pane.current;
+      if (!target) return;
+      const bounds = target.getBoundingClientRect();
+      if (
+        window.matchMedia("(max-width: 759px)").matches ||
+        bounds.top > window.innerHeight * 0.55 ||
+        bounds.top < 0
+      ) {
+        target.scrollIntoView({ block: "start", behavior: "instant" });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [active]);
   function reveal(event: MouseEvent) {
     if (!(event.target instanceof Element)) return;
     const action = event.target.closest(

@@ -32,6 +32,7 @@ def configure():
         DJANGO_SECRET_KEY=key.read_text(),
         RELAY_DEMO="0",
         RELAY_PERSONAL="1",
+        RELAY_EXAMPLES="0",
         RELAY_AI_PROVIDER="gemini",
         RELAY_GEMINI_MODEL=os.environ.get("RELAY_GEMINI_MODEL", "gemini-3.5-flash-lite"),
         GEMINI_API_KEY="",

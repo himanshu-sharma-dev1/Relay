@@ -18,7 +18,8 @@ from apps.workspaces.personal import ACTOR
 @csrf_protect
 def gemini(request):
     if (
-        not settings.RELAY_PERSONAL
+        settings.RELAY_EXAMPLES
+        or not settings.RELAY_PERSONAL
         or settings.DEMO
         or request.META.get("REMOTE_ADDR") != "127.0.0.1"
         or request.get_host().split(":")[0] != "127.0.0.1"

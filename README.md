@@ -6,6 +6,16 @@
 
 [Six-phase MVP roadmap](docs/NEXT_MVP.md) · [Product direction](docs/RELAY_ONE.md) · [Connected walkthrough](docs/PROJECTS.md) · [Build](docs/BUILD.md) · [Observe](docs/OBSERVE.md) · [Evaluate](docs/EVALUATE.md) · [Operate](docs/OPERATE.md)
 
+## Follow a real request with scripted responses
+
+Open **Relay Examples.command** on macOS or run `.venv/bin/python scripts/showcase.py --open` after the setup below. This opens a separate [practice workspace](http://127.0.0.1:1655) and three local web apps. They exchange real HTTP requests and persist records in their own databases. All practice AI replies and usage figures are simulated. No model, GitHub account or API key is required for the walkthrough.
+
+- [Support](http://localhost:1661/?case=FD-356) shows a refund promise blocked by policy. Compare a new prompt on that exact request.
+- [DevOps](http://localhost:1662/?case=demo-86081-1) shows a failed build followed by a successful rerun. Import a stripped-down attempt from Build monitor.
+- [Invoices](http://localhost:1663/?case=IV-275) shows a $50 mismatch. Correct the source, extract it again, approve it in Relay and collect the verified ledger entry.
+
+[Follow the three paths](docs/PHASE_6_APPLICATIONS.md) · [How the SDK handles approvals](docs/DEVELOPER.md#reviewed-returns)
+
 ## Start on port 1654
 
 Install Python 3.12, uv, Node.js 22.17+ and npm. Open **Relay Live.command** on macOS, or run these commands from the checkout.

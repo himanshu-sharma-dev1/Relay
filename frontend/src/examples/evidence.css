@@ -1,0 +1,71 @@
+.example-output,
+.example-arithmetic {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.example-output small {
+  color: var(--blue);
+  font-weight: 700;
+}
+.example-output p {
+  margin: 0;
+}
+.example-arithmetic h4 {
+  margin: 0;
+  font-size: 16px;
+}
+.example-arithmetic div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--body);
+}
+.example-arithmetic div:last-of-type {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+}
+.example-arithmetic code {
+  font: 500 13px var(--mono);
+}
+.example-checks {
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.example-checks summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--body);
+}
+.example-checks p {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.example-checks div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+}
+.example-checks svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.example-output [data-pass="true"] {
+  color: var(--green);
+}
+.example-output [data-pass="false"] {
+  color: var(--amber);
+}
+.example-output [data-pass="false"] + [data-pass="true"] {
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+}

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import ClientReturns from "./ClientReturns";
+import { states as labels, type Delivery } from "../examples/contract";
 import {
   ArrowUpRight,
   Mail,
@@ -24,7 +26,7 @@ type Phase = (typeof stages)[number];
 type Decision = {
   id: string | number;
   name: string;
-  kind: "Workflow" | "Pipeline" | "Invoice" | "Ticket";
+  kind: "App" | "Workflow" | "Pipeline" | "Invoice" | "Ticket";
   detail: string;
   label: string;
   phase: Phase;
@@ -41,6 +43,7 @@ function collect(
   items: Item[],
   pipelines: Library["history"],
   workflows: Summary[],
+  deliveries: Delivery[],
 ) {
   const rows: Decision[] = workflows.map((w) => ({
     id: "work-" + w.id,
@@ -51,6 +54,24 @@ function collect(
     detail: "Run #" + w.id + " · v" + w.revision + " · " + w.cursor,
     action: "Review workflow",
   }));
+  for (const x of deliveries) {
+    const pending = ["review", "expired"].includes(x.state);
+    rows.push({
+      kind: "App",
+      id: "return-" + x.id,
+      name: x.name,
+      detail: x.source_id + " · v" + x.source_version + " · trace #" + x.run,
+      label: labels[x.state],
+      phase: pending
+        ? "Needs review"
+        : x.state === "approved"
+          ? "In progress"
+          : ["verified", "rejected"].includes(x.state)
+            ? "Closed"
+            : "Held",
+      action: pending ? "Review return" : "Open return",
+    });
+  }
   for (const r of pipelines) {
     const review = r.state === "review",
       held = r.state === "blocked" || r.state === "condition";
@@ -94,14 +115,25 @@ function collect(
 }
 export default function Decisions({ desk }: PageProps) {
   const deskData = useData<{ items: Item[] }>("fielddesk", desk),
+    deliveries = useData<{ items: Delivery[] }>("returns", desk),
     workflows = useData<{ items: Summary[] }>("workflows?queue=1", desk),
     flows = useData<Library>("pipelines", desk);
   const [stage, show] = useState<Phase>("All"),
     [query, find] = useState("");
+  const selected = Number(desk.entry?.match(/^return-(\d+)$/)?.[1]);
+  if (selected)
+    return (
+      <ClientReturns
+        desk={desk}
+        items={deliveries.data?.items ?? []}
+        id={selected}
+      />
+    );
   const rows = collect(
     deskData.data?.items ?? [],
     flows.data?.history ?? [],
     workflows.data?.items ?? [],
+    deliveries.data?.items ?? [],
   );
   const visible = rows.filter(
     (r) =>
@@ -115,9 +147,13 @@ export default function Decisions({ desk }: PageProps) {
     <Page
       desk={desk}
       title="Approvals"
-      subtitle="Review a draft before returning it to Fielddesk or decide whether a workflow or pipeline may continue."
-      loading={!deskData.data || !flows.data}
-      error={deskData.error || flows.error || workflows.error}
+      subtitle="Review a client draft or decide whether a workflow or pipeline may continue."
+      loading={
+        !deskData.data || !flows.data || !deliveries.data || !workflows.data
+      }
+      error={
+        deskData.error || flows.error || workflows.error || deliveries.error
+      }
       tools={
         <button onClick={() => desk.load()}>
           <RefreshCw /> Refresh decisions
@@ -165,11 +201,13 @@ export default function Decisions({ desk }: PageProps) {
               <button
                 onClick={() =>
                   desk.jump(
-                    r.kind === "Workflow"
-                      ? "flows"
-                      : r.kind === "Pipeline"
-                        ? "pipelines"
-                        : "fielddesk",
+                    r.kind === "App"
+                      ? "approvals"
+                      : r.kind === "Workflow"
+                        ? "flows"
+                        : r.kind === "Pipeline"
+                          ? "pipelines"
+                          : "fielddesk",
                     r.id,
                   )
                 }
@@ -214,8 +252,8 @@ export default function Decisions({ desk }: PageProps) {
         )}
       </section>
       <p className="decision-note">
-        Shows the latest 100 requests and 100 pipeline runs. Held items need
-        investigation. Returning a draft writes a local file only.
+        Up to 100 records per source. An approved app draft still needs
+        collection and an independent read.
       </p>
     </Page>
   );

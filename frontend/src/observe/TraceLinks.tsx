@@ -11,6 +11,12 @@ export default function TraceLinks({ desk, run, links = {} }: Props) {
     targets.push(["chat", "thread-" + links.thread, "Chat #" + links.thread]);
   if (links.request)
     targets.push(["fielddesk", links.request, "Fielddesk · " + links.request]);
+  if (links.delivery)
+    targets.push([
+      "approvals",
+      "return-" + links.delivery,
+      "App return #" + links.delivery,
+    ]);
   if (links.invocation)
     targets.push([
       "developer",

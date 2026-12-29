@@ -11,7 +11,10 @@ from apps.console import imports, overview, plugins, pulse, studio, views
 from apps.flows.views import flows
 from apps.gateway import otlp
 from apps.gateway.access import developer
+from apps.gateway.examples import check_apps
 from apps.gateway.live import live_traces
+from apps.gateway.returns import returns
+from apps.gateway.trials import trials
 from apps.gateway.views import sdk
 from apps.ingestion.views import Receive
 from apps.operations import views as operations
@@ -38,7 +41,12 @@ from apps.workspaces.personal import pair
 urlpatterns = [
     path("api/v1/events/<slug:source>", Receive.as_view()),
     path("admin/", admin.site.urls),
-    path("health/", lambda request: JsonResponse({"status": "ok"})),
+    path(
+        "health/",
+        lambda request: JsonResponse(
+            {"status": "ok", "profile": "examples"} if settings.RELAY_EXAMPLES else {"status": "ok"}
+        ),
+    ),
 ]
 
 urlpatterns += [
@@ -47,7 +55,10 @@ urlpatterns += [
         "accounts/login/",
         LoginView.as_view(
             template_name="registration/login.html",
-            extra_context={"personal": lambda: settings.RELAY_PERSONAL},
+            extra_context={
+                "personal": lambda: settings.RELAY_PERSONAL,
+                "examples": lambda: settings.RELAY_EXAMPLES,
+            },
         ),
     ),
     path("accounts/logout/", LogoutView.as_view()),
@@ -67,6 +78,9 @@ urlpatterns += [
     path("api/v1/pipelines", pipelines),
     path("api/v1/traces", traces),
     path("api/v1/developer", developer),
+    path("api/v1/returns", returns),
+    path("api/v1/return-trials", trials),
+    path("api/v1/examples", check_apps),
     path("api/v1/live-traces", live_traces),
     path("api/v1/sdk/<slug:operation>", sdk),
     path("api/v1/otlp/v1/traces", otlp.traces),

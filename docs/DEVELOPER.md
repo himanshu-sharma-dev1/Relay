@@ -4,6 +4,30 @@
 
 Use the paired [Developer hub](http://127.0.0.1:1654/?view=developer) on the same machine. This is a private development API. The sample automation workspace on port 8765 has no access to private agent credentials.
 
+## Reviewed returns
+
+Use [the three example apps](PHASE_6_APPLICATIONS.md) to exercise a verified destination. Normal SDK invocations continue to work without a destination. A successful invocation or a client reading its response alone gives no evidence of a change in another system.
+
+For a configured reader, register an application in **Developer hub**. Issue an invoke key pinned to the matching published revision and destination. The support assistant needs a team field and a knowledge document. A build agent takes normalized evidence from the app and uses no extra tools. A trace key for the same application can attach client timing to the invocation.
+
+```python
+# The caller already owns this source. Persist the request ID on that record.
+result = client.invoke(text, request_id=key, record={"id": source_id, "version": version})
+# If the connection drops, recover with client.receipt(key).
+# After a reviewer checks and approves this draft in Relay:
+delivery = client.pull(key)
+if delivery["receipt"]:
+    # Your application must validate and commit this exact result once.
+    save_if_current_and_matching(result, delivery["receipt"])
+    observed = client.verify(key)
+```
+
+`save_if_current_and_matching` represents application code. See [accept](../examples/connected/store.py) and the [Node implementation](../examples/connected/invoices.mjs). In Node use `client.invoke(text, key, { record: { id, version } })`, `client.pull(key)` and `client.verify(key)`. Reuse a stable key only for the same request and revision. Inspect the new source if it changes. A prompt trial creates a separate draft revision.
+
+The destination is selected on the server. The three loopback readers use `RELAY_SUPPORT_READER`, `RELAY_DEVOPS_READER` and `RELAY_INVOICE_READER` respectively. Each corresponding app uses its matching `RELAY_READ_KEY` for the read endpoint and separate client keys for SDK calls. The launcher manages these values. Clients cannot supply an arbitrary URL. Each reader must return JSON with exactly `source` (id, text, version) and `receipt` (null or the saved payload) to a bearer-authenticated GET on `/relay/records/{id}`.
+
+The reviewer inspects the record in **Approvals**. A five-minute signed preview binds the exact decision to the source and run. Approval permits collection for 30 minutes. The receiving app stores the approved draft before requesting verification. Relay independently re-reads the source and result, including the decision identifier. An unavailable reader reports unknown. Conflicts, changed inputs and held results cannot produce a new receipt.
+
 ## Trace a request across processes
 
 1. In **Clients** choose **Register application**, enter a service name and choose its environment. Issue a trace key. Select **Test key**, then **Send trace ping**. Open **Watch app traces** to find the labeled connectivity check. These actions use no model calls.

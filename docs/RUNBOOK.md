@@ -2,6 +2,16 @@
 
 [Home](../README.md) · [Release checks](RELEASE.md) · [Synthetic fixtures](../examples/lead_cases.json)
 
+## Practice apps
+
+With Node 22.17+, Python 3.12 and uv installed, open **Relay Examples.command** on macOS. For a terminal launch run `uv sync --frozen`, `npm --prefix frontend ci`, `npm --prefix frontend run build`, then `.venv/bin/python scripts/showcase.py --open`. Run the last command again to pair a new browser while the service is running. Keep the launcher open. Ctrl+C stops its children.
+
+[Practice](http://127.0.0.1:1655) uses its own browser session. The Python apps serve tickets and build attempts on localhost ports 1661 and 1662. The Node ledger uses 1663. The launcher checks port availability before startup. The apps are loopback examples with no per-user login. Only use synthetic inputs on a trusted machine. The ignored `.relay-examples/` directory holds private client settings and separate SQLite stores. Leave it out of source control and backups shared with others. The launcher strips provider and database settings. Practice never needs the owner's keys.
+
+For an isolated Chrome exercise, stop the practice launcher and run `.venv/bin/python scripts/showcase.py --exercise`. This uses a temporary directory. It verifies sign-in, a blocked refund, a corrected invoice, a saved report, stale review and read-back across processes. The separate n8n dispatch still requires the local lab and a manual checkpoint. See [the examples](PHASE_6_APPLICATIONS.md) for each path.
+
+If the client loses a response, use its recovery action before generating again. A revoked key or a newly published revision can disable that client. A missing, stale or conflicting read requires inspection. Inspect the destination before attempting any recovery.
+
 ## Private workflows and evaluations
 
 Use [the evaluation guide](PHASE_4_EVALUATION.md) to test a prompt change without publishing it. Inspect input before requesting a judgment or a suggestion. Publishing and rollback act on the exact revision in the preview.

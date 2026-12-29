@@ -96,6 +96,13 @@ export default function Requests({
             {row.correlation_id && (
               <small>Correlation {row.correlation_id}</small>
             )}
+            {row.delivery && (
+              <button
+                onClick={() => desk.jump("approvals", "return-" + row.delivery)}
+              >
+                App return #{row.delivery}
+              </button>
+            )}
             {row.traces.map((id) => (
               <button
                 key={id}

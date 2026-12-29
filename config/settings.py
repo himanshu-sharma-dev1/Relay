@@ -113,10 +113,16 @@ RELAY_HUBSPOT_TOKEN = os.getenv("RELAY_HUBSPOT_TOKEN", "")
 RELAY_LOCAL_IMPORT = os.getenv("RELAY_LOCAL_IMPORT") == "1"
 RELAY_N8N_LAB = os.getenv("RELAY_N8N_LAB") == "1"
 
+RELAY_EXAMPLES = os.getenv("RELAY_EXAMPLES") == "1"
+RELAY_EXAMPLE_HOME = BASE_DIR / ".relay-examples"
+RELAY_RETURN_READERS = {
+    n: os.getenv("RELAY_" + n.upper() + "_READER", "") for n in ("support", "invoice", "devops")
+}
+
 # An explicit project credential takes priority over unrelated shell defaults.
 gemini_file = BASE_DIR / ".env.gemini"
 RELAY_GEMINI_KEY = os.getenv("RELAY_GEMINI_KEY", "")
-if not RELAY_GEMINI_KEY and gemini_file.is_file():
+if not RELAY_EXAMPLES and not RELAY_GEMINI_KEY and gemini_file.is_file():
     RELAY_GEMINI_KEY = next(
         (
             line.partition("=")[2].strip()
@@ -199,3 +205,16 @@ if RELAY_PERSONAL:
     SESSION_COOKIE_NAME = "relay_operator"
     SESSION_COOKIE_AGE = 43200
     SESSION_COOKIE_SAMESITE = "Strict"
+
+if RELAY_EXAMPLES:
+    if not RELAY_PERSONAL:
+        raise ImproperlyConfigured("Start the examples with scripts/showcase.py.")
+    DATABASES["default"]["NAME"] = BASE_DIR / ".relay-examples" / "state.sqlite3"
+    STATIC_ROOT = BASE_DIR / ".relay-examples" / "static"
+    SESSION_COOKIE_NAME = "relay_examples"
+    # Top-level links from the localhost client apps open the matching review.
+    SESSION_COOKIE_SAMESITE = "Lax"
+    CSRF_COOKIE_NAME = "relay_example_csrf"
+    RELAY_ACTIONS_TOKEN = ""
+    RELAY_GEMINI_KEY = ""
+    RELAY_AI_DAILY_LIMIT = 10000

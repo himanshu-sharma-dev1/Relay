@@ -10,6 +10,7 @@ import {
   Plus,
   ArrowUpRight,
 } from "lucide-react";
+import { apps as clientApps, type Kind as AppKind } from "../examples/contract";
 import { stamp } from "../api";
 import { Frame, Tabs, type Registry } from "../workbench/shared";
 import { useData, type PageProps } from "../operations/shared";
@@ -77,10 +78,24 @@ export default function Developer({ desk }: PageProps) {
   );
   const retired = group.filter((g) => g.revoked).length;
   const requests = clients.data?.requests ?? [];
+  const [reader, link] = useState<AppKind | "">("");
+  const target = kind === "invoke" && app ? reader : "";
   const candidates =
     registry.data?.agents
-      .filter((a) => a.project !== "devops")
-      .flatMap((a) => a.versions.filter((v) => v.id === a.published)) ?? [];
+      .filter((a) =>
+        target
+          ? a.project === (target === "support" ? "assistant" : target)
+          : a.project !== "devops",
+      )
+      .flatMap((a) =>
+        a.versions.filter(
+          (v) =>
+            v.id === a.published &&
+            (target !== "support" ||
+              (v.fields.includes("team") && v.tools.includes("knowledge"))) &&
+            (target !== "devops" || v.tools.length === 0),
+        ),
+      ) ?? [];
   const selected = candidates.find((a) => a.id === agent) ?? candidates[0];
   function clear() {
     setKey(undefined);
@@ -107,6 +122,7 @@ export default function Developer({ desk }: PageProps) {
       application: app || null,
       kind,
       name,
+      target,
       revision: kind === "invoke" ? selected?.id : undefined,
     });
     if (created) {
@@ -176,7 +192,7 @@ export default function Developer({ desk }: PageProps) {
             remember={(id) => desk.remember("guide-" + id)}
           />
         ) : mode === "Request tester" ? (
-          <Tester refresh={() => desk.load()} />
+          <Tester examples={desk.box?.examples} refresh={() => desk.load()} />
         ) : mode === "Client requests" ? (
           <Requests
             desk={desk}
@@ -196,7 +212,11 @@ export default function Developer({ desk }: PageProps) {
                 desk={desk}
                 apps={apps}
                 current={app}
-                setCurrent={setApp}
+                setCurrent={(n) => {
+                  setApp(n);
+                  link("");
+                  pick(undefined);
+                }}
                 clients={grants}
                 busy={clients.busy}
                 save={clients.post}
@@ -335,6 +355,34 @@ export default function Developer({ desk }: PageProps) {
                         <option value="ingest">Write app traces</option>
                       </select>
                     </label>
+                    {kind === "invoke" &&
+                      app > 0 &&
+                      !!clients.data?.readers?.length && (
+                        <label>
+                          Return destination
+                          <select
+                            value={target}
+                            onChange={(e) => {
+                              link(e.target.value as AppKind | "");
+                              pick(undefined);
+                            }}
+                          >
+                            <option value="">Request receipt only</option>
+                            {clients.data.readers.map((t) => (
+                              <option key={t} value={t}>
+                                {clientApps[t].name} · local reader
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                    {target && (
+                      <p>
+                        This key requires an exact source ID and version from
+                        the {clientApps[target].short} app. The request is
+                        retained for review. Collection needs human approval.
+                      </p>
+                    )}
                     {kind === "invoke" ? (
                       selected ? (
                         <>
@@ -352,8 +400,9 @@ export default function Developer({ desk }: PageProps) {
                             </select>
                           </label>
                           <p>
-                            Each new input goes to Gemini with this version’s
-                            instructions and attached sources.{" "}
+                            {desk.box?.examples
+                              ? "Practice uses scripted responses. "
+                              : "Each new input goes to Gemini with this version’s instructions and attached sources. "}
                             {selected.tools.length
                               ? "Tools include " +
                                 selected.tools.join(", ") +
@@ -367,8 +416,13 @@ export default function Developer({ desk }: PageProps) {
                         </>
                       ) : (
                         <p>
-                          Publish a text-based agent in Agent studio first.
-                          GitHub build access stays in the private console.
+                          {target === "support"
+                            ? "Publish a support assistant with a team field and a knowledge document."
+                            : target === "devops"
+                              ? "Publish a build agent without tools. This app supplies the evidence."
+                              : target
+                                ? "Publish a matching agent in Agent studio first."
+                                : "Publish a text-based agent in Agent studio first. GitHub build access stays in the private console."}
                         </p>
                       )
                     ) : (
@@ -481,6 +535,11 @@ export default function Developer({ desk }: PageProps) {
                           : "Unassigned"}{" "}
                         · #{g.id}
                       </small>
+                      {g.target && (
+                        <small>
+                          Reviewed returns · {clientApps[g.target].name}
+                        </small>
+                      )}
                       {!g.application && !!apps.length && (
                         <label>
                           Link key to application

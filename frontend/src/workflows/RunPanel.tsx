@@ -18,6 +18,7 @@ import {
   type PageProps,
 } from "../operations/shared";
 import Canvas from "./Canvas";
+import { useInspector } from "./useInspector";
 import {
   catalog,
   title,
@@ -87,6 +88,7 @@ export default function RunPanel({ desk, id, edit, back }: Props) {
   const [prepared, set] = useState<Preview>(),
     [selected, pick] = useState<string>();
   const [show, inspect] = useState(false);
+  const stepPanel = useInspector<HTMLElement>(pick);
   if (!r)
     return (
       <>
@@ -301,7 +303,7 @@ export default function RunPanel({ desk, id, edit, back }: Props) {
           )}
         </div>
       </section>
-      <div className="wf-grid">
+      <div className="wf-grid" ref={stepPanel.canvas}>
         <section className="wb-card wb-stack">
           <div className="wb-row">
             <h3>Execution path</h3>
@@ -310,7 +312,12 @@ export default function RunPanel({ desk, id, edit, back }: Props) {
             </button>
           </div>
           {show ? (
-            <Canvas nodes={nodes} selected={key} pick={pick} run={r} />
+            <Canvas
+              nodes={nodes}
+              selected={key}
+              pick={stepPanel.inspect}
+              run={r}
+            />
           ) : (
             <div className="wb-list">
               {r.steps.length === 0 && (
@@ -320,7 +327,7 @@ export default function RunPanel({ desk, id, edit, back }: Props) {
                 <button
                   key={a.id}
                   aria-pressed={key === a.node}
-                  onClick={() => pick(a.node)}
+                  onClick={() => stepPanel.inspect(a.node)}
                 >
                   <span>
                     {a.status === "complete" ? <Check /> : <Clock />} {i + 1}.{" "}
@@ -335,7 +342,10 @@ export default function RunPanel({ desk, id, edit, back }: Props) {
             </div>
           )}
         </section>
-        <aside className="wb-card wb-stack">
+        <aside className="wb-card wb-stack" ref={stepPanel.pane} tabIndex={-1}>
+          <button className="wf-back" onClick={stepPanel.back}>
+            Back to steps
+          </button>
           <h3>
             <ClipboardCheck /> Step evidence · {key}
           </h3>

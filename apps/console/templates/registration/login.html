@@ -24,9 +24,9 @@
 <body>
   <main>
     <header><img alt="" src="/static/relay.svg" width="35" height="35">Relay</header>
-    <h1>Sign in</h1>
+    <h1>{% if examples %}Practice workspace{% else %}Sign in{% endif %}</h1>
     {% if personal %}
-    <small id="pairing">Launch <strong>Relay Live.command</strong> in your Relay folder to sign in on this Mac. The link works once and expires after 90 seconds.</small>
+    <small id="pairing">Launch <strong>{% if examples %}Relay Examples.command{% else %}Relay Live.command{% endif %}</strong> in your Relay folder to sign in on this Mac. The link works once and expires after 90 seconds.</small>
     <script>
       if (location.hash.startsWith("#pair=")) {
         const code = location.hash.slice(6);
@@ -44,7 +44,7 @@
             });
             if (result.ok) { location.replace("/?view=home"); return; }
           } catch {}
-          label.textContent = "Unable to sign in. Launch Relay Live.command for a fresh link.";
+          label.textContent = "Unable to sign in. Launch {% if examples %}Relay Examples.command{% else %}Relay Live.command{% endif %} for a fresh link.";
         });
       }
     </script>

@@ -33,6 +33,8 @@ class KeyRejected(Unavailable):
 
 
 def configured():
+    if settings.RELAY_EXAMPLES:
+        return Provider("Gemini", settings.RELAY_GEMINI_MODEL, "", "examples-only")
     if settings.RELAY_PERSONAL:
         local = settings.BASE_DIR / ".relay-personal" / "gemini.key"
         key = local.read_text().strip() if local.is_file() else settings.RELAY_GEMINI_KEY
@@ -56,6 +58,8 @@ def permitted(ws):
 
 
 def mode(ws):
+    if settings.RELAY_EXAMPLES:
+        return "Recorded examples + rules"
     provider = configured()
     if not permitted(ws) or not provider:
         return "Rules only"
@@ -74,6 +78,10 @@ def reserve():
 
 
 def structured(provider, prompt, evidence, limit=300, schema=None):
+    if settings.RELAY_EXAMPLES:
+        from examples.connected.recordings import respond
+
+        return respond(prompt, evidence, schema)
     if not provider.key:
         raise Unavailable("A provider credential is required.")
     if not provider.url.startswith("https://"):

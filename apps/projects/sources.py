@@ -17,7 +17,12 @@ from apps.verification.errors import Stale
 
 
 def folder():
-    return Path(settings.BASE_DIR) / ".relay-personal" / "fielddesk"
+    root = (
+        settings.RELAY_EXAMPLE_HOME
+        if settings.RELAY_EXAMPLES
+        else Path(settings.BASE_DIR) / ".relay-personal"
+    )
+    return root / "fielddesk"
 
 
 def check(condition, message):
@@ -110,6 +115,24 @@ def ensure_unchanged(ws, key, request, *, returning=False):
 
 def source(ws, project, key, text):
     if project == "devops":
+        # References only the stripped, saved SDK observation in this owner's workspace.
+        # A client run never authorizes a GitHub query.
+        if isinstance(key, str) and re.fullmatch(r"client-[0-9]{1,18}", key):
+            from apps.gateway.records import metadata
+            from apps.workspaces.personal import ACTOR
+
+            run = get_object_or_404(
+                ws.project_runs.filter(
+                    actor=ACTOR,
+                    project="devops",
+                    invocation__grant__workspace=ws,
+                    invocation__grant__target="devops",
+                    invocation__delivery__isnull=False,
+                ),
+                pk=int(key[7:]),
+            )
+            data = metadata(json.dumps(run.report["evidence"]))
+            return None, data, f"Client build · trace #{run.id}", digest([key, data])
         check(
             isinstance(key, str) and re.fullmatch("[0-9]{1,18}", key),
             "Read jobs for a build in Build monitor first.",

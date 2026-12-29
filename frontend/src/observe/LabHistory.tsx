@@ -25,7 +25,7 @@ export function LabHistory({
       </div>
     );
   return (
-    <RecordSplit label="investigations">
+    <RecordSplit label="investigations" active={desk.entry}>
       <aside className="wb-card wb-list">
         {items.map((item) => (
           <button

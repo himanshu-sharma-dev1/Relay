@@ -96,6 +96,13 @@ def sync(ws, actor, repo):
     if not actions.valid(repo):
         raise ValidationError({"detail": "Use a repository in owner/name format."})
     repo = repo.lower()
+    if settings.RELAY_EXAMPLES:
+        from examples.connected.fixtures import REPO, run_history
+
+        if repo != REPO or repo not in allowed(ws):
+            raise PermissionDenied("Only the sample repository is available in this workspace.")
+        rows = run_history()
+        return persist(ws, actor, repo, rows, len(rows), timezone.now())
     key = credential(ws, repo)
     started = timezone.now()
     try:
@@ -109,7 +116,13 @@ def sync(ws, actor, repo):
 def inspect(ws, build):
     repo = build.watch.repo
     try:
-        jobs, count = actions.read(repo, credential(ws, repo), build)
+        if settings.RELAY_EXAMPLES:
+            from examples.connected.fixtures import jobs as example_jobs
+
+            jobs = example_jobs(build.number, build.conclusion)
+            count = len(jobs)
+        else:
+            jobs, count = actions.read(repo, credential(ws, repo), build)
     except actions.Failed as exc:
         raise ProviderError(str(exc)) from None
     if not Build.objects.filter(pk=build.pk, version=build.version, watch__in=visible(ws)).update(

@@ -1,3 +1,4 @@
+import { saveFile } from "../workbench/shared";
 import { useState } from "react";
 import {
   ExternalLink,
@@ -196,7 +197,9 @@ export default function Inspector({
   write,
   pinned,
   clear,
+  sample = false,
 }: {
+  sample?: boolean;
   store: Store;
   write: boolean;
   pinned?: Attempt;
@@ -214,9 +217,13 @@ export default function Inspector({
           <Workflow />
           Attempt {key(row)}
         </span>
-        <a href={run} target="_blank" rel="noreferrer">
-          Open GitHub <ExternalLink />
-        </a>
+        {sample ? (
+          <small>Example attempt</small>
+        ) : (
+          <a href={run} target="_blank" rel="noreferrer">
+            Open GitHub <ExternalLink />
+          </a>
+        )}
       </header>
       <div className="build-context">
         <div className="between">
@@ -245,7 +252,11 @@ export default function Inspector({
               {problem.name}
               {cause ? " → " + cause.name : ""}
             </b>
-            <span>Check the job output on GitHub for the cause.</span>
+            <span>
+              {sample
+                ? "Practice data contains step outcomes only. No logs are available."
+                : "Check the job output on GitHub for the cause."}
+            </span>
           </div>
         </div>
       )}
@@ -271,6 +282,47 @@ export default function Inspector({
               {stamp(detail.inspected)} · {detail.jobs.length} of {detail.total}{" "}
               jobs
             </small>
+            {detail.jobs.length !== detail.total ||
+            detail.jobs.length > 32 ||
+            detail.jobs.some((job) => job.steps.length !== job.total) ? (
+              <p>
+                Export needs complete evidence for up to 32 jobs and 100 steps
+                per job.
+              </p>
+            ) : (
+              <button
+                title="Export the attempt number, short commit ID and numbered outcomes. No logs, job names or notes."
+                onClick={() =>
+                  saveFile(
+                    "relay-attempt-" +
+                      detail.number +
+                      "-" +
+                      detail.attempt +
+                      ".json",
+                    {
+                      format: "relay.build/1",
+                      number: detail.number,
+                      attempt: detail.attempt,
+                      sha: detail.sha.slice(0, 12),
+                      result: detail.conclusion,
+                      jobs: detail.jobs.map((j) => ({
+                        result: j.conclusion,
+                        steps: j.steps.map((s) => s.conclusion),
+                      })),
+                    },
+                  )
+                }
+              >
+                <ArrowDownToLine />
+                Export for DevOps Copilot
+              </button>
+            )}
+            {!detail.jobs.length && (
+              <p>
+                No jobs were returned for this attempt. A failed step cannot be
+                identified.
+              </p>
+            )}
             {detail.jobs.map((job) => (
               <JobLine
                 key={job.id}

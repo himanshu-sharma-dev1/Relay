@@ -35,7 +35,7 @@ export default function ExternalTraces({
   );
   const active = rows.find((r) => r.id === id) ?? rows[0];
   return records.length ? (
-    <RecordSplit label="app traces">
+    <RecordSplit label="app traces" active={desk.entry}>
       <aside className="wb-card wb-list">
         <input
           type="search"

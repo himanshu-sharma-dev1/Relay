@@ -22,6 +22,7 @@ class Grant(models.Model):
         Application, null=True, related_name="grants", on_delete=models.CASCADE
     )
     checked = models.DateTimeField(null=True)
+    target = models.CharField(max_length=16, default="")
     workspace = models.ForeignKey(
         "workspaces.Workspace", related_name="grants", on_delete=models.CASCADE
     )
@@ -76,4 +77,30 @@ class TraceChange(models.Model):
     """One cursor entry for each new trace or late fragment, without duplicating its payload."""
 
     trace = models.ForeignKey(ExternalTrace, related_name="changes", on_delete=models.CASCADE)
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class ClientReturn(models.Model):
+    """A source revision waiting for a human decision and a separate application receipt."""
+
+    request = models.OneToOneField(Invocation, on_delete=models.CASCADE, related_name="delivery")
+    source_id = models.CharField(max_length=72)
+    source_version = models.PositiveIntegerField()
+    source_digest = models.CharField(max_length=64)
+    state = models.CharField(max_length=16)
+    reviewer = models.CharField(max_length=150, default="")
+    decided = models.DateTimeField(null=True)
+    expires = models.DateTimeField(null=True)
+    decision = models.CharField(max_length=64, default="")
+    reason = models.CharField(max_length=280, default="")
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+
+class ReturnRead(models.Model):
+    delivery = models.ForeignKey(
+        ClientReturn, related_name="observations", on_delete=models.CASCADE
+    )
+    state = models.CharField(max_length=16)
+    evidence = models.JSONField()
     created = models.DateTimeField(auto_now_add=True)

@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { Play, LoaderCircle } from "lucide-react";
 import { opBody, base, paths, call, type Op } from "./data";
-export default function Tester({ refresh }: { refresh: () => void }) {
+export default function Tester({
+  refresh,
+  examples,
+}: {
+  refresh: () => void;
+  examples?: boolean;
+}) {
   const [op, choose] = useState<Op>("status"),
     [body, write] = useState("{}"),
     [secret, key] = useState(""),
@@ -40,7 +46,9 @@ export default function Tester({ refresh }: { refresh: () => void }) {
               show("");
               write(
                 JSON.stringify(
-                  next === "receipt" ? { request_id: lastId } : opBody(next),
+                  ["receipt", "pull", "verify"].includes(next)
+                    ? { request_id: lastId }
+                    : opBody(next),
                   null,
                   2,
                 ),
@@ -78,8 +86,12 @@ export default function Tester({ refresh }: { refresh: () => void }) {
           {
             {
               status: "Tests this key without a model call.",
-              invoke:
-                "Sends the text and the published agent context to Gemini. Reusing the same request ID and text returns the stored response.",
+              pull: "Checks the current destination and returns an approved payload only to its original key. This does not save a client receipt.",
+              verify:
+                "Asks Relay to read the local destination again. No model is called.",
+              invoke: examples
+                ? "Returns a scripted response and records the request in the practice workspace."
+                : "Sends the text and the published agent context to Gemini. Reusing the same request ID and text returns the stored response.",
               receipt:
                 "Reads a stored result under this key without inference.",
               traces:
@@ -93,7 +105,11 @@ export default function Tester({ refresh }: { refresh: () => void }) {
           onClick={submit}
         >
           {busy ? <LoaderCircle className="spin" /> : <Play />}
-          {op === "invoke" ? "Invoke with Gemini" : "Send request"}
+          {op === "invoke"
+            ? examples
+              ? "Run example"
+              : "Invoke with Gemini"
+            : "Send request"}
         </button>
       </div>
       <div className="wb-card wb-stack">

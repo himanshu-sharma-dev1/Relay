@@ -6,7 +6,23 @@
 
 Open a standalone application beside Relay. Submit a request in the app. Watch its execution arrive, inspect the evidence and see what the client received. A developer should be able to replace the example with their own application using the same integration contract.
 
-The three workspace projects already support inspecting inputs, generating answers and checking results. Fielddesk also has an independent file client. The separate web interfaces, application-scoped live sessions and full end-to-end journeys below are planned work.
+## Available in this preview
+
+Launch [Relay Examples](RUNBOOK.md#practice-apps) on port 1655. The private workspace on 1654 stays separate. Practice uses real client processes, scoped keys and HTTP calls. An isolated response adapter supplies scripted outputs, judge scores and example usage. It cannot establish Gemini availability, real latency or model quality. Use fictional inputs only.
+
+| Open | Try | Check the outcome |
+| --- | --- | --- |
+| [Fielddesk Support](http://localhost:1661/?case=FD-356) | Open the blocked refund promise in Relay, choose **Compare a prompt fix**, use the example fix and run the candidate | The same evidence is used. The failed original stays blocked. The candidate is a draft. |
+| [Document Intelligence](http://localhost:1663/?case=IV-275) | Set total to 225.00, save the new version and extract it. Review in Relay, approve with a reason and return to the app to collect | Relay requests the stored invoice and checks its exact revision, result and approval. The old version remains on hold. |
+| [DevOps Copilot](http://localhost:1662/?case=demo-86081-1) | Compare #81 attempts 1 and 2, then inspect #82 | One failure has a named step, one rerun passes and the incomplete failure cannot be approved. |
+
+On first launch the ten app requests include three scripted approvals with verified receipts, two waiting for review and five held. The launcher only applies its example decisions to the original, unchanged fixtures. Restarting the workspace preserves later edits. A manual decision always requires inspecting and confirming the current draft. No app sends tickets, reruns builds or makes payments.
+
+To investigate an actual attempt, use the private **Build monitor** and choose an attempt with job details. **Export for DevOps Copilot** downloads numbered outcomes, the attempt and run numbers, and 12 commit characters. Check this file before importing it into the separate local practice app. There are no logs, names, repo, branch or notes in it. The model input is further reduced to numbered jobs, failed step positions and conclusions. Incomplete or oversized exports are blocked. The optional public reader is a separate opt-in for a single configured public repository. Automatic private repository sync into practice is outside this preview.
+
+[Python adapter](../examples/connected/adapter.py) · [Node ledger](../examples/connected/invoices.mjs) · [Reader checks](../apps/gateway/records.py) · [Review and verification](../apps/gateway/returns.py) · [Browser exercise](../frontend/connected.e2e.mjs)
+
+The design below includes longer-term extensions such as a repository picker in the separate app. The launch instructions above describe the current scope.
 
 ## Shared design
 

@@ -105,6 +105,13 @@ export default function Chat({ desk }: PageProps) {
   const disabled = loading || busy;
   const target = desk.entry?.match(/^thread-(\d+)$/)?.[1];
   const opening = useRef<AbortController | undefined>(undefined);
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current || desk.entry || !desk.box?.examples || !data) return;
+    resumed.current = true;
+    const recent = data.threads.find((t) => !t.archived);
+    if (recent && !message && !thread) void open(recent.id);
+  }, [desk.entry, desk.box?.examples, data]);
   function update(text: string) {
     write(text);
     inspect(undefined);
@@ -170,7 +177,11 @@ export default function Chat({ desk }: PageProps) {
       retry={() => desk.load()}
       category="Build / Try a conversation"
       title="Agent chat"
-      description="Chat with a saved assistant. Inspect exactly which messages and references go to Gemini."
+      description={
+        desk.box?.examples
+          ? "Chat with a saved assistant using scripted replies. Inspect the exact messages and references."
+          : "Chat with a saved assistant. Inspect exactly which messages and references go to Gemini."
+      }
       busy={refreshing || disabled}
       error={problem || error || registry.error}
       tools={
@@ -188,7 +199,7 @@ export default function Chat({ desk }: PageProps) {
         </button>
       }
     >
-      <RecordSplit label="chats">
+      <RecordSplit label="chats" active={target}>
         <aside className="wb-card wb-list">
           <div className="wb-row">
             <h3>Chats</h3>
@@ -532,7 +543,7 @@ export default function Chat({ desk }: PageProps) {
                         onClick={() => action("send")}
                       >
                         {busy ? <LoaderCircle className="spin" /> : <Send />}
-                        Send to Gemini
+                        {desk.box?.examples ? "Send example" : "Send to Gemini"}
                       </button>
                     </div>
                   </div>

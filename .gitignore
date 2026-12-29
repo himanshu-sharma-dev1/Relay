@@ -29,3 +29,4 @@ celerybeat-schedule*
 *.sqlite3-*
 .relay-lab/
 .relay-personal/
+.relay-examples/

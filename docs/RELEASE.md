@@ -2,6 +2,12 @@
 
 [Runbook](RUNBOOK.md) · [Six-phase roadmap](NEXT_MVP.md) · [Original plan](IMPLEMENTATION_PLAN.md)
 
+## Three apps and reviewed returns
+
+The [practice launcher](RUNBOOK.md#practice-apps) runs three local web apps with independent stores. Support and DevOps use Python. Invoices use Node. Each reports a client trace, requests a draft and collects it only after approval. Relay reads the resulting record from the destination. A failed rule can become a single-case prompt comparison without regenerating the baseline. [Phase 6](PHASE_6_APPLICATIONS.md) lists what is scripted and what crosses a process boundary.
+
+A desktop selection now opens beside the record list. Compact screens move to the selected detail and offer a way back. Build monitor can export a small numbered attempt for manual import. Practice uses no hosted model calls. Live generation stays in the paired workspace.
+
 ## Evaluation, workflows and record navigation
 
 [Phase 4](PHASE_4_EVALUATION.md) adds trace scorecards, blind pairs, human agreement, failure-led prompt proposals and separate validation and final comparisons. The final decision includes the effect on pinned clients. Rollback is an explicit, recorded operation.

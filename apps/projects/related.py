@@ -21,8 +21,10 @@ def for_runs(ws, actor, runs):
         links[run]["thread"] = thread
 
     jobs = visible_invocations(ws, actor).filter(run_id__in=links)
-    for run, request in jobs.values_list("run_id", "pk"):
+    for run, request, delivery in jobs.values_list("run_id", "pk", "delivery__id"):
         links[run]["invocation"] = request
+        if delivery:
+            links[run]["delivery"] = delivery
 
     # Use the same windows as the pipeline and experiment libraries. One run
     # can belong to a later rescore too, so prefer the newest scorecard.

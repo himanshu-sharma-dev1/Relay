@@ -38,6 +38,8 @@ def labeled(ws, actor, run):
 
 def recover(ws, actor, run, target=None):
     if run.retained_input is not None:
+        if run.project == "devops" and not run.watch_id and hasattr(run, "invocation"):
+            return {"text": "", "key": f"client-{run.id}"}
         return {
             "text": run.retained_input["text"],
             "key": run.retained_input.get("key", "") if run.project == "devops" else "",
@@ -77,6 +79,12 @@ def capture(ws, actor, run):
         if run.project == "assistant"
         else contracts.suggested_checks(run.project, context)
     )
+    labels = {}
+    request = getattr(run, "invocation", None)
+    if getattr(request, "delivery", None):
+        from apps.gateway.records import expectations
+
+        labels = expectations(request.grant.target, context, expected, passed)
     return {
         "name": f"Trace #{run.id} checks",
         "project": run.project,
@@ -88,6 +96,7 @@ def capture(ws, actor, run):
                 "source_run": run.id,
                 "passed": passed,
                 "contains": "",
+                **labels,
             }
         ],
     }
@@ -101,6 +110,13 @@ def price(report):
 
 
 def completion(run):
+    delivery = getattr(getattr(run, "invocation", None), "delivery", None)
+    if delivery:
+        if delivery.state == "verified":
+            return True, "Verified a matching client result for this revision."
+        if delivery.state in ("stale", "conflict", "held", "rejected"):
+            return False, "Client result " + delivery.state + "."
+        return None, "No independent matching receipt yet · " + delivery.state
     if (
         run.project not in ("support", "invoice")
         or run.source == "Manual input"

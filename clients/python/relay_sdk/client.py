@@ -27,7 +27,9 @@ class Client:
         try:
             conn.request(
                 "POST",
-                "/api/v1/sdk/" + operation,
+                "/api/v1/workflows/intake"
+                if operation == "workflow"
+                else "/api/v1/sdk/" + operation,
                 body=json.dumps(payload).encode(),
                 headers={
                     "Authorization": "Bearer " + self._key,
@@ -36,7 +38,7 @@ class Client:
             )
             response = conn.getresponse()
             data = json.loads(response.read())
-            if response.status != 200:
+            if response.status != 200 and not (operation == "workflow" and response.status == 202):
                 raise RelayError(data.get("detail", "Relay rejected the request."), response.status)
             return data
         except (OSError, ValueError) as exc:
@@ -49,15 +51,27 @@ class Client:
     def status(self):
         return self._post("status", {})
 
-    def invoke(self, text, *, request_id=None, session_id=None, correlation_id=None):
+    def invoke(self, text, *, request_id=None, session_id=None, correlation_id=None, record=None):
         extra = {
             k: v
             for k, v in (("session_id", session_id), ("correlation_id", correlation_id))
             if v is not None
         }
+        if record is not None:
+            extra["record"] = record
         return self._post(
             "invoke", {"text": text, "request_id": request_id or uuid4().hex, **extra}
         )
+
+    def queue(self, request_id, inputs):
+        """Enqueue one request using a webhook token, without executing a step."""
+        return self._post("workflow", {"request_id": request_id, "input": inputs})
+
+    def pull(self, request_id):
+        return self._post("pull", {"request_id": request_id})
+
+    def verify(self, request_id):
+        return self._post("verify", {"request_id": request_id})
 
     def receipt(self, request_id):
         return self._post("receipt", {"request_id": request_id})

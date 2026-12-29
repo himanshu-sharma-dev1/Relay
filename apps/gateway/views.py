@@ -1,5 +1,6 @@
 """No cookie authorization. Each call needs a scoped client credential."""
 
+from django.db import transaction
 from django.db.models import F
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
@@ -9,11 +10,12 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from apps.projects.execution import inspect, process
+from apps.projects.execution import process
 from apps.projects.sources import check, digest
 from apps.verification.errors import Stale
 from apps.workspaces.personal import ACTOR
 
+from . import records, returns
 from .access import authenticate, details
 from .models import TraceChange
 from .telemetry import accept, identifier
@@ -35,6 +37,11 @@ def receipt(operation):
         "correlation_id": operation.correlation_id,
         "session_id": operation.session_id,
         "run_id": run.id,
+        **(
+            {"delivery": returns.summary(operation.delivery)}
+            if hasattr(operation, "delivery")
+            else {}
+        ),
         "model": run.model,
         **{
             k: run.report[k]
@@ -47,13 +54,13 @@ def invoke(grant, request, body):
     check(
         {"request_id", "text"}
         <= set(body)
-        <= {"request_id", "text", "session_id", "correlation_id"},
+        <= {"request_id", "text", "session_id", "correlation_id", "record"}
+        and bool(grant.target) == ("record" in body),
         "Provide request ID and text, with optional session and correlation IDs.",
     )
     context = {k: identifier(body[k]) for k in ("correlation_id", "session_id") if k in body}
     key = identifier(body["request_id"])
     ws = grant.workspace
-    rev = grant.revision
     fingerprint = digest(body)
     prior = grant.requests.filter(request_id=key).first()
     if prior:
@@ -63,9 +70,10 @@ def invoke(grant, request, body):
         grant.requests.filter(pk=prior.pk).update(replays=F("replays") + 1)
         notify(prior)
         return data
-    task = inspect(
-        ws, ACTOR, {"project": rev.agent.project, "text": body["text"], "revision": rev.id}
-    )
+    source = records.normalize(body) if grant.target else None
+    if source:
+        returns.check_source(grant.target, source)
+    task = records.inspect(grant, body)
     task.label = "Client · " + grant.name
     operation, created = grant.requests.get_or_create(
         request_id=key, defaults={"fingerprint": fingerprint, **context}
@@ -74,12 +82,19 @@ def invoke(grant, request, body):
         raise Stale("The request already exists. Read the receipt.")
     try:
         operation.run = process(
-            ws, ACTOR, task, {}, guard=lambda: authenticate(request).id == grant.id
+            ws,
+            ACTOR,
+            task,
+            {"remember": bool(source)},
+            guard=lambda: authenticate(request).id == grant.id,
         )
     except ValidationError:
         operation.delete()
         raise
-    operation.save(update_fields=["run"])
+    with transaction.atomic():
+        operation.save(update_fields=["run"])
+        if source:
+            returns.create(operation, source)
     return receipt(operation)
 
 
@@ -99,6 +114,8 @@ def sdk(request, operation):
         data = accept(grant, body)
     elif operation == "invoke" and grant.kind == "invoke":
         data = invoke(grant, request, body)
+    elif operation in ("pull", "verify") and grant.kind == "invoke" and grant.target:
+        data = returns.client(grant, operation, body)
     elif operation == "receipt" and grant.kind == "invoke":
         item = get_object_or_404(grant.requests, request_id=identifier(body.get("request_id")))
         data = receipt(item)

@@ -66,6 +66,7 @@ export type Row = {
 export type Context = {
   training: boolean;
   personal: boolean;
+  examples?: boolean;
   workspace: string;
   actor: string;
   role: string;
@@ -172,7 +173,11 @@ export function csrf() {
   return (
     document.cookie
       .split("; ")
-      .find((x) => x.startsWith("csrftoken="))
+      .find((x) =>
+        x.startsWith(
+          location.port === "1655" ? "relay_example_csrf=" : "csrftoken=",
+        ),
+      )
       ?.split("=")[1] ?? ""
   );
 }

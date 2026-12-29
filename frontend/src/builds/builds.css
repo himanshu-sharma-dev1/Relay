@@ -789,7 +789,33 @@
     font-size: 11px;
   }
 }
-@media (max-width: 1100px) {
+@media (min-width: 760px) and (max-width: 1140px) {
+  .build-body {
+    grid-template-columns: minmax(0, 1.1fr) minmax(312px, 1fr);
+    gap: 12px;
+  }
+  .build-body > * {
+    min-width: 0;
+  }
+  .run-row,
+  .run-columns {
+    padding-left: 9px;
+    gap: 5px;
+  }
+  .build-runs .run-tabs button {
+    font-size: 11px;
+    padding: 0 7px;
+  }
+  .run-side .build-review,
+  .run-side .build-jobs,
+  .run-side .build-context {
+    padding: 14px;
+  }
+  .build-page .run-chart .history-grid {
+    min-height: 95px;
+  }
+}
+@media (max-width: 759px) {
   .build-body {
     grid-template-columns: 1fr;
   }

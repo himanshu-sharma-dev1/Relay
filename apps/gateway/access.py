@@ -40,6 +40,7 @@ def details(grant):
     return {
         "id": grant.id,
         "name": grant.name,
+        "target": grant.target,
         "kind": grant.kind,
         "application": grant.application_id,
         "checked": grant.checked,
@@ -57,18 +58,51 @@ def issue(ws, body):
     kind = body.get("kind")
     check(kind in ("invoke", "ingest"), "Select one permission.")
     revision = None
+    target = body.get("target", "")
+    projects = {"invoice": "invoice", "support": "assistant", "devops": "devops"}
+    check(
+        isinstance(target, str)
+        and (
+            target == ""
+            or target in projects
+            and kind == "invoke"
+            and settings.RELAY_RETURN_READERS.get(target)
+            and body.get("application")
+        ),
+        "Select a configured application reader.",
+    )
     if kind == "invoke":
         revision = get_revision(ws, body.get("revision"))
         check(
-            revision.agent.published_id == revision.pk and revision.agent.project != "devops",
+            revision.agent.published_id == revision.pk
+            and (
+                revision.agent.project == projects[target]
+                if target
+                else revision.agent.project != "devops"
+            ),
             "Publish a text agent before granting access.",
         )
+        if target == "devops":
+            check(
+                not revision.config["tools"],
+                "Use a build agent without tools. Build evidence comes from this application.",
+            )
+        if target == "support":
+            check(
+                "team" in revision.config["fields"] and "knowledge" in revision.config["tools"],
+                "Support requires a team field and a knowledge document for citations.",
+            )
     app = (
         applications.find(ws, body["application"]) if body.get("application") is not None else None
     )
     secret = "rly_" + secrets.token_urlsafe(32)
     grant = ws.grants.create(
-        name=name.strip(), application=app, kind=kind, revision=revision, digest=fingerprint(secret)
+        name=name.strip(),
+        application=app,
+        kind=kind,
+        revision=revision,
+        digest=fingerprint(secret),
+        target=target,
     )
     response = Response({"id": grant.pk, "secret": secret})
     response["Cache-Control"] = "no-store"
@@ -118,6 +152,7 @@ def developer(request):
         return Response(
             {
                 "applications": applications.portfolio(ws),
+                "readers": [key for key, value in settings.RELAY_RETURN_READERS.items() if value],
                 "clients": [
                     {
                         **details(g),

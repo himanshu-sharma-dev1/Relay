@@ -43,7 +43,13 @@ export type Confirmation = {
   stored: true;
   spans: number;
 };
+export type Delivery={
+ id:number;kind:"support"|"devops"|"invoice";name:string;source_id:string;source_version:number;state:"review"|"approved"|"verified"|"held"|"unknown"|"expired"|"rejected"|"conflict"|"stale";
+ run:number;request:number;request_id:string;expires:string|null;reviewer:string;updated:string
+};
+export type ClientReceipt={source_id:string; version:number;kind:string;request_id:string;run_id:number;decision:string; output:Record<string,string|number|null>}
 export type Result = {
+ delivery?:Delivery;
   invocation: number;
   session_id: string;
   correlation_id: string;
@@ -107,9 +113,12 @@ export class RelayClient {
   invoke(
     text: string,
     requestId: string,
-    context?: Omit<Context, "invocation">,
+    context?: Omit<Context, "invocation">&{record?:{id:string;version:number}},
   ): Promise<Result>;
   receipt(requestId: string): Promise<Result>;
+  pull(requestId:string):Promise<Delivery&{receipt:ClientReceipt|null}>;
+  verify(requestId:string):Promise<Delivery&{receipt:null}>;
+  queue(requestId:string,input:{text:string;reference?:string;priority?:string}):Promise<{id:number;correlation:string;state:string;duplicate:boolean}>;
   submit(payload: Trace): Promise<Confirmation>;
   trace<T>(
     name: string,

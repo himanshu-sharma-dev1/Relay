@@ -1,0 +1,83 @@
+.client-trial,
+.trial-outputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.client-trial pre {
+  margin: 0;
+  background: var(--canvas);
+  padding: 12px;
+  font: 12px/1.65 var(--mono);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 220px;
+  overflow: auto;
+}
+.client-trial summary {
+  cursor: pointer;
+}
+.client-trial a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.trial-editor textarea {
+  font:
+    14px/1.55 "Manrope Variable",
+    sans-serif;
+}
+.trial-checks {
+  display: grid;
+  gap: 7px;
+}
+.trial-checks div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--body);
+}
+.trial-checks code {
+  color: var(--ink);
+}
+.trial-checks b {
+  color: var(--blue);
+}
+.trial-outputs > div {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  background: var(--canvas);
+  min-width: 0;
+}
+.trial-diff > .wb-row span {
+  background: var(--raised);
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+@container detail (max-width:640px) {
+  .trial-outputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 759px) {
+  .client-trial {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+@media (min-width: 760px) and (max-width: 1100px) {
+  .client-trial {
+    gap: 12px;
+  }
+  .client-trial .wb-card {
+    padding: 14px;
+  }
+}

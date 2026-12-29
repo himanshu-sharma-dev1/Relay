@@ -14,6 +14,7 @@ export type Budget = { used: number; limit: number; day: string };
 export type Relations = {
   thread?: number;
   invocation?: number;
+  delivery?: number;
   experiment?: number;
   dataset?: number;
   pipeline?: number;

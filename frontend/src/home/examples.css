@@ -1,0 +1,85 @@
+.practice-bar,
+.practice-bar span,
+.practice-bar a,
+.aw-examples,
+.aw-examples > div:last-child,
+.aw-examples a {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.practice-bar {
+  flex: none;
+  justify-content: space-between;
+  gap: 4px 14px;
+  font-size: 12px;
+  padding: 7px clamp(14px, 3vw, 52px);
+  color: var(--body);
+  background: var(--rail);
+  border-bottom: 1px solid var(--accent-line);
+}
+.practice-bar b,
+.practice-bar svg,
+.aw-examples h3 svg {
+  color: var(--lime);
+}
+.practice-bar a,
+.aw-examples a {
+  text-decoration: none;
+  font-weight: 680;
+}
+.practice-bar a:hover,
+.aw-examples a:hover {
+  text-decoration: underline;
+}
+.aw-examples {
+  justify-content: space-between;
+  gap: 12px 24px;
+  border: 1px solid var(--accent-line);
+  background: var(--halo);
+  border-radius: 14px;
+  padding: 18px 20px;
+}
+.aw-examples > div:first-child {
+  flex: 1 1 310px;
+  min-width: 0;
+}
+.aw-examples h3 {
+  font-size: 15px;
+}
+.aw-examples p {
+  color: var(--body);
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 6px;
+}
+.aw-examples a {
+  color: var(--body);
+  font-size: 12px;
+  padding: 8px 10px;
+  background: var(--paper);
+  border-radius: 8px;
+  border: 1px solid var(--strong);
+}
+.aw-examples .practice-link {
+  color: var(--lime);
+  border-color: var(--accent-line);
+}
+.aw-examples a svg,
+.practice-bar a svg {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 759px) {
+  .practice-bar {
+    font-size: 11px;
+    padding-block: 6px;
+  }
+  .practice-bar a {
+    display: none;
+  }
+  .aw-examples {
+    padding: 14px;
+  }
+}

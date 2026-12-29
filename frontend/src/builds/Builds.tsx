@@ -171,10 +171,16 @@ export default function Builds({ desk }: PageProps) {
   }
   function pick(id: number) {
     select(id);
-    if (matchMedia("(max-width: 1100px)").matches)
-      requestAnimationFrame(() =>
-        panel.current?.scrollIntoView({ block: "start" }),
-      );
+    requestAnimationFrame(() => {
+      const target = panel.current;
+      if (!target) return;
+      target.scrollTop = 0;
+      if (
+        matchMedia("(max-width: 759px)").matches ||
+        target.getBoundingClientRect().top > window.innerHeight * 0.58
+      )
+        target.scrollIntoView({ block: "start" });
+    });
   }
   function download() {
     csvDownload("relay-builds", [
@@ -219,11 +225,13 @@ export default function Builds({ desk }: PageProps) {
               <GitFork />
               GitHub Actions{" "}
               <span>
-                {watch
-                  ? watch.managed
-                    ? "Private profile"
-                    : "Public API"
-                  : "Read-only integration"}
+                {desk.box?.examples
+                  ? "Sample repository"
+                  : watch
+                    ? watch.managed
+                      ? "Private profile"
+                      : "Public API"
+                    : "Read-only integration"}
               </span>
             </div>
             <div className="repo-name">
@@ -263,7 +271,11 @@ export default function Builds({ desk }: PageProps) {
                 <button
                   aria-pressed={auto}
                   onClick={() => watching(!auto)}
-                  title="Read GitHub every two minutes while this tab is visible"
+                  title={
+                    desk.box?.examples
+                      ? "Refresh sample data every two minutes while visible"
+                      : "Read GitHub every two minutes while this tab is visible"
+                  }
                 >
                   <Radio />
                   {auto ? "Auto · 2 min" : "Auto sync"}
@@ -303,8 +315,10 @@ export default function Builds({ desk }: PageProps) {
               Last sync {stamp(watch.synced)}
             </span>
             <span>
-              {data.items.length} saved attempts · {watch.available} runs
-              reported by GitHub
+              {data.items.length} saved attempts · {watch.available}{" "}
+              {desk.box?.examples
+                ? "sample attempts"
+                : "runs reported by GitHub"}
             </span>
           </div>
         )}
@@ -381,6 +395,7 @@ export default function Builds({ desk }: PageProps) {
                 )}
                 <Inspector
                   store={store}
+                  sample={desk.box?.examples}
                   write={write}
                   pinned={data.items.find((r) => r.id === pinned)}
                   clear={() => pin(undefined)}
@@ -426,7 +441,7 @@ export default function Builds({ desk }: PageProps) {
                 profile.
               </small>
             )}
-            {watch && (
+            {watch && watch.repo !== "training/parcel-console" && (
               <a
                 href={"https://github.com/" + watch.repo + "/actions"}
                 target="_blank"

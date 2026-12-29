@@ -325,7 +325,11 @@ function Library({ desk }: { desk: Desk }) {
                 : "Key required"}
           </b>
         </div>
-        {write && <Gemini personal={desk.box!.personal} />}
+        {desk.box?.examples ? (
+          <small>Recorded examples only</small>
+        ) : (
+          write && <Gemini personal={desk.box!.personal} />
+        )}
       </div>
       <div className="book-tabs">
         <button aria-pressed={!library} onClick={() => choose(false)}>

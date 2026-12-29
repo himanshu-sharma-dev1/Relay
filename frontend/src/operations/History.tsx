@@ -13,7 +13,8 @@ import {
 } from "./shared";
 
 type Event = {
-  screen?: "team" | "pipelines" | "traces" | "experiments";
+  screen?:
+    "team" | "pipelines" | "traces" | "experiments" | "approvals" | "flows";
   focus?: string | number;
   actor: string;
   action: string;
@@ -38,7 +39,20 @@ type Plan = {
 
 export function ActivityLog({ desk }: PageProps) {
   const [query, setQuery] = useState("");
-  const [group, setGroup] = useState(desk.entry === "access" ? "access" : "");
+  const [group, setGroup] = useState(
+    desk.entry &&
+      [
+        "access",
+        "returns",
+        "workflows",
+        "experiments",
+        "runs",
+        "pipelines",
+        "operations",
+      ].includes(desk.entry)
+      ? desk.entry
+      : "",
+  );
   const { data, error } = useData<{ items: Event[]; total: number }>(
     "activity?q=" + encodeURIComponent(query) + "&group=" + group,
     desk,
@@ -81,13 +95,18 @@ export function ActivityLog({ desk }: PageProps) {
           <select
             aria-label="Activity type"
             value={group}
-            onChange={(e) => setGroup(e.target.value)}
+            onChange={(e) => {
+              setGroup(e.target.value);
+              desk.remember(e.target.value);
+            }}
           >
             <option value="">All activity</option>
             <option value="operations">Operations</option>
             <option value="runs">AI runs</option>
             <option value="experiments">Experiments</option>
             <option value="pipelines">Pipelines</option>
+            <option value="returns">Client returns</option>
+            <option value="workflows">AI workflows</option>
             <option value="access">Client access</option>
           </select>
         )}
@@ -114,11 +133,15 @@ export function ActivityLog({ desk }: PageProps) {
               >
                 {event.screen === "team"
                   ? "Client access"
-                  : event.screen === "traces"
-                    ? "Trace"
-                    : event.screen === "pipelines"
-                      ? "Pipeline"
-                      : "Results"}{" "}
+                  : event.screen === "approvals"
+                    ? "App return"
+                    : event.screen === "flows"
+                      ? "Workflow"
+                      : event.screen === "traces"
+                        ? "Trace"
+                        : event.screen === "pipelines"
+                          ? "Pipeline"
+                          : "Results"}{" "}
                 <ArrowUpRight />
               </button>
             )}

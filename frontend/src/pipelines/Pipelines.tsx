@@ -61,6 +61,17 @@ export default function Pipelines({ desk }: PageProps) {
       opening.current?.abort();
     };
   }, []);
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current || desk.entry || !desk.box?.examples || !data) return;
+    resumed.current = true;
+    const checkpoint =
+      data.history.find((r) => r.state === "review") ?? data.history[0];
+    if (checkpoint && !current && !editing) {
+      tab("Run history");
+      void open(checkpoint.id);
+    }
+  }, [data, desk.entry, desk.box?.examples]);
   const versions = registry.data?.agents.flatMap((a) => a.versions) ?? [];
   const pipeline = id
     ? data?.pipelines.find((p) => p.id === id)
@@ -171,7 +182,7 @@ export default function Pipelines({ desk }: PageProps) {
             waiting for review
           </small>
         </div>
-        <RecordSplit label="pipelines">
+        <RecordSplit label="pipelines" active={desk.entry}>
           <aside className="wb-card wb-list">
             {mode === "Library" ? (
               <>

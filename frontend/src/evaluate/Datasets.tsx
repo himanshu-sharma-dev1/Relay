@@ -109,7 +109,7 @@ export default function Datasets({ desk }: PageProps) {
         </>
       }
     >
-      <RecordSplit label="datasets">
+      <RecordSplit label="datasets" active={desk.entry}>
         <aside className="wb-list wb-card">
           <h3>Saved datasets</h3>
           {library.data?.datasets.map((d) => (
@@ -455,10 +455,15 @@ export function Editor({
             Inspected build
             <select
               value={row.key}
-              disabled={scoring}
+              disabled={scoring || !!row.source_run}
               onChange={(e) => update({ key: e.target.value })}
             >
               <option value="">Select a build</option>
+              {row.key?.startsWith("client-") && (
+                <option value={row.key}>
+                  App build · trace #{row.key.slice(7)}
+                </option>
+              )}
               {state.data?.items
                 .filter((b) => b.project === "devops")
                 .map((b) => (

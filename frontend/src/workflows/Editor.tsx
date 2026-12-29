@@ -15,6 +15,7 @@ import {
   type Parameters,
 } from "./model";
 import Canvas from "./Canvas";
+import { useInspector } from "./useInspector";
 
 type Props = {
   graph: Graph;
@@ -71,6 +72,7 @@ export default function Editor({
   dirty,
 }: Props) {
   const { nodes } = graph;
+  const stepPanel = useInspector<HTMLDivElement>(pick);
   const [adding, add] = useState<Kind>("map");
   const step = nodes.find((n) => n.key === selected) ?? nodes[0],
     kind = step.kind,
@@ -203,12 +205,12 @@ export default function Editor({
             </button>
           </div>
         </div>
-        <div className="wf-grid">
+        <div className="wf-grid" ref={stepPanel.canvas}>
           <div>
             <Canvas
               nodes={nodes}
               selected={step.key}
-              pick={pick}
+              pick={stepPanel.inspect}
               connect={(id, port, to) => change(id, { [port]: to })}
             />
             <p>
@@ -216,7 +218,14 @@ export default function Editor({
               menus. Saved revisions are immutable.
             </p>
           </div>
-          <div className="wb-stack wf-settings">
+          <div
+            className="wb-stack wf-settings"
+            ref={stepPanel.pane}
+            tabIndex={-1}
+          >
+            <button className="wf-back" onClick={stepPanel.back}>
+              Back to canvas
+            </button>
             <div className="wb-row">
               <h3>
                 <Icon />

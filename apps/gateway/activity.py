@@ -21,6 +21,7 @@ def summarize(job):
     return {
         "id": job.id,
         "client": job.grant.name,
+        "delivery": job.delivery.id if hasattr(job, "delivery") else None,
         "application": job.grant.application_id,
         "correlation_id": job.correlation_id,
         "session_id": job.session_id,
@@ -43,7 +44,7 @@ def visible_invocations(ws, actor):
     return (
         Invocation.objects.filter(grant__workspace=ws, grant__revision__agent__workspace=ws)
         .filter(Q(run__isnull=True) | Q(run__in=history_for(ws, actor)))
-        .select_related("grant__revision__agent", "run")
+        .select_related("grant__revision__agent", "run", "delivery")
         .prefetch_related("reported_traces")
         .order_by("-id")
     )

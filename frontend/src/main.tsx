@@ -18,6 +18,7 @@ import Board from "./operations/Board";
 import Rules from "./operations/Rules";
 import { ActivityLog, Approvals } from "./operations/History";
 import { useInbox } from "./useInbox";
+import { Practice } from "./home/Examples";
 import { WalkBar } from "./home/Walkthrough";
 import { Navigation } from "./Navigation";
 import Queue from "./Queue";
@@ -60,6 +61,7 @@ function App() {
       <div className="app">
         <Navigation desk={desk} />
         <main>
+          {box?.examples && <Practice />}
           {desk.walk && box?.personal && (
             <WalkBar desk={desk} walk={desk.walk} />
           )}

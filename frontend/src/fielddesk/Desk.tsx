@@ -117,7 +117,7 @@ export default function Queue({ desk }: PageProps) {
         </>
       }
     >
-      <RecordSplit label="requests">
+      <RecordSplit label="requests" active={desk.entry}>
         <aside className="wb-stack">
           <div className="wb-card wb-list">
             <input

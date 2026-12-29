@@ -15,6 +15,7 @@ export type LinkContext = {
   correlation_id: string;
 };
 export type Access = {
+  target?: "" | import("../examples/contract").Kind;
   application: number | null;
   checked?: string;
   records: number;
@@ -68,6 +69,7 @@ export type External = LinkContext & {
 };
 export type Invocation = LinkContext & {
   traces: number[];
+  delivery: number | null;
   id: number;
   client: string;
   request_id: string;
@@ -83,12 +85,20 @@ export type Invocation = LinkContext & {
   replays: number;
 };
 export type Connections = {
+  readers: import("../examples/contract").Kind[];
   applications: Application[];
   clients: Access[];
   traces: External[];
   requests: Invocation[];
 };
-export const paths = ["status", "invoke", "receipt", "traces"] as const;
+export const paths = [
+  "status",
+  "invoke",
+  "receipt",
+  "traces",
+  "pull",
+  "verify",
+] as const;
 export type Op = (typeof paths)[number];
 export const base = location.origin + "/api/v1/sdk/";
 export const opBody = (op: Op) =>
@@ -99,6 +109,8 @@ export const opBody = (op: Op) =>
       text: "My parcel arrived damaged. How do I report it?",
     },
     receipt: { request_id: "" },
+    pull: { request_id: "" },
+    verify: { request_id: "" },
     traces: {
       trace_id: crypto.randomUUID(),
       name: "Example event",

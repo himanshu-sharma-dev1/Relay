@@ -3,6 +3,7 @@ import type { Run } from "../projects/types";
 import type { Budget } from "../observe/metrics";
 export type Case = {
   source_run?: number;
+  policy?: import("../examples/contract").Kind;
   group?: string;
   tools?: string[];
   max_ms?: number;
@@ -32,6 +33,7 @@ export type Preview = {
   versions: Revision[];
 };
 export type Cell = {
+  reused?: boolean;
   run: Run | null;
   matched: boolean;
   tests: Record<string, boolean>;
