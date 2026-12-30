@@ -198,11 +198,14 @@ def serve(home, options):
             flush=True,
         )
         if options.exercise:
+            started = time.monotonic()
             subprocess.run(
                 ["node", "frontend/connected.e2e.mjs"],
                 cwd=ROOT,
                 check=True,
-                timeout=180,
+                # All seven cases and five viewport widths share this process.
+                # Playwright still enforces the shorter timeout on each action.
+                timeout=360,
                 env=dict(
                     local_env(),
                     RELAY_TEST_PAIR=ticket(live.account()),
@@ -210,6 +213,7 @@ def serve(home, options):
                     RELAY_TEST_DOWNLOADS=str(home),
                 ),
             )
+            print(f"Browser rehearsal completed in {time.monotonic() - started:.1f}s", flush=True)
             from scripts.example_kits import exercise
 
             exercise(home, keys, local_env())
