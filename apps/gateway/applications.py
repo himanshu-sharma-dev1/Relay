@@ -1,7 +1,7 @@
 """Application identity is explicit. A client may only be attached once."""
 
 from django.db import transaction
-from django.db.models import Min
+from django.db.models import Max, Min
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from rest_framework.response import Response
@@ -47,7 +47,7 @@ def attach(ws, body):
 
 
 def portfolio(ws):
-    # Separate the two one-to-many paths to avoid a requests × traces join.
+    # Keep the one-to-many paths separate to avoid multiplying rows.
     grants = ws.grants.exclude(application=None).values("application_id")
 
     def first(**metrics):
@@ -58,6 +58,7 @@ def portfolio(ws):
         first_read=Min(Coalesce("requests__first_read", "requests__read_at")),
     )
     traces = first(first_trace=Min("traces__created"))
+    checks = first(first_check=Min("data_checks__created"), last_check=Max("data_checks__id"))
     keys = first(checked=Min("checked"), issued=Min("created"))
     return [
         dict(
@@ -68,6 +69,7 @@ def portfolio(ws):
             **keys.get(app.id, {}),
             **requests.get(app.id, {}),
             **traces.get(app.id, {}),
+            **checks.get(app.id, {}),
         )
         for app in ws.client_apps.order_by("name", "environment")
     ]

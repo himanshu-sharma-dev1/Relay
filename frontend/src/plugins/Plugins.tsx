@@ -62,6 +62,7 @@ const guides: Record<string, string> = {
 };
 const icons: Record<string, [typeof Boxes, string]> = {
   actions: [GitFork, "#85c1fa"],
+  check: [CircleCheck, "#c2f96a"],
   invoke: [Plug, "#c2f96a"],
   otel: [Activity, "#ffb956"],
   langchain: [Route, "#aa9aff"],
@@ -152,6 +153,11 @@ function Settings({ entry, desk }: { entry: Entry } & PageProps) {
               ? "Connect a published agent"
               : "Open " + guides[entry.key] + " guide"}{" "}
             <ArrowUpRight />
+          </button>
+        )}
+        {entry.key === "check" && (
+          <button onClick={() => desk.jump("developer", "connect")}>
+            Compare records <ArrowUpRight />
           </button>
         )}
         {entry.key === "invoke" && (

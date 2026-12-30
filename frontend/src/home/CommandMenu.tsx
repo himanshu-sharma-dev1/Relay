@@ -50,6 +50,12 @@ const catalog: [Screen, string, string?, string?][] = [
     "spans",
     "App traces",
   ],
+  [
+    "developer",
+    "Connect your own app and check AI output against trusted data",
+    "connect",
+    "Connect app",
+  ],
   ["assistant", "Investigate with LangGraph and Gemini"],
   ["builds", "GitHub Actions, jobs and failures"],
   ["flows", "Design a workflow for incidents"],

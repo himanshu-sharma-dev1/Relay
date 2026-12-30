@@ -2,6 +2,12 @@
 
 [Home](../README.md) · [Release checks](RELEASE.md) · [Synthetic fixtures](../examples/lead_cases.json)
 
+## Check your own application
+
+Open **AI workspace → Connect an app**. Preview two JSON objects without creating an app or making a provider call. For repeatable checks, see [the booking walkthrough](CONNECT_APP.md). Use only opaque IDs, field names and timing labels. Keep keys on the backend and revoke them in **Clients** when finished.
+
+A source mismatch is a completed check with a `hold` result. Stop the write in your code. A `reported_mismatch` means the app read a different result after the source check. Inspect the reported fields and trace. Do not re-send the write because a comparison or a response failed. Retry an identical check with the original key and ID. A changed answer needs a new ID. The preview and app-based checks do not verify third-party databases independently.
+
 ## Practice apps
 
 For a first run use `bash "Relay Examples.command" --rehearse` from the source folder on macOS or Linux. After the build, `.venv/bin/python scripts/showcase.py --rehearse` does the same thing. The temporary workspace pairs a browser on 11655 and starts three clients on 11661–11663. **Guided demos** opens a case or Developer hub. The guide never submits an action. Stop the terminal with Ctrl+C to discard the rehearsal. A saved Practice workspace on 1655 can stay open. The separate session and CSRF cookies let both tabs work in the same browser. Stop the rehearsal before using `--exercise`, which needs those temporary ports.
@@ -20,13 +26,13 @@ If the client loses a response, use its recovery action before generating again.
 
 1. Open [App outcomes](http://127.0.0.1:1655/?view=developer&focus=requests) after pairing. Filter by application and **Judge disagreements**. Choose a held return to inspect its rule failures or compare a candidate prompt. Select **Create test set** to review up to 20 same-app cases before saving. The dataset export includes inputs and labels. Keep it private.
 2. Choose **Follow session** on a request with a session ID. Use **Export metrics** for an identifier-free comparison. The [cost panel](OBSERVE.md#inspect-costs-by-outcome) links individual returns back to the receipt.
-3. Run the isolated Chrome exercise above to check the invoice correction, review and read-back, session navigation, partial pricing, regression set, CSV/JSON round trips and Python and Node starter archives. It creates scoped keys only in its temporary profile and invokes no hosted model.
+3. Run the isolated Chrome exercise above to check the invoice correction, review and read-back, session navigation, partial pricing, regression set, CSV/JSON round trips Python and Node starter archives, plus the FlightDesk comparison before and after a SQLite write. It creates scoped keys only in its temporary profile and invokes no hosted model.
 
 In the paired [Connections screen](http://127.0.0.1:1654/?view=connections), select **Check connections** to read the configured Gemini model listing, the first monitored repository's Actions metadata, the local MCP tool schema and the enabled workflow lab's health. Each probe can be retried separately. No prompt, workflow, app draft or webhook is submitted. Practice skips Gemini and GitHub. MCP may require explicit schema approval. A disabled dispatch lab stays disabled.
 
-### Verify both n8n downloads
+### Verify the four n8n downloads
 
-If n8n is already installed locally, run `.venv/bin/python scripts/showcase.py --exercise --n8n-bin /absolute/path/to/n8n`. This optional exercise imports the browser downloads into a temporary n8n profile, attaches temporary Header Auth credentials and runs both manual triggers against port 11655. The intake must create a queued request with zero steps executed. The agent workflow must create one scripted result and read its receipt once. The exercise removes its temporary profile on exit.
+If n8n is already installed locally, run `.venv/bin/python scripts/showcase.py --exercise --n8n-bin /absolute/path/to/n8n`. This optional exercise imports the browser downloads into a temporary n8n profile, attaches temporary Header Auth credentials and runs four manual triggers against port 11655. The new app workflows must hold the incorrect booking and save a timing trace with no inference. The intake must create a queued request with zero steps executed. The agent workflow must create one scripted result and read its receipt once. The exercise removes its temporary profile on exit.
 
 ## Private workflows and evaluations
 

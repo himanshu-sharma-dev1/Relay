@@ -1,8 +1,8 @@
 # Relay
 
-**Relay helps engineers decide whether to ship an AI change and verify what happened after a client used it.** Build a Gemini agent, compare its answers against labeled cases, follow each tool and model call, then check the result in the receiving app.
+**Catch wrong data before an AI workflow writes it. Then check what actually arrived.** Start with your existing app or build a Gemini agent in Relay. Compare a draft with trusted fields, inspect the run and see whether the destination agrees.
 
-[Try the starter](docs/WORKSPACE.md) · [Connect your app](docs/DEVELOPER.md) · [See what was tested](docs/RELEASE.md) · [GitHub Actions](https://github.com/himanshu-sharma-dev1/Relay/actions)
+[Try the starter](docs/WORKSPACE.md) · [Connect your app](docs/CONNECT_APP.md) · [See what was tested](docs/RELEASE.md) · [GitHub Actions](https://github.com/himanshu-sharma-dev1/Relay/actions)
 
 [Six-phase MVP roadmap](docs/NEXT_MVP.md) · [Product direction](docs/RELAY_ONE.md) · [Connected walkthrough](docs/PROJECTS.md) · [Build](docs/BUILD.md) · [Observe](docs/OBSERVE.md) · [Evaluate](docs/EVALUATE.md) · [Operate](docs/OPERATE.md)
 
@@ -12,11 +12,13 @@
 
 [![Relay showcase, four cases from an AI score to a checked outcome](docs/demos/showcase.jpg)](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4)
 
-**[Runnable release](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.3.0-showcase)** · [Watch the 12:33 film](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4) · [Searchable offline player](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Field-Guide.zip) · [Four walkthroughs](docs/demos/README.md) · [50-second preview](docs/hackathon/relay.mp4) · [Codex evidence](docs/hackathon/README.md)
+**[Runnable release](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.4.0)** · [Watch the 12:33 film](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4) · [Searchable offline player](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Field-Guide.zip) · [Four walkthroughs](docs/demos/README.md) · [50-second preview](docs/hackathon/relay.mp4) · [Codex evidence](docs/hackathon/README.md)
+
+**[Try 20 invoice decisions offline](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Invoice-Challenge.html)** · Download the HTML and open it in a browser. One case includes a recorded judge score. The other 19 are constructed tests. You can see each failed rule and try a timed review. [What changed after the first four failures](docs/hackathon/invoice-review.md).
 
 ### Try it in one command
 
-Extract the [source ZIP](https://github.com/himanshu-sharma-dev1/Relay/archive/refs/tags/v0.3.0-showcase.zip) on macOS or Linux with **Python 3.12, uv, Node.js 22.17+ and npm**. In the extracted folder, run
+Extract the [source ZIP](https://github.com/himanshu-sharma-dev1/Relay/archive/refs/tags/v0.4.0.zip) on macOS or Linux with **Python 3.12, uv, Node.js 22.17+ and npm**. In the extracted folder, run
 
 ```sh
 bash "Relay Examples.command" --rehearse
@@ -25,6 +27,18 @@ bash "Relay Examples.command" --rehearse
 Allow dependency downloads on first launch. In the paired browser choose **Guided demos → Invoices**. Select **Recheck Gemini runs** to reproduce the arithmetic failure offline. Choose **Back to steps**, open IV-275, correct the fictional source, inspect the revision, approve the return and collect it. **Ctrl+C** stops the rehearsal and discards its temporary records. No API key is needed. The other guided exercises cover a risky refund, a failed build and a new client using Python and n8n.
 
 **How to read the evidence.** Practice uses scripted AI and independent local applications. [Recorded hosted checks](docs/demos/README.md#what-to-run-before-presenting) used Gemini. In the [Python and n8n experiment](docs/demos/evidence/parcel.json), two judges scored the same response 4/5 and 5/5. The step after judging is to verify the result against the source and the receiving application.
+
+## Bring your own app
+
+1. Open **AI workspace → Connect an app**. Compare the sample booking or paste two JSON records. Preview saves nothing and requires no model or key.
+2. Register your app. Choose data checks, trace intake or a published agent. Copy the example for your current port or download a starter. Keep keys on your backend.
+3. Follow the [booking tutorial](docs/CONNECT_APP.md). An incorrect draft stops before a write. A corrected draft matches. Now change a seat in the destination and see where the two records diverge.
+
+[Python and Node.js](docs/CONNECT_APP.md#connect-your-code) · [HTTP contract](docs/CONNECT_APP.md#what-is-stored-and-what-is-verified) · [Local n8n](docs/CONNECT_APP.md#connect-local-n8n) · [OpenTelemetry, LangChain and MCP](docs/DEVELOPER.md)
+
+The API runs on the same machine. A custom app can report what it read. Only the three dedicated readers independently check returns in these examples. Treat a match as one input to your own approval process.
+
+![The source matched, then the booking app reported a changed seat](docs/demos/flightdesk.png)
 
 ## Follow a real request with scripted responses
 

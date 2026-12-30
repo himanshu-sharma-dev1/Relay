@@ -1,6 +1,6 @@
 ---
 name: relay-demo-review
-description: Verify Relay's three connected applications and Parcel Desk integration, distinguish a blocked record from failed inference, and inspect evidence before publishing a walkthrough or changing approvals, client fixtures or the Practice guide.
+description: Verify Relay’s connected applications, booking check and Parcel Desk integration, distinguish a blocked record from failed inference, and inspect evidence before publishing a walkthrough or changing approvals, client fixtures or the Practice guide.
 ---
 
 # Review a Relay demonstration
@@ -12,7 +12,10 @@ Check these invariants in frontend/connected.e2e.mjs and the exercise output.
 - IV-275 fails arithmetic. Only corrected version 2 receives a receipt, even after a recheck. A model score cannot override the failure.
 - FD-356 remains held after a successful comparison. FD-205 rejects an outdated approval. FD-418 delivers to a local outbox only.
 - Build 81 keeps distinct attempts. Missing job evidence blocks 82. Build 83 archives a report. Export and reimport a reduced monitor record separately.
-- Parcel Desk reads one saved result and replays the same request. A client receipt cannot establish a business outcome. Check both n8n exports with an installed CLI when available.
+- Parcel Desk reads one saved result and replays the same request. A client receipt cannot establish a business outcome. Check the four n8n exports with an installed CLI when available.
+
+- In **Connect an app**, preview an altered booking without creating a grant. Register a caller and run the kits in a separate directory. The booking app must hold the altered proposal, read back a correct SQLite row and detect a changed seat with `--drift`. Check its trace in both directions. Keep app-reported results distinct from independent receipts.
+- Run `python3 -IS scripts/check_invoices.py`. Keep all 20 expected decisions fixed, including CRLF and mixed currencies. Use the offline challenge before looking at the answers if testing with people. Keep automated trials out of human results.
 
 For a manual pass run `bash "Relay Examples.command" --rehearse` after the exercise exits. Pair the browser and check all four Guided demos links at 390, 768 and 1440 pixels. Open Recheck Gemini runs. Compare the nine recorded responses to checks calculated locally. Select an unavailable judge and verify it has no score. Use Ctrl+C to clear the temporary profile.
 

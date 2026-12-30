@@ -34,6 +34,9 @@ export default function Applications({
   const steps = selected
     ? [
         ["Key issued", selected.issued],
+        ...(here.some((g) => g.kind === "check")
+          ? [["Data check", selected.first_check]]
+          : []),
         ["Status checked", selected.checked],
         ["First request", selected.first_request],
         ["Trace received", selected.first_trace],
@@ -152,10 +155,14 @@ export default function Applications({
           </div>
           <small>
             App #{selected.id} · {here.filter((g) => g.enabled).length} active
-            keys. Use an invocation key to run an agent, a trace key to observe
-            an existing app, or issue both separately. A receipt read confirms
-            retrieval only.
+            keys. Each key has one permission. A receipt read confirms retrieval
+            only.
           </small>
+          <button
+            onClick={() => desk.jump("developer", "checks-" + selected.id)}
+          >
+            Compare data in {selected.name}
+          </button>
         </>
       ) : (
         <small>

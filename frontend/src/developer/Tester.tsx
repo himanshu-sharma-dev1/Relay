@@ -86,6 +86,8 @@ export default function Tester({
           {
             {
               status: "Tests this key without a model call.",
+              check:
+                "Compare trusted fields and generated output. Use a check key. No model call.",
               pull: "Checks the current destination and returns an approved payload only to its original key. This does not save a client receipt.",
               verify:
                 "Asks Relay to read the local destination again. No model is called.",

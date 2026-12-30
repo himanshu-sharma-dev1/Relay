@@ -16,7 +16,7 @@ from apps.projects.sources import check, digest
 from apps.verification.errors import Stale
 from apps.workspaces.personal import ACTOR
 
-from . import records, returns
+from . import data_checks, records, returns
 from .access import authenticate, details
 from .models import TraceChange
 from .telemetry import accept, identifier
@@ -112,6 +112,8 @@ def sdk(request, operation):
             grant.checked = timezone.now()
             grant.save(update_fields=["checked"])
         data = details(grant)
+    elif operation == "check" and grant.kind == "check":
+        data = data_checks.submit(grant, body)
     elif operation == "traces" and grant.kind == "ingest":
         data = accept(grant, body)
     elif operation == "invoke" and grant.kind == "invoke":

@@ -1,3 +1,4 @@
+import { labels } from "./checks";
 import Waterfall from "./Waterfall";
 import RecordSplit from "../workbench/RecordSplit";
 import { useState } from "react";
@@ -115,6 +116,21 @@ function Tree({ record: r, desk }: PageProps & { record: External }) {
             : "Relay SDK · HTTP"}
         </small>
       </div>
+      {r.check && r.application && (
+        <div className="wb-row">
+          <span>Latest data check · {labels[r.check.state]}</span>
+          <button
+            onClick={() =>
+              desk.jump(
+                "developer",
+                "checks-" + r.application + "-" + r.check!.id,
+              )
+            }
+          >
+            Open check #{r.check.id}
+          </button>
+        </div>
+      )}
       {(r.session_id || r.correlation_id || r.invocation) && (
         <div className="wb-row start">
           {r.session_id && <code>Session {r.session_id}</code>}

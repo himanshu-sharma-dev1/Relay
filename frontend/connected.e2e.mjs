@@ -1,5 +1,6 @@
 /** Run via scripts/showcase.py --exercise in a disposable practice workspace. */
 import { chromium } from "playwright";
+import { checkApplication } from "./checks.e2e.mjs";
 import { exchange } from "./exchange.e2e.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
@@ -726,6 +727,11 @@ try {
           n.parameters.genericAuthType === "httpHeaderAuth" && !n.credentials,
       ),
     );
+    for (const n of calls) {
+      const expression = n.parameters.jsonBody;
+      if (expression?.startsWith("={{"))
+        assert.equal(expression.indexOf("}}"), expression.length - 2);
+    }
     assert(!raw.includes("Bearer ") && !raw.includes("127.0.0.1:1654"));
     if (process.env.RELAY_TEST_DOWNLOADS)
       await download.saveAs(
@@ -770,6 +776,7 @@ try {
       document.querySelector(".split-detail").getBoundingClientRect().y < 310,
   );
   assert.equal(requests.filter((s) => s === "/api/v1/return-trials").length, 4);
+  await checkApplication(owner, sizes, downloadWorkflow);
   assert.deepEqual(errors, []);
   console.log("Responsive review, workflow and mobile selection checks passed");
 } catch (e) {

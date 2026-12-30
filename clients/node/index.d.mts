@@ -37,6 +37,19 @@ export type Trace = Context & {
   spans: Event[];
   failed?: boolean;
 };
+export type FieldChecks = Record<string, "match" | "missing" | "changed" | "extra" | "type">;
+export type DataCheck = {
+  id: number;
+  application: number;
+  client: number;
+  request_id: string;
+  trace: number | null;
+  state: "match" | "hold" | "reported_match" | "reported_mismatch";
+  fields: FieldChecks;
+  observed: FieldChecks | null;
+  created: string;
+  reported: string | null;
+};
 export type Confirmation = {
   id: number;
   trace_id: string;
@@ -87,7 +100,7 @@ export class RelayClient {
     id: number;
     application: number | null;
     name: string;
-    kind: "invoke" | "ingest";
+    kind: "invoke" | "ingest" | "check";
     enabled: boolean;
     agent: string | null;
     version: number | null;
@@ -116,6 +129,13 @@ export class RelayClient {
     requestId: string,
     context?: Omit<Context, "invocation">&{record?:{id:string;version:number}},
   ): Promise<Result>;
+  check(
+    reference: Record<string, unknown>,
+    output: Record<string, unknown>,
+    requestId: string,
+    options?: { observed?: Record<string, unknown>; trace?: number },
+  ): Promise<DataCheck>;
+  checkResult(requestId: string): Promise<DataCheck>;
   receipt(requestId: string): Promise<Result>;
   pull(requestId:string):Promise<Delivery&{receipt:ClientReceipt|null}>;
   verify(requestId:string):Promise<Delivery&{receipt:null}>;

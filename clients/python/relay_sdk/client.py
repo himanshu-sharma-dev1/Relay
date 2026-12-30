@@ -63,6 +63,18 @@ class Client:
             "invoke", {"text": text, "request_id": request_id or uuid4().hex, **extra}
         )
 
+    def check(self, reference, output, *, request_id, observed=None, trace=None):
+        """Compare supplied facts. Optionally report a separate destination read."""
+        body = {"request_id": request_id, "reference": reference, "output": output}
+        if observed is not None:
+            body["observed"] = observed
+        if trace is not None:
+            body["trace"] = trace
+        return self._post("check", body)
+
+    def check_result(self, request_id):
+        return self._post("check", {"request_id": request_id})
+
     def queue(self, request_id, inputs):
         """Enqueue one request using a webhook token, without executing a step."""
         return self._post("workflow", {"request_id": request_id, "input": inputs})

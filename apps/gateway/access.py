@@ -4,6 +4,7 @@ import hashlib
 import secrets
 
 from django.conf import settings
+from django.db import transaction
 from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -19,7 +20,7 @@ from apps.projects.sources import check
 from apps.workspaces.models import Membership
 from apps.workspaces.personal import ACTOR
 
-from . import applications
+from . import applications, data_checks
 from .activity import activity
 from .models import Grant
 from .telemetry import recent
@@ -31,7 +32,12 @@ def fingerprint(key):
 
 def enabled(grant):
     return not grant.revoked and (
-        grant.kind == "ingest" or grant.revision.agent.published_id == grant.revision_id
+        grant.kind in ("ingest", "check")
+        or (
+            grant.kind == "invoke"
+            and grant.revision_id is not None
+            and grant.revision.agent.published_id == grant.revision_id
+        )
     )
 
 
@@ -56,7 +62,7 @@ def issue(ws, body):
     name = body.get("name")
     check(isinstance(name, str) and 0 < len(name.strip()) <= 70, "Name this client.")
     kind = body.get("kind")
-    check(kind in ("invoke", "ingest"), "Select one permission.")
+    check(kind in ("invoke", "ingest", "check"), "Select one permission.")
     revision = None
     target = body.get("target", "")
     projects = {"invoice": "invoice", "support": "assistant", "devops": "devops"}
@@ -95,6 +101,7 @@ def issue(ws, body):
     app = (
         applications.find(ws, body["application"]) if body.get("application") is not None else None
     )
+    check(kind != "check" or app is not None, "Choose an application for your checks.")
     secret = "rly_" + secrets.token_urlsafe(32)
     grant = ws.grants.create(
         name=name.strip(),
@@ -104,9 +111,23 @@ def issue(ws, body):
         digest=fingerprint(secret),
         target=target,
     )
-    response = Response({"id": grant.pk, "secret": secret})
+    response = Response({"id": grant.pk, "secret": secret, "application": grant.application_id})
     response["Cache-Control"] = "no-store"
     return response
+
+
+@transaction.atomic
+def connect(ws, body):
+    """Register a caller and issue exactly one non-inference permission."""
+    kind = body.get("kind")
+    check(kind in ("check", "ingest"), "Choose data checks or traces.")
+    if body.get("application") is None:
+        app_id = applications.register(ws, body).data["id"]
+    else:
+        app_id = body["application"]
+    app = applications.find(ws, app_id)
+    label = "checks" if kind == "check" else "traces"
+    return issue(ws, {"kind": kind, "name": f"{app.name[:55]} · {label}", "application": app.id})
 
 
 @api_view(["GET", "POST"])
@@ -135,6 +156,11 @@ def developer(request):
             )
             .order_by("-id")
         )
+        check_counts = dict(
+            ws.grants.filter(kind="check")
+            .annotate(total=Count("data_checks"))
+            .values_list("pk", "total")
+        )
         return Response(
             {
                 "applications": applications.portfolio(ws),
@@ -145,7 +171,9 @@ def developer(request):
                         "created": g.created,
                         "last": g.last_used,
                         "revoked": g.revoked,
-                        "records": g.calls if g.kind == "invoke" else g.trace_count,
+                        "records": check_counts.get(
+                            g.id, g.calls if g.kind == "invoke" else g.trace_count
+                        ),
                     }
                     for g in grants
                 ],
@@ -156,6 +184,10 @@ def developer(request):
         )
     body = request.data
     check(isinstance(body, dict), "Choose an access operation.")
+    if body.get("op") == "preview":
+        return data_checks.preview(body)
+    if body.get("op") == "connect":
+        return connect(ws, body)
     if body.get("op") == "application":
         return applications.register(ws, body)
     if body.get("op") == "assign":

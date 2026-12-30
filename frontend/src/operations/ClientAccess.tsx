@@ -36,7 +36,8 @@ export default function ClientAccess({ desk }: PageProps) {
       </div>
       <p>
         Browser access uses one local account. App keys can call one published
-        version or send spans. They cannot sign in to this workspace.
+        version, compare fields or send spans. They cannot sign in to this
+        workspace.
       </p>
       <div className="toolbar">
         <select
@@ -49,6 +50,7 @@ export default function ClientAccess({ desk }: PageProps) {
             Active · {grants.filter((g) => g.enabled).length}
           </option>
           <option value="invoke">Agent clients</option>
+          <option value="check">Data checks</option>
           <option value="ingest">Trace exporters</option>
           <option value="revoked">Revoked</option>
         </select>
@@ -60,7 +62,13 @@ export default function ClientAccess({ desk }: PageProps) {
       {rows.map((g) => (
         <article key={g.id} className="person">
           <div className="person-title">
-            {g.kind === "invoke" ? <Bot /> : <Radio />}
+            {g.kind === "invoke" ? (
+              <Bot />
+            ) : g.kind === "check" ? (
+              <ShieldCheck />
+            ) : (
+              <Radio />
+            )}
             <div>
               <b>
                 {g.name} · #{g.id}
@@ -68,7 +76,9 @@ export default function ClientAccess({ desk }: PageProps) {
               <small>
                 {g.kind === "invoke"
                   ? g.agent + " · v" + g.version
-                  : "Trace intake"}{" "}
+                  : g.kind === "check"
+                    ? "Data checks"
+                    : "Trace intake"}{" "}
                 · {g.last ? "Last used " + stamp(g.last) : "Unused"}
               </small>
             </div>
@@ -83,11 +93,18 @@ export default function ClientAccess({ desk }: PageProps) {
                 onClick={() =>
                   desk.jump(
                     "developer",
-                    (g.kind === "invoke" ? "requests-" : "spans-") + g.id,
+                    g.kind === "check"
+                      ? "checks-" + g.application
+                      : (g.kind === "invoke" ? "requests-" : "spans-") + g.id,
                   )
                 }
               >
-                {g.records} {g.kind === "invoke" ? "request" : "trace"}
+                {g.records}{" "}
+                {g.kind === "invoke"
+                  ? "request"
+                  : g.kind === "check"
+                    ? "check"
+                    : "trace"}
                 {g.records === 1 ? "" : "s"} <ArrowUpRight />
               </button>
             )}

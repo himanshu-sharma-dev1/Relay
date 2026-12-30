@@ -10,7 +10,11 @@ const config = JSON.parse(
 const base = "http://127.0.0.1:" + config.port + "/?view=";
 const report = (data) => console.log(JSON.stringify(data));
 async function connect(kind) {
-  const variable = kind === "ingest" ? "RELAY_TRACE_KEY" : "RELAY_CLIENT_KEY";
+  const variable = {
+    ingest: "RELAY_TRACE_KEY",
+    invoke: "RELAY_CLIENT_KEY",
+    check: "RELAY_CHECK_KEY",
+  }[kind];
   const key = process.env[variable];
   if (!key) throw new Error("Set " + variable + " in the server environment.");
   const client = new RelayClient({ key, port: config.port });
@@ -25,11 +29,19 @@ async function connect(kind) {
 }
 async function main() {
   const [mode = "trace", requestId] = process.argv.slice(2);
-  if (!["trace", "invoke", "receipt"].includes(mode))
-    throw new Error("Use trace, invoke or receipt.");
+  if (!["trace", "invoke", "receipt", "check"].includes(mode))
+    throw new Error("Use check, trace, invoke or receipt.");
   const id = requestId || "sample-" + randomUUID();
   if (!/^[A-Za-z0-9_.:-]{1,96}$/.test(id) || (mode === "receipt" && !requestId))
     throw new Error("Supply a stable, non-sensitive request ID.");
+  if (mode === "check") {
+    const client = await connect("check");
+    // Replace these records with trusted fields and the result of your own app.
+    report(await client.check({ seat: "12A" }, { seat: "4C" }, id));
+    return report({
+      history: base + "developer&focus=checks-" + config.application,
+    });
+  }
   if (mode === "receipt") {
     const output = await (await connect("invoke")).receipt(id);
     return report({

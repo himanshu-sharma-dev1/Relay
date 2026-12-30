@@ -2,6 +2,18 @@
 
 [Runbook](RUNBOOK.md) · [Six-phase roadmap](NEXT_MVP.md) · [Original plan](IMPLEMENTATION_PLAN.md)
 
+## v0.4.0 · Data checks for your own apps
+
+[Get the runnable source](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.4.0) · [Connect an application](CONNECT_APP.md) · [Invoice regression study](hackathon/invoice-review.md)
+
+- Preview an answer without keys. Register an app with a check or trace key in one step. Python, Node.js, cURL and local n8n use the same loopback listener. Read the state before allowing a write.
+- Inspect the last 50 decisions, reopen an older result, export a field-level verdict and follow its source trace. A caller can report a single read-back after the source matches. The check API omits submitted field values from the database. The client controls its own side effects.
+- The separate Python booking example demonstrates a held proposal, a corrected record and a destination mismatch in SQLite. Three existing example readers still check approved returns independently.
+- Invoice verification counts duplicate labels, parses Windows line endings and detects conflicting currency markers. Pending drafts are checked against their current source before collection. Previous receipts remain available.
+- [The offline HTML challenge](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Invoice-Challenge.html) shows all 20 cases. The before and after numbers describe this fixed set only.
+
+The private and Practice launchers apply migration `gateway.0006_data_checks`. If you run Django manually, run `python manage.py migrate` for that profile, rebuild the frontend, collect static files and restart the app. No additional service is required. The captured video and provider evidence describe their original versions.
+
 ## v0.3.0-showcase · Guided rehearsal
 
 [Run the source release](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.3.0-showcase) or [follow the walkthrough](demos/README.md). The new launcher mode `--rehearse` has separate ports, cookies and temporary stores. The persistent Practice profile still uses `--open`. Opening a guide performs no model or workflow action.

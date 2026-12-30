@@ -74,8 +74,8 @@ export default function Workspace({ desk }: PageProps) {
             </small>
             <h2>Build, test and run AI agents</h2>
             <p>
-              Start with a task, follow the model and tool calls, then check the
-              result.
+              Catch wrong data before it reaches your app. Compare answers with
+              trusted facts and check what arrived.
             </p>
           </div>
           <div>
@@ -90,7 +90,7 @@ export default function Workspace({ desk }: PageProps) {
                 experiment: data.recent[0]?.id,
               }}
             />
-            <button onClick={() => desk.go("developer")}>
+            <button onClick={() => desk.jump("developer", "connect")}>
               <PlugZap />
               Connect an app
             </button>

@@ -15,6 +15,7 @@ import { stamp } from "../api";
 import { Frame, Tabs, type Registry } from "../workbench/shared";
 import { useData, type PageProps } from "../operations/shared";
 import { call, type Connections } from "./data";
+import ConnectApp from "./ConnectApp";
 import Guide from "./Guide";
 import Applications from "./Applications";
 import Tester from "./Tester";
@@ -25,6 +26,7 @@ import "./client.css";
 
 const modes = [
   "Clients",
+  "Connect app",
   "Client requests",
   "App traces",
   "Request tester",
@@ -63,7 +65,9 @@ export default function Developer({ desk }: PageProps) {
           ? "Request tester"
           : desk.entry?.startsWith("guide")
             ? "Integration guide"
-            : "Clients",
+            : desk.entry === "connect" || desk.entry?.startsWith("checks-")
+              ? "Connect app"
+              : "Clients",
   );
   const [kind, select] = useState<"invoke" | "ingest">("invoke"),
     [name, type] = useState(""),
@@ -73,7 +77,9 @@ export default function Developer({ desk }: PageProps) {
     [message, say] = useState("");
   const grants = clients.data?.clients ?? [],
     traces = clients.data?.traces ?? [];
-  const [app, setApp] = useState(0),
+  const [app, setApp] = useState(
+      Number(desk.entry?.match(/^checks-(\d+)/)?.[1] ?? 0),
+    ),
     [query, search] = useState("");
   const apps = clients.data?.applications ?? [];
   const current = apps.find((a) => a.id === app);
@@ -119,6 +125,7 @@ export default function Developer({ desk }: PageProps) {
     change(tab);
     const target = {
       Clients: "",
+      "Connect app": app ? "checks-" + app : "connect",
       "App traces": "spans",
       "Client requests": "requests",
       "Request tester": "tester",
@@ -152,7 +159,7 @@ export default function Developer({ desk }: PageProps) {
       }
       category="Connect / Local API"
       title="Developer hub"
-      description="Connect your app to a published agent or send execution traces from your own code."
+      description="Compare output with trusted data, send traces or call a published agent from your app."
       error={clients.error || registry.error}
       busy={clients.busy || clients.refreshing || registry.refreshing}
       tools={
@@ -167,7 +174,16 @@ export default function Developer({ desk }: PageProps) {
       }
     >
       <div className="wb-stack">
-        <div className="wb-row">
+        <div className="wb-row dev-navigation">
+          <select
+            aria-label="Developer section"
+            value={mode}
+            onChange={(e) => navigate(e.target.value as typeof mode)}
+          >
+            {modes.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
           <Tabs
             tabs={modes}
             value={mode}
@@ -196,7 +212,25 @@ export default function Developer({ desk }: PageProps) {
             <button onClick={() => navigate(mode)}>Show all clients</button>
           </div>
         )}
-        {mode === "Integration guide" ? (
+        {mode === "Connect app" ? (
+          <ConnectApp
+            desk={desk}
+            apps={apps}
+            grants={grants}
+            initial={app}
+            pending={clients.busy}
+            save={clients.post}
+            onSelect={setApp}
+            openClients={(id) => {
+              setApp(id);
+              link("");
+              select("invoke");
+              pick(undefined);
+              search("");
+              navigate("Clients");
+            }}
+          />
+        ) : mode === "Integration guide" ? (
           <Guide
             initial={desk.entry?.slice(6)}
             remember={(id) => desk.remember("guide-" + id)}
@@ -542,7 +576,9 @@ export default function Developer({ desk }: PageProps) {
                       <small>
                         {g.agent
                           ? g.agent + " · v" + g.version
-                          : "Trace intake"}{" "}
+                          : g.kind === "check"
+                            ? "Data checks"
+                            : "Trace intake"}{" "}
                         ·{" "}
                         {g.last
                           ? "Last used " + stamp(g.last)
@@ -594,17 +630,27 @@ export default function Developer({ desk }: PageProps) {
                       )}
                       {!!g.records && (
                         <button
-                          onClick={() =>
+                          onClick={() => {
+                            if (g.kind === "check") {
+                              setApp(g.application ?? 0);
+                              navigate("Connect app");
+                              desk.remember("checks-" + g.application);
+                              return;
+                            }
                             navigate(
                               g.kind === "invoke"
                                 ? "Client requests"
                                 : "App traces",
                               String(g.id),
-                            )
-                          }
+                            );
+                          }}
                         >
                           {g.records}{" "}
-                          {g.kind === "invoke" ? "request" : "trace"}
+                          {g.kind === "invoke"
+                            ? "request"
+                            : g.kind === "check"
+                              ? "check"
+                              : "trace"}
                           {g.records === 1 ? "" : "s"} <ArrowUpRight />
                         </button>
                       )}

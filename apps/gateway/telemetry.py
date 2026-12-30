@@ -9,6 +9,7 @@ from apps.projects.runtime import metrics
 from apps.projects.sources import check
 from apps.verification.errors import Stale
 
+from .data_checks import link_latest
 from .models import ExternalTrace, Invocation
 
 KINDS = ("chain", "tool", "model", "retrieval", "check", "http", "step")
@@ -223,4 +224,4 @@ def recent(ws, grant=None):
     rows = ExternalTrace.objects.filter(grant__workspace=ws).select_related("grant", "invocation")
     if grant:
         rows = rows.filter(grant=grant)
-    return [present(x) for x in rows[:100]]
+    return link_latest(ws, [present(x) for x in rows[:100]])

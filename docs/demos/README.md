@@ -16,9 +16,15 @@ Extract the entire player ZIP and open `index.html` to search 37 chapters, repla
 | 07:18 | [DevOps](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-DevOps.mp4) | Compare two attempts of one commit. Diagnose a real judge outage separately. |
 | 09:38 | [Python, Gemini and n8n](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Connect.mp4) | Register Parcel Desk, run an SDK example, replay a request and read a receipt from n8n. |
 
+## After the film
+
+The film covers v0.3.0-showcase. The v0.4.0 release also lets you [check your own data](../CONNECT_APP.md). From **AI workspace → Connect an app**, compare the booking and draft, then replace them with your own JSON. To reproduce the two separate decisions in a real local database, run FlightDesk with and without `--drift`. The booking app reads its own row. It does not use the three independent readers from the film.
+
+For the invoice story choose **Guided demos → Invoices → Try 20 invoice cases**. Inspect the original score and the mismatched sum, then try a balanced invoice in two currencies. See the [before and after evidence](../hackathon/invoice-review.md).
+
 ## First launch
 
-On macOS or Linux, install Python 3.12, uv, Node.js 22.17+ and npm. Extract the [tagged source ZIP](https://github.com/himanshu-sharma-dev1/Relay/archive/refs/tags/v0.3.0-showcase.zip). Use a fresh directory and open a terminal in it. The first setup downloads dependencies.
+On macOS or Linux, install Python 3.12, uv, Node.js 22.17+ and npm. Extract the [tagged source ZIP](https://github.com/himanshu-sharma-dev1/Relay/archive/refs/tags/v0.4.0.zip). Use a fresh directory and open a terminal in it. The first setup downloads dependencies.
 
 ```sh
 bash "Relay Examples.command" --rehearse
