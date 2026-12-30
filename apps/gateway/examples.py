@@ -2,13 +2,14 @@
 
 import httpx
 from django.conf import settings
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from apps.projects.access import owner
 from apps.projects.demo_evidence import LESSONS, replay
+from apps.projects.invoice_review import render
 
 from .records import PORTS
 
@@ -53,4 +54,20 @@ def evidence(request, lesson):
     except (OSError, ValueError, KeyError, TypeError):
         return Response(
             {"detail": "The example captures are unavailable. Check the release files."}, status=503
+        )
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def invoice_review(request):
+    owner(request)
+    if not settings.RELAY_EXAMPLES:
+        raise Http404
+    try:
+        return HttpResponse(render(), content_type="text/html; charset=utf-8")
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        return HttpResponse(
+            "Could not open the invoice challenge. Check the release files and reload.",
+            status=503,
+            content_type="text/plain",
         )

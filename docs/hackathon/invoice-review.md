@@ -30,3 +30,38 @@ The cases are synthetic regression checks selected for these failure modes. Thei
 For this pass the local session reports `gpt-6.3-astra` and a persistent session. It supplies no numerical reasoning effort for this pass. Use Codex for source tracing, writing the first failing tests and checking the implementation against them. Run the policy comparison with ordinary Python. Keep model calls out of the comparison. Escalate verification from unit tests to the SDK and client stores when a decision can leave Relay. Require a real hosted observation only for claims about hosted behavior. Keep it separate from scripted delivery tests.
 
 **Stop conditions** · All fixed labels agree, both positive and negative controls work, a rejected result cannot be collected, earlier verified receipts remain observable, and a fresh checkout reproduces the result. Record any failure or unresolved scope instead of discarding cases.
+
+## Verification after the change
+
+[Failing tests and labels](https://github.com/himanshu-sharma-dev1/Relay/commit/e53f8abb1c9ca70bdf6fda6d638be267acf66caf) · [Parser](../../apps/projects/invoices.py) · [SDK handoff](../../apps/gateway/returns.py) · [Fielddesk](../../apps/projects/sources.py) · [Offline tool](../../scripts/check_invoices.py)
+
+The old parser counted only lines it could already parse. It skipped a malformed second field, discarded currency prefixes and failed on CRLF endings. The revised parser counts labeled lines before interpreting values. A conflicting prefix fails a named rule. The corrected parser is shared by live generation, suggested dataset labels and the offline check.
+
+| Same 20 labeled examples | Matched | Wrongly sent to review | Wrongly held |
+| --- | ---: | ---: | ---: |
+| Showcase verifier before the change | 16 | 3 | 1 |
+| Updated verifier | 20 | 0 | 0 |
+
+The SDK and Fielddesk also recheck an undelivered invoice against the current source. The previous report and earlier decisions remain intact. A receipt that already exists can still be compared with the original approval. The new tests simulate earlier approvals explicitly.
+
+### Reproduce without dependencies
+
+From a checkout with history, use Python 3.12 and a POSIX shell. The following creates a disposable directory with the original verifier and the same labeled cases. It runs the current comparison script against both versions. The baseline should exit 1 with four disagreements.
+
+```sh
+python3 -IS scripts/check_invoices.py
+old=$(mktemp -d)
+git archive e53f8ab apps/__init__.py apps/projects/__init__.py apps/projects/contracts.py examples/invoice_cases.json | tar -x -C "$old"
+mkdir -p "$old/scripts"
+cp scripts/check_invoices.py "$old/scripts/"
+cp apps/projects/invoice_review.py "$old/apps/projects/"
+(cd "$old" && python3 -IS scripts/check_invoices.py)
+```
+
+To test your own five-line input in the [documented format](../PROJECTS.md), save the extraction as one JSON object with fields `invoice`, `currency`, `subtotal`, `tax` and `total`. Amounts are integer minor units. Use `python3 scripts/check_invoices.py --check source.txt output.json`. This returns 0 for eligible for review, 1 for hold and 2 for invalid input. It prints the checks and verdict without echoing the document. It does not evaluate a destination, general tax law or a model's accuracy.
+
+### Get a human check
+
+Use `python3 scripts/check_invoices.py --html review.html` or open **Try 20 invoice cases** in the Invoices guide. Give each volunteer the file and start at **Try a timed review** before they explore. Ask one person to take A and the other B. Four items per person show the independent checks, four do not. Order B swaps assistance on the same cases. A human still decides when a draft may proceed to review.
+
+Participants can download a JSON file of anonymous decisions and elapsed times. With their permission run `python3 scripts/check_invoices.py --trials relay-review-A.json relay-review-B.json`. Check errors as well as times. The export cannot verify who participated or remove learning effects. Record protocol deviations. Small convenience samples are exploratory. Automated browser exercises are software tests and must stay out of human results.

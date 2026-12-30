@@ -176,6 +176,19 @@ class ReturnTests(PersonalCase):
         self.assertEqual(row.decision, "earlier-approval")
         self.model.assert_called_once()
 
+    def test_existing_receipt_is_an_observation_even_when_rules_change(self):
+        client = self.issue()
+        run = self.sdk(client, "invoke", **self.body)
+        pk = run["delivery"]["id"]
+        preview = self.post("returns", "preview", id=pk).json()
+        self.post("returns", "approve", id=pk, signature=preview["signature"])
+        self.remote["receipt"] = self.sdk(client, "pull", request_id="req-1")["receipt"]
+        with patch("apps.gateway.returns.verify_invoice", return_value={"Currency": False}):
+            result = self.sdk(client, "verify", request_id="req-1")
+            self.assertEqual(result["state"], "verified")
+            self.assertIsNone(self.sdk(client, "pull", request_id="req-1")["receipt"])
+        self.model.assert_called_once()
+
     def test_grants_require_compatible_agents(self):
         app = self.ws.client_apps.create(name="Return app", environment="test")
         for target, project, tools in [

@@ -12,6 +12,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from apps.projects.access import owner
+from apps.projects.invoices import verify_invoice
 from apps.projects.pipelines import pk
 from apps.projects.sources import check, digest
 from apps.verification.errors import Stale
@@ -131,6 +132,12 @@ def inspect(row):
         or row.observations.filter(state__in=["verified", "conflict"]).exists()
     ):
         return "conflict", {"reason": "Previously observed result is no longer present."}
+    # Keep earlier receipts as historical observations. Before releasing an uncollected
+    # draft, enforce the current invoice rules even if the saved report predates them.
+    if row.request.grant.target == "invoice" and not all(
+        verify_invoice(remote["source"]["text"], row.request.run.report["output"]).values()
+    ):
+        return "held", {"reason": "Invoice failed current checks. Inspect a new source revision."}
     if row.decision:
         if row.expires <= timezone.now():
             return "expired", {"reason": "Approval expired before receipt."}

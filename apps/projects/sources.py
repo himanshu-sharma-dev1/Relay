@@ -15,6 +15,8 @@ from apps.builds.models import Build
 from apps.builds.services import visible
 from apps.verification.errors import Stale
 
+from .invoices import verify_invoice
+
 
 def folder():
     root = (
@@ -165,6 +167,13 @@ def source(ws, project, key, text):
     return None, {"text": text}, key or "Manual input", digest([project, text])
 
 
+def eligible_for_return(run, data):
+    """Recheck pending invoices against the same source before a first write."""
+    return run.report["passed"] and (
+        run.project != "invoice" or all(verify_invoice(data["text"], run.report["output"]).values())
+    )
+
+
 def deliver(run):
     check(
         run.project in ("support", "invoice")
@@ -177,6 +186,10 @@ def deliver(run):
     ensure_unchanged(run.workspace, run.source, x, returning=True)
     if digest([x["project"], x["text"]]) != run.report.get("source_digest", run.signature):
         raise Stale("Source changed. Inspect and run again.")
+    check(
+        eligible_for_return(run, x),
+        "Invoice failed current checks. Inspect a new source revision.",
+    )
     path = folder() / (run.source + ".result")
     body = {
         "run": run.pk,

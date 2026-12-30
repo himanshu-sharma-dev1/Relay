@@ -171,6 +171,28 @@ try {
     );
     assert.equal(await guide.getByRole("listitem").count(), 4);
   }
+  await click(guide, "Invoices");
+  const lab = await Promise.all([
+    context.waitForEvent("page"),
+    link(guide, "Try 20 invoice cases").click(),
+  ]).then(([page]) => page);
+  await lab.getByText(/Recorded judge 5\/5/).waitFor();
+  assert.equal(await lab.locator("#state").innerText(), "Hold");
+  await lab.locator("#follow").click();
+  await lab.getByText("The model fixes the sum", { exact: true }).waitFor();
+  assert.equal(
+    await lab
+      .locator("#rules .failed")
+      .innerText()
+      .then((t) => t.includes("Printed amounts")),
+    true,
+  );
+  await lab.locator("#follow").click();
+  await lab.getByText("Ready for review", { exact: true }).waitFor();
+  await lab.close();
+  console.log(
+    "Invoice challenge · source, answer and correction lead to separate decisions",
+  );
   await click(guide, "Connect");
   assert.equal(
     await link(guide, "Open Developer hub").getAttribute("href"),
