@@ -1,6 +1,6 @@
 # Relay showcase update
 
-[Runnable release](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.3.0-showcase) · [Narrated walkthrough](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4) · [Evidence PDF](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Evidence.pdf) · [Original eight stages](README.md)
+[Runnable release](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.3.0-showcase) · [Narrated walkthrough](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4) · [Evidence PDF](../demos/Relay-Evidence.pdf) · [Original eight stages](README.md)
 
 ## What changed after the first walkthrough
 

@@ -4,7 +4,7 @@
 
 [![Relay film showing an invoice with a perfect score and a $50 discrepancy](showcase.jpg)](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4)
 
-**[Watch the continuous film · 12:33](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4)** · [Offline player with search](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Field-Guide.zip) · [Transcript](transcript.md) · [Captions for all six videos](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Captions.zip) · [Runnable source](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.3.0-showcase)
+**[Watch the continuous film · 12:33](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4)** · [Offline player with search](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Field-Guide.zip) · [Transcript](transcript.md) · [Evidence PDF](Relay-Evidence.pdf) · [Captions for all six videos](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Captions.zip) · [Runnable source](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.3.0-showcase)
 
 Extract the entire player ZIP and open `index.html` to search 37 chapters, replay individual lines and read the case notes offline. The MP4s include visible captions and chapter markers. The short on-screen pause in the n8n setup is intentional. The ZIP is a video companion. To run the product, download the source separately.
 

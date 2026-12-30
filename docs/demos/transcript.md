@@ -142,7 +142,7 @@ Practice · The first version stays in the session. Practice costs are estimates
 
 ### 04:34 · Challenge the judge
 
-Hosted Gemini · A perfect extraction still failed the arithmetic check. No external write.
+Hosted Gemini · Choose Recheck Gemini runs to check the recorded answer offline. No ledger write.
 
 04:34  The model returned 27,500 cents. The judge scored it 5 out of 5. The arithmetic check still failed.
 
@@ -276,7 +276,7 @@ Practice · The file carries attempt results and numbered steps. Raw logs stay o
 
 ### 09:00 · A judge outage
 
-Hosted Gemini · Rules ran. The missing score is unknown. The next run completed.
+Hosted Gemini · Rules ran. Two judge attempts failed. A later attempt completed.
 
 09:00  Now for a real failure we hit during filming. We sent the first failed attempt to hosted Gemini.
 

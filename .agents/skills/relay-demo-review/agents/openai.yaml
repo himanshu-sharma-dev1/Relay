@@ -1,4 +1,4 @@
 interface:
   display_name: "Relay Demo Review"
   short_description: "Verify Relay demos and separate model evidence from delivery"
-  default_prompt: "Use $relay-demo-review to evaluate all three connected Relay cases."
+  default_prompt: "Use $relay-demo-review to check the three connected applications, Parcel Desk and the offline Gemini rechecks."
