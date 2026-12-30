@@ -6,6 +6,8 @@
 
 [Get the runnable source](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.4.0) · [Connect an application](CONNECT_APP.md) · [Invoice regression study](hackathon/invoice-review.md)
 
+- [Watch seven cases](demos/README.md) or start with the [90-second preview](demos/Relay-Preview.mp4). The full cut has 49 chapters, visible captions, an offline player and downloadable SRT and WebVTT files.
+- Check a [Shopify product or public Hub listing](CATALOG_CHECKS.md). The two captured corrections can be replayed locally. A fresh public read and a new Gemini proposal are separate private-workspace actions. Neither writes to the service.
 - Preview an answer without keys. Register an app with a check or trace key in one step. Python, Node.js, cURL and local n8n use the same loopback listener. Read the state before allowing a write.
 - Inspect the last 50 decisions, reopen an older result, export a field-level verdict and follow its source trace. A caller can report a single read-back after the source matches. The check API omits submitted field values from the database. The client controls its own side effects.
 - The separate Python booking example demonstrates a held proposal, a corrected record and a destination mismatch in SQLite. Three existing example readers still check approved returns independently.

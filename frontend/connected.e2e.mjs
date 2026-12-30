@@ -172,6 +172,24 @@ try {
     );
     assert.equal(await guide.getByRole("listitem").count(), 4);
   }
+  for (const [label, focus] of [
+    ["FlightDesk", "connect"],
+    ["Shopify", "source-shopify"],
+    ["Hugging Face", "source-huggingface"],
+  ]) {
+    await click(guide, label);
+    assert.equal(
+      await link(guide, "Open " + label).getAttribute("href"),
+      "/?view=developer&focus=" + focus,
+    );
+    assert.equal(
+      await link(guide, "Download " + label + " video").getAttribute("href"),
+      "https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-" +
+        label.replace(" ", "-") +
+        ".mp4",
+    );
+    assert.equal(await guide.getByRole("listitem").count(), 4);
+  }
   await click(guide, "Invoices");
   const lab = await Promise.all([
     context.waitForEvent("page"),
@@ -776,8 +794,13 @@ try {
       document.querySelector(".split-detail").getBoundingClientRect().y < 310,
   );
   assert.equal(requests.filter((s) => s === "/api/v1/return-trials").length, 4);
-  await checkApplication(owner, sizes, downloadWorkflow);
   assert.deepEqual(errors, []);
+  await checkApplication(owner, sizes, downloadWorkflow);
+  // Each source check deliberately submits a draft with duplicate JSON fields.
+  assert.deepEqual(errors, [
+    ["/api/v1/developer/sources", 400],
+    ["/api/v1/developer/sources", 400],
+  ]);
   console.log("Responsive review, workflow and mobile selection checks passed");
 } catch (e) {
   await Promise.all(

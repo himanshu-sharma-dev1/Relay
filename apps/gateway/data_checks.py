@@ -45,21 +45,26 @@ def source(value):
     return fields
 
 
-def preview(body):
-    """Use the same rules before registering an app. Keep integers exact in pasted JSON."""
+def parse_record(raw, name):
+    """Reject duplicate keys and keep pasted JSON integers exact."""
 
     def unique(pairs):
         value = dict(pairs)
         check(len(value) == len(pairs), "The record contains a repeated JSON key.")
         return value
 
+    check(isinstance(raw, str) and len(raw) <= 64000, "Paste two short JSON objects.")
+    try:
+        return json.loads(raw, object_pairs_hook=unique)
+    except (ValueError, RecursionError):
+        raise ValidationError({"detail": f"Check the JSON in the {name} box."}) from None
+
+
+def preview(body):
+    """Use the same rules before registering an app."""
+
     def parse(name):
-        raw = body.get(name)
-        check(isinstance(raw, str) and len(raw) <= 64000, "Paste two short JSON objects.")
-        try:
-            return json.loads(raw, object_pairs_hook=unique)
-        except (ValueError, RecursionError):
-            raise ValidationError({"detail": f"Check the JSON in the {name} box."}) from None
+        return parse_record(body.get(name), name)
 
     fields = compare(source(parse("reference")), record(parse("output")))
     return Response(

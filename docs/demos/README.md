@@ -1,24 +1,27 @@
 # Relay field guide
 
-**Can you show that an AI recommendation led to the right outcome?** Start with one invoice that the model copied perfectly. Then try a risky refund, a failed build and an application you register yourself.
+**Can you show that an AI recommendation led to the right outcome?** Start with one invoice that the model copied perfectly. Follow three local returns, a booking app, two public sources and a client calling Gemini from Python and n8n.
 
-[![Relay film showing an invoice with a perfect score and a $50 discrepancy](showcase.jpg)](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4)
+[![Relay film showing an invoice with a perfect score and a $50 discrepancy](seven-cases.jpg)](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Showcase.mp4)
 
-**[Watch the continuous film · 12:33](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4)** · [Offline player with search](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Field-Guide.zip) · [Transcript](transcript.md) · [Evidence PDF](Relay-Evidence.pdf) · [Captions for all six videos](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Captions.zip) · [Runnable source](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.3.0-showcase)
+**[90-second preview](Relay-Preview.mp4)** · **[Watch the continuous film · 16:24](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Showcase.mp4)** · [Offline player with search](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Field-Guide.zip) · [Transcript](transcript.md) · [Evidence PDF](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Evidence.pdf) · [Captions for all ten videos](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Captions.zip) · [Runnable source](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.4.0)
 
-Extract the entire player ZIP and open `index.html` to search 37 chapters, replay individual lines and read the case notes offline. The MP4s include visible captions and chapter markers. The short on-screen pause in the n8n setup is intentional. The ZIP is a video companion. To run the product, download the source separately.
+Extract the entire player ZIP and open `index.html` to search 49 chapters, replay individual lines and read the case notes offline. The MP4s include visible captions and chapter markers. The short on-screen pause in the n8n setup is intentional. The ZIP is a video companion. To run the product, download the source separately.
 
 | Start | Individual video | What to demonstrate |
 | --- | --- | --- |
-| 00:00 | [Product tour](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Overview.mp4) | Publish an agent, inspect traces, compare prompts and follow a result into the destination. |
-| 02:05 | [Invoices](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Invoices.mp4) | Show a 5/5 extraction that fails a rule, then follow the corrected source into a ledger. |
-| 04:54 | [Support](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Support.mp4) | Compare a safer reply, reject an outdated approval and collect a different reply. |
-| 07:18 | [DevOps](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-DevOps.mp4) | Compare two attempts of one commit. Diagnose a real judge outage separately. |
-| 09:38 | [Python, Gemini and n8n](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Connect.mp4) | Register Parcel Desk, run an SDK example, replay a request and read a receipt from n8n. |
+| 00:00 | [Product tour](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Overview.mp4) | Publish an agent, inspect traces, compare prompts and follow a result into the destination. |
+| 02:05 | [Invoices](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Invoices.mp4) | Show a 5/5 extraction that fails a rule, then follow the corrected source into a ledger. |
+| 04:54 | [Support](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Support.mp4) | Compare a safer reply, reject an outdated approval and collect a different reply. |
+| 07:18 | [DevOps](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-DevOps.mp4) | Compare two attempts of one commit. Diagnose a real judge outage separately. |
+| 09:38 | [FlightDesk](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-FlightDesk.mp4) | Trace a separate booking app that detects a changed seat after a successful draft check. |
+| 10:57 | [Shopify](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Shopify.mp4) | Check a live demo product and review Gemini’s correction of an unsupported discount and currency change. |
+| 12:12 | [Hugging Face](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Hugging-Face.mp4) | Compare a listing with public metadata, recheck the proposed correction and export both outcomes. |
+| 13:29 | [Python, Gemini and n8n](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Connect.mp4) | Register Parcel Desk, run an SDK example, replay a request and read a receipt from n8n. |
 
 ## After the film
 
-The film covers v0.3.0-showcase. The v0.4.0 release also lets you [check your own data](../CONNECT_APP.md). From **AI workspace → Connect an app**, compare the booking and draft, then replace them with your own JSON. To reproduce the two separate decisions in a real local database, run FlightDesk with and without `--drift`. The booking app reads its own row. It does not use the three independent readers from the film.
+This cut adds three new exercises to the [original film](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.3.0-showcase). Some earlier recordings show the previous navigation. The four original examples still use the same client contracts. In **Guided demos**, use **Open** to follow the current route and **Video** for its MP4. The clips combine edited screen captures with synthesized narration. Long waits are shortened. The time shown in each model result is the original response time.
 
 For the invoice story choose **Guided demos → Invoices → Try 20 invoice cases**. Inspect the original score and the mismatched sum, then try a balanced invoice in two currencies. See the [before and after evidence](../hackathon/invoice-review.md).
 
@@ -51,12 +54,14 @@ The videos combine edited browser captures with title cards, narrated explanatio
 
 ## Recheck the hosted examples without a key
 
-Open **Guided demos**, choose any case and select **Recheck Gemini runs**. Pick a recorded attempt to compare its source, saved answer, judge, and checks calculated by this release. **View JSON output** shows the exact captured fields. The scores are historical. No prompt is submitted, no receipt changes, and this view does not count as another model call.
+Open **Guided demos**, choose **Invoices**, **Support**, **DevOps** or **Connect** and select **Recheck Gemini runs**. Pick a recorded attempt to compare its source, saved answer, judge, and checks calculated by this release. **View JSON output** shows the exact captured fields. The scores are historical. No prompt is submitted, no receipt changes, and this view does not count as another model call.
 
 - **Invoices** shows $275 extracted, $225 computed and $50 difference. Select the retry to see the 5/5 judge alongside the arithmetic failure.
 - **Support** shows a captured response from the built-in policy. Compare it with the separate handbook example.
 - **DevOps** lets you switch between two unavailable judgments and a successful third attempt. The first two attempts still have independent rule results.
 - **Connect** compares the Python SDK, n8n CLI and n8n editor. The first two replies are identical. The scores differ.
+
+For **Shopify** and **Hugging Face**, open the listing instead. Compare the supplied draft, then choose **Replay Gemini proposal**. Only the original recorded input can use its saved correction. The rule runs now and the model usage is historical. **FlightDesk** runs entirely without a model.
 
 Choose **Back to steps** to run the application exercise. The [replay code](../../apps/projects/demo_evidence.py) uses the saved public inputs and the current field checks. This lets you reproduce a rule decision. It cannot establish that a model will say the same thing again.
 
@@ -102,7 +107,28 @@ The middle entry in the [initial hosted probes](evidence/initial.jsonl) uses Rel
 
 **What to say** — “We know where to inspect the logs. That is the limit of this evidence. A passing retry cannot tell us the cause.”
 
-## 4 · Connect Parcel Desk
+## 4 · FlightDesk
+
+1. Select **Guided demos → FlightDesk → Open FlightDesk**. Compare the two records in the keyless preview. The seat changed, the upgrade was invented and the cabin disappeared.
+2. Follow [Connect an existing app](../CONNECT_APP.md) to register FlightDesk and obtain check and trace keys. Keep both off camera.
+3. In the release directory run `RELAY_PORT=11655 .venv/bin/python examples/flightdesk.py --trace --drift` during a fresh rehearsal. The program prompts privately for both keys. No write follows the original hold. The corrected revision passes, but this test changes the outbox seat from 12A to 2B.
+4. Open the link printed by the app. Look at **Output** and **App read**. Follow **Open trace** to the booking lookup. Run again without `--drift`. The new row matches. FlightDesk reports its own read. The first three cases have separate readers.
+
+## 5 · Shopify
+
+1. Open **Guided demos → Shopify**. Practice uses the public product captured during filming. To query the service, open **Connect an app → Shopify** in the private workspace and select **Read live**.
+2. Compare the first sweatpants variant with the example draft. The [recorded product](evidence/shopify.json) says 35 CAD. The price amount is unchanged, but the draft says USD and offers an unsupported 20% discount.
+3. In Practice select **Replay Gemini proposal**. In the private workspace you can choose **Suggest with Gemini**, review the input and confirm one call. Check that the original hold remains visible beside the proposed listing.
+4. Press **Use proposal & recheck**. Save the report. The field check applies only to this product snapshot. No promotion, cart or checkout was created.
+
+## 6 · Hugging Face
+
+1. Open **Guided demos → Hugging Face**. Check the recorded Hub revision and the declared task. The connector uses metadata only.
+2. Compare the [BERT listing](evidence/huggingface.json) with the example draft. The draft changes `fill-mask` to `text-generation` and invents a 128,000 token limit.
+3. Replay the archived suggestion. Inspect the usage for the original call. Recheck the proposal and save the report. The extra claim is unsupported by the fetched fields.
+4. To change the public model ID, perform a fresh read in the private workspace. See [the two source integrations](../CATALOG_CHECKS.md) for limits, optional server-side CLI use and failure handling.
+
+## 7 · Connect Parcel Desk
 
 **Question to ask before clicking** — If a client loses the first response, can it recover the answer without running the model a second time?
 

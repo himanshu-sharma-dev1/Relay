@@ -24,6 +24,7 @@ import {
   type Permission,
 } from "./checks";
 import CheckHistory, { FieldVerdicts } from "./CheckHistory";
+import ServiceChecks, { SourceChoices, type Service } from "./ServiceChecks";
 import PreviewCheck from "./PreviewCheck";
 import { downloadStarter } from "./StarterKit";
 import "./connect.css";
@@ -163,6 +164,17 @@ export default function ConnectApp({
   openClients,
   onSelect,
 }: Props) {
+  const [service, pickService] = useState<Service | undefined>(
+    desk.entry === "source-shopify"
+      ? "shopify"
+      : desk.entry === "source-huggingface"
+        ? "huggingface"
+        : undefined,
+  );
+  function openService(next?: Service) {
+    pickService(next);
+    desk.remember(next ? "source-" + next : "connect");
+  }
   const [kind, permission] = useState<Permission>("check");
   const [app, select] = useState(initial);
   const [name, type] = useState("");
@@ -249,6 +261,16 @@ export default function ConnectApp({
     ) : null;
   const showResultsFirst = !!(picked?.last_check && !issued);
 
+  if (service)
+    return (
+      <ServiceChecks
+        key={service}
+        service={service}
+        practice={!!desk.box?.examples}
+        open={openService}
+      />
+    );
+
   return (
     <div className="wb-stack dc-connect">
       <div className="dc-modes">
@@ -294,6 +316,7 @@ export default function ConnectApp({
           </span>
         </button>
       </div>
+      {firstLook && <SourceChoices open={openService} />}
       {showResultsFirst && history}
       <div className="dc-layout">
         {firstLook && <PreviewCheck />}

@@ -65,7 +65,9 @@ export default function Developer({ desk }: PageProps) {
           ? "Request tester"
           : desk.entry?.startsWith("guide")
             ? "Integration guide"
-            : desk.entry === "connect" || desk.entry?.startsWith("checks-")
+            : desk.entry === "connect" ||
+                desk.entry?.startsWith("source-") ||
+                desk.entry?.startsWith("checks-")
               ? "Connect app"
               : "Clients",
   );

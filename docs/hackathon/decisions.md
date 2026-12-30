@@ -2,7 +2,7 @@
 
 **Why I built it.** I wanted a way to catch hallucinated data in an AI result. Building Relay turned up a second problem. A model can copy every number correctly from an inconsistent source. An integration can also change a good answer after it leaves the AI system. Each failure needs a different check.
 
-[Run the release](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.4.0) · [Try the offline casebook](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Invoice-Challenge.html) · [Connect your own data](../CONNECT_APP.md) · [Watch the four cases](../demos/README.md)
+[Run the release](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.4.0) · [Try the offline casebook](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Invoice-Challenge.html) · [Connect your own data](../CONNECT_APP.md) · [Watch the seven cases](../demos/README.md)
 
 ## Three failures, three decisions
 
@@ -58,3 +58,11 @@ RELAY_TEST_TEAM=1 bash scripts/check.sh
 ```
 
 With a local n8n executable installed, append `--n8n-bin /absolute/path/to/n8n` to the exercise command. It uses a disposable profile. [The runbook](../RUNBOOK.md) separates SQLite, PostgreSQL, the local n8n sandbox and optional hosted tests. A source archive has no Git history. Clone the public repository to rerun the old verifier against the same labels.
+
+## Testing the idea outside the original examples
+
+The same field check now handles two different APIs. Shopify’s public demo store returned CAD. A draft switched currencies and added a discount. Hugging Face returned a declared task. The second draft changed it and added an unsupported context window. The incorrect drafts were intentional. Hosted Gemini suggested both corrections. Local comparisons rechecked each proposal.
+
+[Storefront input and output](../demos/evidence/shopify.json) · [Hub input and output](../demos/evidence/huggingface.json) · [Source adapters](../../apps/connectors/catalog_sources.py) · [Behavior tests](../../tests/test_service_checks.py) · [Reproduce the exercise](../CATALOG_CHECKS.md)
+
+The new cases also exposed a review problem. The proposed listing appeared beneath the original draft, pushing its action below a laptop screen. Moving the proposal next to the source table kept the original hold visible. Controlled responses exercise an unavailable provider and a proposal that still fails. The recorded proposals can only be reused with their own inputs. Replays do not issue a new hosted request.

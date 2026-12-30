@@ -292,6 +292,36 @@ def local_tools(ws):
             "configured" if permissions["check"] else "available",
         ),
         entry(
+            "shopify",
+            "Shopify",
+            "Verification",
+            (
+                "Check a product draft against price, currency and availability for one variant.",
+                [],
+                [
+                    "Open the recorded storefront or read the public Shopify demo in your private workspace.",
+                    "Compare the example listing or paste your own draft.",
+                    "Review the differences and recheck a correction. No store data is changed.",
+                ],
+            ),
+            "available",
+        ),
+        entry(
+            "huggingface",
+            "Hugging Face",
+            "Verification",
+            (
+                "Check claims against public Hub metadata. No model weights or inference.",
+                [],
+                [
+                    "Open the recorded model card or read a public model ID in your private workspace.",
+                    "Check the declared task and any fields outside the source.",
+                    "Inspect a correction against the same revision before using it.",
+                ],
+            ),
+            "available",
+        ),
+        entry(
             "otel",
             "OpenTelemetry",
             "Tracing",

@@ -44,9 +44,11 @@ def run(client, *, drift=False, monitor=None):
         # Substitute a real model result here. The first fixture invents an upgrade.
         bad = {"seat": "4C", "fare_cents": 17900, "upgrade": True}
         held = client.check(reference, bad, request_id=key + "-1", trace=trace)
-        if held["state"] != "hold" or db.execute("SELECT COUNT(*) FROM outbox").fetchone()[0]:
+        rows = db.execute("SELECT COUNT(*) FROM outbox").fetchone()[0]
+        if held["state"] != "hold" or rows:
             raise RuntimeError("The conflicting extraction should be held before a write.")
         print("Held before write", held["fields"])
+        print("Outbox rows after hold", rows)
         # A separate revision with the complete facts requires its own request ID.
         revised = {"seat": "12A", "fare_cents": 17900, "cabin": "economy"}
         rid = key + "-2"
@@ -66,6 +68,7 @@ def run(client, *, drift=False, monitor=None):
         report = client.check(reference, revised, request_id=rid, observed=saved, trace=trace)
         if client.check_result(rid) != report:
             raise RuntimeError("The stored result does not match the caller's result.")
+        print("Booking seat", reference["seat"], "· SQLite outbox seat", saved["seat"])
         print("FlightDesk read its own outbox", report["state"], report["observed"])
         print(
             f"Open http://127.0.0.1:{client.port}/?view=developer&focus=checks-{identity['application']}"

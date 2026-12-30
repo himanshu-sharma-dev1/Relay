@@ -4,6 +4,8 @@ A booking says **12A**. A draft says **4C** and invents a free upgrade. One succ
 
 [Try a temporary workspace](../README.md#try-it-in-one-command) · [Read the SDK guide](DEVELOPER.md) · [Run the booking app](../examples/flightdesk.py) · [Inspect the rules](../apps/gateway/data_checks.py)
 
+[Watch FlightDesk](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-FlightDesk.mp4) · [Read a Shopify product or Hugging Face record](CATALOG_CHECKS.md)
+
 ## Start with the answer you already have
 
 1. From the extracted source folder run `bash "Relay Examples.command" --rehearse`. Keep that terminal open. The paired browser uses port 11655. A saved Practice workspace uses 1655 and the private workspace uses 1654.
