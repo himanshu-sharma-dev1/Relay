@@ -4,7 +4,9 @@
 
 **[Current release](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.4.0)** · [Watch the narrated film](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Showcase.mp4) · [Rehearse the seven cases](../demos/README.md) · [Download the updated evidence brief](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Evidence.pdf)
 
-**[Start with the current evidence](decisions.md)** · Compare the original 16/20 decisions with the updated 20/20 on the same cases. Trace a changed seat through a separate application. Review [two hosted proposals](../CATALOG_CHECKS.md) against current local checks, or [watch the 90-second cut](../demos/Relay-Preview.mp4). Use the eight-stage index to find the implementation, tests and rationale.
+**[Start with the current evidence](decisions.md)** · **[Trace model and effort decisions](effort.md)**
+
+Compare the original 16/20 decisions with the updated 20/20 on the same cases. Trace a changed seat through a separate application. Review [two hosted proposals](../CATALOG_CHECKS.md) against current local checks, or [watch the 90-second cut](../demos/Relay-Preview.mp4). Use the eight-stage index to find the implementation, tests and rationale.
 
 The original eight-page record below covers the initial release. The [showcase update](showcase.md) adds the guided rehearsal, Python and n8n runs, provider failures and review history.
 
