@@ -141,6 +141,21 @@ KEYS = {
 }
 
 
+def verify_output(project, context, raw, fields=()):
+    """Run the deterministic checks without implying approval or provider availability."""
+    keys = [*KEYS[project], *fields]
+    result = {
+        k: v
+        for k, v in raw.items()
+        if k in keys and (type(v) is int or v is None or isinstance(v, str) and len(v) <= 1800)
+    }
+    checks = check_result(project, context, result)
+    checks["Output contract"] = set(raw) == set(result) == set(keys) and all(
+        isinstance(result[k], str) and bool(result[k].strip()) for k in fields
+    )
+    return result, checks
+
+
 def output_schema(project, keys):
     """Give Gemini the same key set the independent checks expect."""
     properties = {}

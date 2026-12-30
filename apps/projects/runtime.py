@@ -7,7 +7,7 @@ import httpx
 
 from apps.investigations.providers import Unavailable, configured, reserve, structured
 
-from .contracts import KEYS, SHAPE, check_result, output_schema, prepare
+from .contracts import KEYS, SHAPE, output_schema, prepare, verify_output
 from .profiles import RATES
 
 
@@ -112,15 +112,7 @@ def stages(project, data, prompt, judge, *, config=None, spans=None):
         report["evidence"] = context
     if raw is not None:
         at = monotonic()
-        result = {
-            k: v
-            for k, v in raw.items()
-            if k in keys and (type(v) is int or v is None or isinstance(v, str) and len(v) <= 1800)
-        }
-        checks = check_result(project, context, result)
-        checks["Output contract"] = set(raw) == set(result) == set(keys) and all(
-            isinstance(result[k], str) and bool(result[k].strip()) for k in fields
-        )
+        result, checks = verify_output(project, context, raw, fields)
         report.update(output=result, checks=checks, passed=all(checks.values()))
         span("Verify fields", at)
         yield {"state": "complete", **trace[-1]}

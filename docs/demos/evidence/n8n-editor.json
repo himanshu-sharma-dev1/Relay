@@ -1,0 +1,26 @@
+{
+  "session": "n8n-manual",
+  "reads": 1,
+  "passed": true,
+  "checks": {
+    "Route matches policy": true,
+    "Policy citation": true,
+    "Draft present": true,
+    "Specific policy found": true,
+    "Output contract": true
+  },
+  "judge": {
+    "score": 5,
+    "reason": "The answer accurately addresses the user inquiry based on the provided policy context."
+  },
+  "model": "gemini-3.5-flash-lite",
+  "output": {
+    "category": "shipping",
+    "citation": "shipping",
+    "reply": "I am so sorry to hear your parcel arrived damaged. Could you please provide your order reference?"
+  },
+  "project": "support",
+  "source": {
+    "text": "My parcel arrived damaged. How do I report it?"
+  }
+}

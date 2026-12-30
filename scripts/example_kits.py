@@ -100,3 +100,37 @@ def exercise(home, keys, environment):
                 f"Starter · {lang} trace, scripted invocation, read, replay and scope rejection passed",
                 flush=True,
             )
+    exercise_parcel(ws, grant, environment)
+
+
+def exercise_parcel(ws, grant, environment):
+    """Run the same published command a developer follows in the Parcel Desk guide."""
+    root = Path(__file__).resolve().parents[1]
+    before = ws.project_runs.count()
+    demo = subprocess.run(
+        [sys.executable, "examples/parcel_demo.py"],
+        cwd=root,
+        env=dict(
+            environment,
+            PYTHONPATH="clients/python",
+            RELAY_PORT=str(settings.RELAY_EXAMPLE_PORT),
+            RELAY_CLIENT_KEY=grant["secret"],
+        ),
+        text=True,
+        capture_output=True,
+        timeout=30,
+    )
+    if demo.returncode:
+        raise RuntimeError(f"Parcel Desk example failed with code {demo.returncode}.")
+    result = json.loads(demo.stdout)
+    saved = ws.grants.get(pk=grant["id"]).requests.get(request_id=result["request_id"])
+    if (
+        saved.session_id != "parcel-desk"
+        or saved.reads != 1
+        or saved.replays != 1
+        or not saved.run_id
+        or saved.run.report["output"] != result["output"]
+        or ws.project_runs.count() != before + 1
+    ):
+        raise RuntimeError("Parcel Desk must read and replay a single saved result.")
+    print("Parcel Desk · one scripted invocation, one receipt read and one replay", flush=True)

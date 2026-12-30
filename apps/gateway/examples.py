@@ -2,11 +2,13 @@
 
 import httpx
 from django.conf import settings
+from django.http import Http404
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from apps.projects.access import owner
+from apps.projects.demo_evidence import LESSONS, replay
 
 from .records import PORTS
 
@@ -37,4 +39,18 @@ def check_apps(request):
                     key for key, port in PORTS.items() if ready and healthy(client, port, key)
                 ],
             }
+        )
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def evidence(request, lesson):
+    owner(request)
+    if not settings.RELAY_EXAMPLES or lesson not in LESSONS:
+        raise Http404
+    try:
+        return Response({"results": replay(lesson)})
+    except (OSError, ValueError, KeyError, TypeError):
+        return Response(
+            {"detail": "The example captures are unavailable. Check the release files."}, status=503
         )

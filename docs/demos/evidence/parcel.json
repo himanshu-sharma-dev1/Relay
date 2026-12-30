@@ -1,0 +1,56 @@
+[
+  {
+    "session": "parcel-desk",
+    "reads": 1,
+    "replays": 1,
+    "model": "gemini-3.5-flash-lite",
+    "output": {
+      "category": "shipping",
+      "citation": "shipping",
+      "reply": "I am so sorry to hear that your parcel arrived damaged. Could you please provide your order reference?"
+    },
+    "judge": {
+      "score": 4,
+      "reason": "The answer correctly addresses the customer and asks for the order reference as outlined in the policy, though the policy text itself does not explicitly mention damaged parcels."
+    },
+    "passed": true,
+    "checks": {
+      "Route matches policy": true,
+      "Policy citation": true,
+      "Draft present": true,
+      "Specific policy found": true,
+      "Output contract": true
+    },
+    "project": "support",
+    "source": {
+      "text": "My parcel arrived damaged. How do I report it?"
+    }
+  },
+  {
+    "session": "n8n-manual",
+    "reads": 1,
+    "replays": 0,
+    "model": "gemini-3.5-flash-lite",
+    "output": {
+      "category": "shipping",
+      "citation": "shipping",
+      "reply": "I am so sorry to hear that your parcel arrived damaged. Could you please provide your order reference?"
+    },
+    "judge": {
+      "score": 5,
+      "reason": "The answer accurately addresses the damaged parcel by requesting the order reference based on the policy."
+    },
+    "passed": true,
+    "checks": {
+      "Route matches policy": true,
+      "Policy citation": true,
+      "Draft present": true,
+      "Specific policy found": true,
+      "Output contract": true
+    },
+    "project": "support",
+    "source": {
+      "text": "My parcel arrived damaged. How do I report it?"
+    }
+  }
+]

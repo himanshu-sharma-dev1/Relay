@@ -59,12 +59,22 @@ def main():
         print(json.dumps(selected, indent=2))
         return
     live.configure()
+    from django.db import OperationalError
+
     from apps.investigations.providers import configured
     from apps.projects.observe import budget
 
     if not configured().key:
-        raise SystemExit("Configure hosted Gemini in Relay Live first.")
-    remaining = budget()
+        raise SystemExit(
+            "Run .venv/bin/python scripts/live.py --open and configure Gemini in Agent lab."
+        )
+    try:
+        remaining = budget()
+    except OperationalError:
+        raise SystemExit(
+            "Cannot read the private database. Run .venv/bin/python scripts/live.py --open "
+            "and check the workspace before trying the hosted probe."
+        ) from None
     if remaining["limit"] - remaining["used"] < 2 * len(selected):
         raise SystemExit("Insufficient daily allowance for this check.")
     errors = False

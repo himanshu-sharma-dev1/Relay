@@ -13,6 +13,7 @@ from apps.flows.views import flows
 from apps.gateway import otlp
 from apps.gateway.access import developer
 from apps.gateway.examples import check_apps
+from apps.gateway.examples import evidence as demo_evidence
 from apps.gateway.live import live_traces
 from apps.gateway.returns import returns
 from apps.gateway.sessions import app_session
@@ -86,6 +87,7 @@ urlpatterns += [
     path("api/v1/returns", returns),
     path("api/v1/return-trials", trials),
     path("api/v1/examples", check_apps),
+    path("api/v1/examples/evidence/<slug:lesson>", demo_evidence),
     path("api/v1/live-traces", live_traces),
     path("api/v1/app-session", app_session),
     path("api/v1/sdk/<slug:operation>", sdk),

@@ -1,6 +1,7 @@
+import { CaptureReview } from "./CaptureReview";
 import { useRef, useState } from "react";
 import { ArrowUpRight, BookOpen, X } from "lucide-react";
-import { apps, appUrl, type Kind } from "../examples/contract";
+import { apps, appUrl } from "../examples/contract";
 
 const lessons = {
   invoice: {
@@ -35,7 +36,7 @@ const lessons = {
     steps: [
       [
         "Read the failed rule",
-        "Open FD-356 and look for No refund commitment. Run routing graph. Billing is a suggestion, not permission to refund.",
+        "Open FD-356 and look for No refund commitment. Run routing graph. Billing can review the request. The draft stays held.",
       ],
       [
         "Compare one change",
@@ -74,12 +75,38 @@ const lessons = {
       ],
     ],
   },
+  connect: {
+    id: "Developer hub",
+    title: "Connect a new app",
+    intro:
+      "Practice uses scripted replies. For real model calls, repeat these steps in the private workspace with hosted Gemini configured.",
+    steps: [
+      [
+        "Choose an agent",
+        "Publish a text agent in Agent studio or use the published Parcel support agent in Practice.",
+      ],
+      [
+        "Register the caller",
+        "Open Developer hub and register Parcel Desk in the test environment. Get the Python or Node starter kit.",
+      ],
+      [
+        "Keep the key on the server",
+        "Create an invocation key for the published version. Use RELAY_CLIENT_KEY in your local client. Never paste a Gemini key into this client.",
+      ],
+      [
+        "Run once and read back",
+        "Open Integration guide and download the n8n workflow. Configure Header Auth on both nodes. Run manually and inspect Client requests for a receipt read.",
+      ],
+    ],
+  },
 } as const;
+type Lesson = keyof typeof lessons;
 
 export function Guide() {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [kind, select] = useState<Kind>("invoice");
+  const [kind, select] = useState<Lesson>("invoice");
   const item = lessons[kind];
+  const [reviewing, review] = useState(false);
   return (
     <>
       <button
@@ -88,7 +115,12 @@ export function Guide() {
       >
         <BookOpen size={15} /> Guided demos
       </button>
-      <dialog ref={dialog} className="demo-guide" aria-labelledby="lesson-name">
+      <dialog
+        ref={dialog}
+        className={reviewing ? "demo-guide reviewing" : "demo-guide"}
+        onClose={() => review(false)}
+        aria-labelledby="lesson-name"
+      >
         <header>
           <b>Relay / Practice</b>
           <button
@@ -99,25 +131,46 @@ export function Guide() {
           </button>
         </header>
         <nav aria-label="Choose an example">
-          {(Object.keys(lessons) as Kind[]).map((k) => (
+          {(Object.keys(lessons) as Lesson[]).map((k) => (
             <button key={k} aria-pressed={kind === k} onClick={() => select(k)}>
-              {apps[k].short}
+              {k === "connect" ? "Connect" : apps[k].short}
             </button>
           ))}
         </nav>
-        <h2 id="lesson-name">{item.title}</h2>
-        <p>{item.intro}</p>
-        <ol>
-          {item.steps.map(([title, detail]) => (
-            <li key={title}>
-              <strong>{title}</strong>
-              <p>{detail}</p>
-            </li>
-          ))}
-        </ol>
+        <div className="guide-heading">
+          <h2 id="lesson-name">{item.title}</h2>
+          <button onClick={() => review(!reviewing)}>
+            {reviewing ? "Back to steps" : "Recheck Gemini runs"}
+          </button>
+        </div>
+        {reviewing ? (
+          <CaptureReview lesson={kind} key={kind} />
+        ) : (
+          <>
+            <p>{item.intro}</p>
+            <ol>
+              {item.steps.map(([title, detail]) => (
+                <li key={title}>
+                  <strong>{title}</strong>
+                  <p>{detail}</p>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
         <footer>
-          <small>Scripted AI · Local records persist between visits</small>
-          <a href={appUrl(kind, item.id)} target="_blank" rel="noreferrer">
+          <small>
+            {location.port === "11655"
+              ? "Temporary data · Cleared on exit"
+              : "Local data · Persists between visits"}
+          </small>
+          <a
+            href={
+              kind === "connect" ? "/?view=developer" : appUrl(kind, item.id)
+            }
+            target="_blank"
+            rel="noreferrer"
+          >
             Open {item.id} <ArrowUpRight />
           </a>
         </footer>

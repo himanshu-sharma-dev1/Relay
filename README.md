@@ -10,7 +10,21 @@
 
 **Would you pay a $275 invoice that adds up to $225?** A hosted Gemini judge gave the extraction 5/5. Relay blocked it. Follow the corrected version into a local ledger and see which attempt earned a receipt.
 
-[50-second Practice walkthrough](docs/hackathon/relay.mp4) · [Codex Evidence Pack](docs/hackathon/README.md) · [PDF](docs/hackathon/Relay-Evidence.pdf) · [Runnable release](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.2.0-hackathon) · [Hosted experiment](docs/hackathon/hosted.md)
+[![Relay showcase, four cases from an AI score to a checked outcome](docs/demos/showcase.jpg)](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4)
+
+**[Runnable release](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.3.0-showcase)** · [Watch the 12:33 film](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4) · [Searchable offline player](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Field-Guide.zip) · [Four walkthroughs](docs/demos/README.md) · [50-second preview](docs/hackathon/relay.mp4) · [Codex evidence](docs/hackathon/README.md)
+
+### Try it in one command
+
+Extract the [source ZIP](https://github.com/himanshu-sharma-dev1/Relay/archive/refs/tags/v0.3.0-showcase.zip) on macOS or Linux with **Python 3.12, uv, Node.js 22.17+ and npm**. In the extracted folder, run
+
+```sh
+bash "Relay Examples.command" --rehearse
+```
+
+Allow dependency downloads on first launch. In the paired browser choose **Guided demos → Invoices**. Select **Recheck Gemini runs** to reproduce the arithmetic failure offline. Choose **Back to steps**, open IV-275, correct the fictional source, inspect the revision, approve the return and collect it. **Ctrl+C** stops the rehearsal and discards its temporary records. No API key is needed. The other guided exercises cover a risky refund, a failed build and a new client using Python and n8n.
+
+**How to read the evidence.** Practice uses scripted AI and independent local applications. [Recorded hosted checks](docs/demos/README.md#what-to-run-before-presenting) used Gemini. In the [Python and n8n experiment](docs/demos/evidence/parcel.json), two judges scored the same response 4/5 and 5/5. The step after judging is to verify the result against the source and the receiving application.
 
 ## Follow a real request with scripted responses
 

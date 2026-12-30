@@ -9,4 +9,8 @@ if [[ ! -f frontend/dist/connected.html || ! -f "$index" || frontend/package-loc
 elif [[ -n "$(find frontend/src frontend/index.html frontend/connected.html frontend/vite.config.js examples/n8n-agent.json -newer "$index" -print -quit)" ]]; then
   npm --prefix frontend run build
 fi
-exec .venv/bin/python scripts/showcase.py --open
+# Double-click to reopen Practice, or pass a launcher option from a terminal.
+if [[ $# -eq 0 ]]; then
+  set -- --open
+fi
+exec .venv/bin/python scripts/showcase.py "$@"

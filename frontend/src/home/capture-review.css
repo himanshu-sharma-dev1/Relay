@@ -1,0 +1,137 @@
+.practice-bar .demo-guide.reviewing {
+  width: min(916px, 94vw);
+  max-height: 94dvh;
+  padding-block: 16px;
+}
+.demo-guide.reviewing nav {
+  margin-block: 10px;
+}
+.demo-guide .guide-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.demo-guide .capture-review {
+  margin-bottom: 18px;
+}
+.capture-review > p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.capture-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 8px;
+  margin: 16px 0 10px;
+}
+.demo-guide .capture-picker button {
+  display: grid;
+  justify-items: start;
+  justify-content: start;
+  text-align: left;
+  padding: 12px 14px;
+  gap: 0;
+}
+.capture-picker button small {
+  font-size: 12px;
+  font-weight: 530;
+}
+.capture-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  margin-block: 16px;
+}
+.capture-grid h3 {
+  font-size: 14px;
+  margin: 14px 0 8px;
+}
+.capture-grid h3:first-child {
+  margin-top: 0;
+}
+.capture-grid pre {
+  font: 500 12px/1.6 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--canvas);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  margin: 0 0 10px;
+}
+.capture-grid p,
+.capture-review > p {
+  font-size: 13px;
+}
+.capture-grid .capture-rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.capture-grid .capture-rule svg,
+.capture-grid .capture-rule strong {
+  color: var(--green);
+}
+.capture-grid .capture-rule strong {
+  margin-left: auto;
+}
+.capture-grid .capture-warn,
+.capture-grid .capture-warn svg,
+.capture-grid .capture-warn strong {
+  color: var(--amber);
+}
+@media (max-width: 680px) {
+  .capture-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .capture-grid pre {
+    font-size: 11px;
+  }
+  .capture-review .capture-picker button {
+    padding: 8px 12px;
+  }
+}
+
+.capture-answer {
+  border-left: 3px solid var(--strong);
+  background: var(--paper);
+  padding: 10px 14px;
+  line-height: 1.55;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.capture-answer div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--body);
+  padding: 3px 0;
+}
+.capture-answer div:last-child {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.capture-answer strong {
+  font: 500 14px var(--mono);
+}
+.capture-grid details {
+  margin-block: 10px;
+}
+.capture-grid summary {
+  cursor: pointer;
+  color: var(--lime);
+  font-size: 13px;
+}
+.capture-grid details pre {
+  margin-top: 8px;
+}

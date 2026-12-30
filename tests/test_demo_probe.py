@@ -35,3 +35,18 @@ class DemoProbeTests(TestCase):
             self.assertFalse(result["passed"])
             self.assertEqual(result["judge"], judge)
             self.assertEqual(result["trace"][0]["error"], None if judge else "503")
+
+    def test_hosted_run_explains_how_to_initialize_an_empty_profile(self):
+        from django.db import OperationalError
+
+        with (
+            patch("sys.argv", ["demo_probe", "--hosted", "--case", "invoice"]),
+            patch.object(demo_probe.live, "configure"),
+            patch("apps.investigations.providers.configured") as provider,
+            patch("apps.projects.observe.budget", side_effect=OperationalError("no table")),
+            patch.object(demo_probe, "run") as ask,
+        ):
+            provider.return_value.key = "fixture"
+            with self.assertRaisesRegex(SystemExit, "scripts/live.py --open"):
+                demo_probe.main()
+        ask.assert_not_called()

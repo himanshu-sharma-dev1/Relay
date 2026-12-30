@@ -171,6 +171,41 @@ try {
     );
     assert.equal(await guide.getByRole("listitem").count(), 4);
   }
+  await click(guide, "Connect");
+  assert.equal(
+    await link(guide, "Open Developer hub").getAttribute("href"),
+    "/?view=developer",
+  );
+  await guide.getByText(/Temporary data/).waitFor();
+  const beforeReplay = requests.length;
+  await click(guide, "Recheck Gemini runs");
+  for (const [lesson, count, proof] of [
+    ["Connect", 3, "identical replies"],
+    ["Support", 1, "invoice reference"],
+    ["DevOps", 3, "step 3"],
+    ["Invoices", 2, "Subtotal + tax = total"],
+  ]) {
+    await click(guide, lesson);
+    const review = guide.getByRole("region", { name: "Recorded Gemini runs" });
+    await review.waitFor();
+    assert.equal(await review.getByRole("button").count(), count);
+    assert((await review.innerText()).includes(proof));
+    if (lesson === "Invoices") {
+      await review.getByText("$50.00", { exact: true }).waitFor();
+      await review.locator("summary").click();
+      await review.getByText(/"total": 27500/).waitFor();
+      assert.match(await review.innerText(), /Judge 5\/5 · Rules fail/);
+      await review.getByRole("button").first().click();
+      await review.getByText(/HTTP 503/).waitFor();
+    }
+  }
+  await click(guide, "Back to steps");
+  assert.equal(requests.length, beforeReplay);
+
+  const practiceCookies = (await context.cookies(root)).map((c) => c.name);
+  assert(practiceCookies.includes("relay_rehearsal"));
+  assert(practiceCookies.includes("relay_rehearsal_csrf"));
+  assert(!practiceCookies.includes("relay_examples"));
   await owner.keyboard.press("Escape");
   await guide.waitFor({ state: "hidden" });
   await owner.locator(".aw-examples a").first().waitFor();

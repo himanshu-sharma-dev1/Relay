@@ -8,7 +8,9 @@ export function Practice() {
   return (
     <div className="practice-bar">
       <span>
-        <FlaskConical /> <b>Practice</b> · Scripted replies · Usage simulated
+        <FlaskConical />{" "}
+        <b>{location.port === "11655" ? "Practice · Rehearsal" : "Practice"}</b>{" "}
+        · Scripted replies · Usage simulated
       </span>
       <Guide />
       <a href={relay(1654, "home")}>
