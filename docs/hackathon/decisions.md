@@ -37,6 +37,8 @@ These are fixed regression cases, including one saved hosted result. They do not
 
 ## Where model judgment belongs
 
+[Follow an interrupted audit through its resumption and repeat the checks](effort.md). The same five tests run at the connector revision and at v0.4.0. A [follow-up experiment](effort.md#would-a-perfect-score-requirement-work) replaces the judge on nine saved answers and changes a correct route as a control.
+
 The development logs identify `gpt-6.3-astra` as the coding model. The following examples use local timestamps in India. The fit assessment is retrospective. The labels alone cannot establish who selected a setting or why.
 
 | Recorded setting | Work | What established the result |
