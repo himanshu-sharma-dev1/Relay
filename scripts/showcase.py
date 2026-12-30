@@ -251,7 +251,7 @@ def main():
     parser.add_argument(
         "--n8n-bin",
         type=Path,
-        help="Also check both manual exports with a local n8n CLI inside the disposable exercise.",
+        help="Also check four manual exports with a local n8n CLI inside the disposable exercise.",
     )
     args = parser.parse_args()
     if args.rehearse:

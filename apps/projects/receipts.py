@@ -47,5 +47,5 @@ def verified_read(key, data, history):
     elif not runs:
         state = "queued"
     else:
-        state = "ready" if runs[0].report["passed"] else "blocked"
+        state = "ready" if sources.eligible_for_return(runs[0], data) else "blocked"
     return state, result, runs

@@ -4,6 +4,8 @@
 
 Use the paired [Developer hub](http://127.0.0.1:1654/?view=developer) on the same machine. This is a private development API. The sample automation workspace on port 8765 has no access to private agent credentials.
 
+**Start here for existing applications** · [Compare your own JSON, export timings or send an n8n request](CONNECT_APP.md). Data checks use their own application-bound key. A check key cannot invoke an agent, send traces, sign in or authorize a write.
+
 ## Download a starter
 
 1. Open **Developer hub → Clients**, register your application and choose its environment. Select it to download the Python or Node starter. Each ZIP includes the SDK, a command, a README and a configuration containing the local port, application ID and practice flag. Keys, request history and names never enter the archive.

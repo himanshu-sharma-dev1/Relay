@@ -13,6 +13,7 @@ from apps.projects.sources import check
 
 from .activity import visible_invocations
 from .applications import portfolio
+from .data_checks import link_latest
 from .models import ExternalTrace, TraceChange
 from .telemetry import present
 
@@ -143,5 +144,5 @@ def live_traces(request):
         ],
     }
     if changed or "after" not in params or params.get("hours"):
-        result.update(items=items, total=total, applications=portfolio(ws))
+        result.update(items=link_latest(ws, items), total=total, applications=portfolio(ws))
     return Response(result)

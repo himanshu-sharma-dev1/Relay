@@ -94,7 +94,7 @@ export type Workspace = Context & {
   evidence?: {
     provider: string;
     configured: boolean;
-    keys: { invoke: number; ingest: number };
+    keys: { invoke: number; ingest: number; check: number };
     builds: RecordCount;
     requests: RecordCount;
     traces: RecordCount;

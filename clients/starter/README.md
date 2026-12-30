@@ -2,6 +2,12 @@
 
 Use this on the machine running Relay. This copy connects to application {{application}} at 127.0.0.1 on port {{port}}. {{profile}}
 
+## Check facts from an existing app
+
+In **Developer hub → Connect app**, choose **Data checks** and select this application. Create a key and set `RELAY_CHECK_KEY` in the server environment. Extract the starter. Run `{{cmd}} check` from the extracted folder. The two fictional seat numbers disagree. You should see `hold` with the field `seat` marked `changed`. Follow the printed link in the paired browser. This path needs no model or trace credentials.
+
+Replace the two objects with your reference and output. Supply a stable request ID without personal details. Relay retains field names and verdicts. Never put customer details in labels or identifiers. Keep the key out of source control.
+
 ## Send a trace
 
 1. Extract the archive into its own folder. Keep the included SDK beside the script. Use {{runtime}}. No package installation is needed for the example.

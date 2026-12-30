@@ -54,3 +54,14 @@ class DemoEvidenceTests(SimpleTestCase):
             self.assertEqual(self.client.post(url).status_code, 405)
             with patch("apps.gateway.examples.replay", side_effect=FileNotFoundError):
                 self.assertEqual(self.client.get(url).status_code, 503)
+
+    def test_invoice_challenge_access_and_missing_files(self):
+        url = "/examples/invoice-review"
+        self.assertIn(self.client.get(url).status_code, (401, 403))
+        with patch("apps.gateway.examples.owner"), override_settings(RELAY_EXAMPLES=False):
+            self.assertEqual(self.client.get(url).status_code, 404)
+        with patch("apps.gateway.examples.owner"), override_settings(RELAY_EXAMPLES=True):
+            self.assertEqual(self.client.post(url).status_code, 405)
+            self.assertContains(self.client.get(url), "Try a timed review")
+            with patch("apps.gateway.examples.render", side_effect=OSError):
+                self.assertEqual(self.client.get(url).status_code, 503)

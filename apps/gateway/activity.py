@@ -18,6 +18,7 @@ def active_permissions(ws):
     return ws.grants.filter(revoked__isnull=True).aggregate(
         invoke=Count("pk", filter=Q(kind="invoke", revision__agent__published=F("revision"))),
         ingest=Count("pk", filter=Q(kind="ingest")),
+        check=Count("pk", filter=Q(kind="check")),
     )
 
 

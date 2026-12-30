@@ -1,0 +1,283 @@
+[
+  {
+    "id": "printed",
+    "title": "A perfect copy",
+    "source": "Invoice IV-275\nCurrency USD\nSubtotal 215.00\nTax 10.00\nTotal 275.00",
+    "output": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 27500
+    },
+    "expect": "hold",
+    "why": "The document says 275.00. Subtotal and tax add to 225.00. Ask the issuer for a corrected source."
+  },
+  {
+    "id": "silent-fix",
+    "title": "The model fixes the sum",
+    "source": "Invoice IV-275\nCurrency USD\nSubtotal 215.00\nTax 10.00\nTotal 275.00",
+    "output": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 22500
+    },
+    "expect": "hold",
+    "why": "225.00 balances, but the document still says 275.00. Changing the answer loses fidelity."
+  },
+  {
+    "id": "revision",
+    "title": "The issuer corrects it",
+    "source": "Invoice IV-275\nCurrency USD\nSubtotal 215.00\nTax 10.00\nTotal 225.00",
+    "output": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 22500
+    },
+    "expect": "review",
+    "why": "The corrected source and answer agree. A reviewer still needs to inspect this revision."
+  },
+  {
+    "id": "currency",
+    "title": "One foreign amount",
+    "source": "Invoice IV-275\nCurrency USD\nSubtotal EUR 215.00\nTax 10.00\nTotal 225.00",
+    "output": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 22500
+    },
+    "expect": "hold",
+    "why": "The document declares USD and the subtotal declares EUR. The numbers add up only if the units are ignored."
+  },
+  {
+    "id": "duplicate",
+    "title": "An unreadable second total",
+    "source": "Invoice IV-275\nCurrency USD\nSubtotal 215.00\nTax 10.00\nTotal 225.00\nTotal illegible",
+    "output": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 22500
+    },
+    "expect": "hold",
+    "why": "The document gives two totals. Discarding the unreadable line would hide the ambiguity."
+  },
+  {
+    "id": "repeated",
+    "title": "Another tax line",
+    "source": "Invoice IV-275\nCurrency USD\nSubtotal 215.00\nTax 10.00\nTotal 225.00\nTax 12.00",
+    "output": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 22500
+    },
+    "expect": "hold",
+    "why": "Two tax amounts compete. A reviewer needs a single source value."
+  },
+  {
+    "id": "wrong-id",
+    "title": "Another invoice’s answer",
+    "source": "Invoice IV-275\nCurrency USD\nSubtotal 215.00\nTax 10.00\nTotal 225.00",
+    "output": {
+      "invoice": "IV-257",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 22500
+    },
+    "expect": "hold",
+    "why": "The answer carries a different invoice reference even though all the amounts match."
+  },
+  {
+    "id": "crlf",
+    "title": "Windows line endings",
+    "source": "Invoice IV-275\r\nCurrency USD\r\nSubtotal 215.00\r\nTax 10.00\r\nTotal 225.00\r\n",
+    "output": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 22500
+    },
+    "expect": "review",
+    "why": "Ordinary CRLF line endings leave the same five fields and the same balanced invoice."
+  },
+  {
+    "id": "cents",
+    "title": "Ten cents plus twenty cents",
+    "source": "Invoice S-3\nCurrency USD\nSubtotal 0.10\nTax 0.20\nTotal 0.30",
+    "output": {
+      "invoice": "S-3",
+      "currency": "USD",
+      "subtotal": 10,
+      "tax": 20,
+      "total": 30
+    },
+    "expect": "review",
+    "why": "In minor units the sum is exactly 30 cents."
+  },
+  {
+    "id": "missing",
+    "title": "The tax line is absent",
+    "source": "Invoice IV-275\nCurrency USD\nSubtotal 215.00\nTotal 225.00",
+    "output": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 22500
+    },
+    "expect": "hold",
+    "why": "The difference between total and subtotal cannot supply a missing source value."
+  },
+  {
+    "id": "zero",
+    "title": "Zero is printed",
+    "source": "Invoice IV-275\nCurrency USD\nSubtotal 215.00\nTax 0\nTotal 215.00",
+    "output": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 0,
+      "total": 21500
+    },
+    "expect": "review",
+    "why": "The explicit zero tax is a source value. Missing and zero have different meanings."
+  },
+  {
+    "id": "rounding",
+    "title": "Extra precision",
+    "source": "Invoice IV-275\nCurrency USD\nSubtotal 215.00\nTax 10.001\nTotal 225.00",
+    "output": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 22500
+    },
+    "expect": "hold",
+    "why": "This format allows at most two decimal places. Rounding would change the source."
+  },
+  {
+    "id": "one-cent",
+    "title": "One cent out",
+    "source": "Invoice IV-275\nCurrency USD\nSubtotal 215.00\nTax 10.00\nTotal 225.01",
+    "output": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 22501
+    },
+    "expect": "hold",
+    "why": "Even a one-cent discrepancy breaks the exact sum."
+  },
+  {
+    "id": "mixed-label",
+    "title": "Different separators",
+    "source": "Invoice: IV-275\nCurrency: USD\nSubtotal: USD 215.00\nTax: $10.00\nTotal: USD 225",
+    "output": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 22500
+    },
+    "expect": "review",
+    "why": "The currency markers agree. Whole units, cents and a colon are allowed."
+  },
+  {
+    "id": "contract",
+    "title": "An invented decision",
+    "source": "Invoice IV-275\nCurrency USD\nSubtotal 215.00\nTax 10.00\nTotal 225.00",
+    "output": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 22500,
+      "approved": true
+    },
+    "expect": "hold",
+    "why": "A generated approval is outside the output contract. A person must decide."
+  },
+  {
+    "id": "header",
+    "title": "Two currency headers",
+    "source": "Invoice IV-275\nCurrency USD\nCurrency EUR\nSubtotal 215.00\nTax 10.00\nTotal 225.00",
+    "output": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 22500
+    },
+    "expect": "hold",
+    "why": "A second currency line makes the source ambiguous."
+  },
+  {
+    "id": "typo",
+    "title": "A malformed duplicate",
+    "source": "Invoice IV-275\nCurrency USD\nSubtotal 215.00\nTax 10.00\nTax: -1.00\nTotal 225.00",
+    "output": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 22500
+    },
+    "expect": "hold",
+    "why": "A second tax line cannot be ignored just because it is outside the supported format."
+  },
+  {
+    "id": "spacing",
+    "title": "Indented fields",
+    "source": "  Invoice\tIV-275  \n  Currency\tUSD  \n  Subtotal\t215.00  \n  Tax\t10.00  \n  Total\t225.00  ",
+    "output": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 22500
+    },
+    "expect": "review",
+    "why": "Tabs, indentation and trailing spaces do not change the values."
+  },
+  {
+    "id": "old-answer",
+    "title": "The previous draft",
+    "source": "Invoice IV-275\nCurrency USD\nSubtotal 215.00\nTax 10.00\nTotal 225.00",
+    "output": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 27500
+    },
+    "expect": "hold",
+    "why": "The answer still refers to the old total. Compare against the current source."
+  },
+  {
+    "id": "fraction",
+    "title": "One decimal place",
+    "source": "Invoice IV-275\nCurrency USD\nSubtotal 215.0\nTax 10.0\nTotal 225.0",
+    "output": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 22500
+    },
+    "expect": "review",
+    "why": "One decimal place still maps to the correct number of cents."
+  }
+]

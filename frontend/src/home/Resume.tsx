@@ -50,7 +50,7 @@ export default function Resume({
       </button>
       <button
         onClick={() =>
-          desk.jump("developer", t.invocations ? "requests" : "guide")
+          desk.jump("developer", t.invocations ? "requests" : "connect")
         }
       >
         <PlugZap />

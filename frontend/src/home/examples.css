@@ -163,3 +163,12 @@
   color: var(--lime);
   border-color: var(--accent-line);
 }
+
+.practice-bar .demo-guide .invoice-review-link {
+  display: inline-flex;
+  color: var(--lime);
+  font-weight: 650;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}

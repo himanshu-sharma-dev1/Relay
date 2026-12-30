@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Invoice challenge · Relay</title>
+<style>/* REVIEW_CSS */</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg aria-hidden="true" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#c2f96a"/><path d="M6 21h6l6-11h13l-5 9h-6l-6 11H7m22-7 4 7h-8l-4-7zM9 15h4l3-5H9z" fill="#14200c"/></svg>Relay <span>Invoice challenge</span></div>
+  <div class="row" id="tools"><button id="browse">Explore cases</button><button id="test">Try a timed review</button></div>
+</header>
+<main>
+  <section id="intro" hidden>
+    <small>Operator trial / 8 decisions</small>
+    <h1>What would you hold?</h1>
+    <p>Compare each source with the proposed extraction. Send it to review only if all five fields match, every value is unambiguous, currency labels agree and the amounts balance. Otherwise choose Hold.</p>
+    <p>Each set includes four decisions on your own and four with Relay. Results appear after all eight. Choose A for the first participant and B for the next. Use one order per person before exploring the cases.</p>
+    <div class="row"><button id="orderA" class="primary">Start A · Manual first</button><button id="orderB">Start B · Relay first</button></div>
+    <p class="note">Elapsed time includes breaks. Choices stay in this tab until you download the result. There is no server submission. These fictional examples cannot move money.</p>
+  </section>
+  <section id="work">
+    <div class="row between head">
+      <div><small id="counter"></small><h1 id="title" tabindex="-1">Invoice challenge</h1></div>
+      <div class="row" id="picker"><select aria-label="Choose an invoice case" id="jump"></select><button id="prev" aria-label="Previous case">←</button><button id="next" aria-label="Next case">→</button></div>
+      <button id="stop" hidden>End trial</button>
+    </div>
+    <section class="cards">
+      <article class="paper">
+        <small>01 / Original document</small>
+        <pre id="raw"></pre>
+        <div class="fine"><span id="lines"></span><span>Fictional source</span></div>
+      </article>
+      <article class="output">
+        <small>02 / Proposed extraction</small>
+        <dl id="fields"></dl>
+        <div class="fine" id="origin"></div>
+      </article>
+      <article id="verdict">
+        <small>03 / Relay checks</small>
+        <h2 id="state"></h2>
+        <div id="rules"></div>
+      </article>
+    </section>
+    <div id="lesson" class="conclusion">
+      <div><small id="match"></small><p id="why" aria-live="polite"></p></div>
+      <button id="follow" class="primary"></button>
+    </div>
+    <div id="choices" class="conclusion" hidden>
+      <div><small>Your decision</small><p id="hint">Is the answer supported and internally consistent?</p></div>
+      <div class="row"><button id="hold">Hold</button><button id="review" class="primary">Send to review</button></div>
+    </div>
+    <details id="method"><summary>How this works</summary>
+      <p>One captured Gemini answer and 19 constructed variations use the same Python checks as Relay. This page displays results calculated when the file was opened through Practice or generated from source. Switching examples makes no API call.</p>
+      <p id="metrics"></p>
+      <p>Reproduce the checks from the source folder with <code>python3 scripts/check_invoices.py</code>. Compare a local plain-text invoice and a JSON extraction with <code>python3 scripts/check_invoices.py --check invoice.txt output.json</code>.</p>
+    </details>
+  </section>
+  <section id="results" hidden>
+    <small>Review complete / Eight decisions</small>
+    <h1 tabindex="-1" id="resultTitle">Your decisions</h1>
+    <div id="scores"></div>
+    <p>These are your decisions on eight different examples. Familiarity and case difficulty can affect the times. Use another participant with the opposite order before drawing conclusions.</p>
+    <div class="row"><button class="primary" id="download">Save anonymous results</button><button id="again">Explore all cases</button></div>
+    <details><summary>Inspect your decisions</summary><div id="answers"></div></details>
+  </section>
+</main>
+<footer>Offline exercise · No contact details or credentials needed · Review never authorizes payment</footer>
+<noscript>Enable JavaScript to explore cases or run the Python check from the source folder.</noscript>
+<script type="application/json" id="data">REVIEW_DATA</script>
+<script>/* REVIEW_JS */</script>
+</body></html>

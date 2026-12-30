@@ -8,6 +8,8 @@ export type Application = {
   first_request?: string;
   first_trace?: string;
   first_read?: string;
+  first_check?: string;
+  last_check?: number;
 };
 export type LinkContext = {
   application: number | null;
@@ -21,7 +23,7 @@ export type Access = {
   records: number;
   id: number;
   name: string;
-  kind: "ingest" | "invoke";
+  kind: "ingest" | "invoke" | "check";
   agent: string | null;
   version: number | null;
   revision: number | null;
@@ -32,6 +34,7 @@ export type Access = {
   created: string;
 };
 export type External = LinkContext & {
+  check?: Pick<import("./checks").DataCheck, "state" | "id">;
   invocation: number | null;
   run: number | null;
   reads: number;
@@ -111,6 +114,7 @@ export type Connections = {
 };
 export const paths = [
   "status",
+  "check",
   "invoke",
   "receipt",
   "traces",
@@ -122,6 +126,11 @@ export const base = location.origin + "/api/v1/sdk/";
 export const opBody = (op: Op) =>
   ({
     status: {},
+    check: {
+      request_id: "booking-" + crypto.randomUUID(),
+      reference: { seat: "12A", fare_cents: 17900, cabin: "economy" },
+      output: { seat: "4C", fare_cents: 17900, upgrade: "free" },
+    },
     invoke: {
       request_id: "ask-" + crypto.randomUUID(),
       text: "My parcel arrived damaged. How do I report it?",

@@ -148,6 +148,16 @@ export function Guide() {
         ) : (
           <>
             <p>{item.intro}</p>
+            {kind === "invoice" && (
+              <a
+                className="invoice-review-link"
+                href="/examples/invoice-review"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Try 20 invoice cases <ArrowUpRight size={15} />
+              </a>
+            )}
             <ol>
               {item.steps.map(([title, detail]) => (
                 <li key={title}>

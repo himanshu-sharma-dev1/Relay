@@ -8,6 +8,23 @@ const runtimes = {
   python: { label: "Python", runtime: "3.10+", command: "python3 start.py" },
   node: { label: "Node.js", runtime: "22+", command: "node start.mjs" },
 };
+export async function downloadStarter(
+  appId: number,
+  language: keyof typeof runtimes,
+) {
+  const response = await request(
+    "developer/starter?application=" + appId + "&language=" + language,
+  );
+  if (!response.headers.get("Content-Type")?.includes("application/zip"))
+    throw Error("Check the workspace connection and try again.");
+  const a = document.createElement("a");
+  const url = URL.createObjectURL(await response.blob());
+  a.href = url;
+  a.download = "relay-" + language + "-" + appId + ".zip";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
 export default function StarterKit({ app, clients, practice }: Props) {
   const [language, pick] = useState<keyof typeof runtimes>("python");
   const [busy, mark] = useState(false);
@@ -21,17 +38,7 @@ export default function StarterKit({ app, clients, practice }: Props) {
     fail("");
     setDone(false);
     try {
-      const response = await request(
-        "developer/starter?application=" + app.id + "&language=" + language,
-      );
-      if (!response.headers.get("Content-Type")?.includes("application/zip"))
-        throw Error("Check the workspace connection and try again.");
-      const a = document.createElement("a");
-      const url = URL.createObjectURL(await response.blob());
-      a.href = url;
-      a.download = "relay-" + language + "-" + app.id + ".zip";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      await downloadStarter(app.id, language);
       setDone(true);
     } catch (e) {
       fail(e instanceof Error ? e.message : "Could not download the kit.");

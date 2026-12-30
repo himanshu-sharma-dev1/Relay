@@ -31,6 +31,9 @@ def exercise(home, keys, environment):
             "revision": version.id,
         },
     ).data
+    comparison = access.issue(
+        ws, {"application": app.id, "name": "Temporary check", "kind": "check"}
+    ).data
     session = Session()
     for lang, command in [
         ("python", [sys.executable, "start.py"]),
@@ -59,6 +62,7 @@ def exercise(home, keys, environment):
                         environment,
                         RELAY_TRACE_KEY=keys[trace]["ingest"],
                         RELAY_CLIENT_KEY=grant["secret"],
+                        RELAY_CHECK_KEY=comparison["secret"],
                     ),
                     text=True,
                     capture_output=True,
@@ -75,6 +79,9 @@ def exercise(home, keys, environment):
                 return [json.loads(line) for line in result.stdout.splitlines()]
 
             before = ws.project_runs.count()
+            result = run("check", "booking-" + lang)
+            if result[0]["fields"] != {"seat": "changed"} or result[0]["state"] != "hold":
+                raise RuntimeError("The wrong seat should have been held.")
             run("trace", trace="invoice", fail=True)
             run("invoke", "too-long-" + lang, fail=True, text="valid" + " " * 6000 + "more")
             trace = run("trace")
@@ -97,10 +104,44 @@ def exercise(home, keys, environment):
             ):
                 raise RuntimeError("Receipt, trace or replay did not match.")
             print(
-                f"Starter · {lang} trace, scripted invocation, read, replay and scope rejection passed",
+                f"Starter · {lang} data check, trace, scripted invocation, read, replay and scope rejection passed",
                 flush=True,
             )
     exercise_parcel(ws, grant, environment)
+    exercise_booking(ws, environment)
+
+
+def exercise_booking(ws, environment):
+    app = ws.client_apps.get(name="FlightDesk")
+    grant = access.issue(
+        ws, {"application": app.id, "kind": "check", "name": "FlightDesk fixture"}
+    ).data
+    trace = access.issue(
+        ws, {"application": app.id, "kind": "ingest", "name": "FlightDesk timings"}
+    ).data
+    before = ws.project_runs.count()
+    for options, state in [([], "reported_match"), (["--drift", "--trace"], "reported_mismatch")]:
+        result = subprocess.run(
+            [sys.executable, "examples/flightdesk.py", *options],
+            cwd=Path(__file__).resolve().parents[1],
+            env=dict(
+                environment,
+                RELAY_PORT="11655",
+                RELAY_CHECK_KEY=grant["secret"],
+                RELAY_TRACE_KEY=trace["secret"],
+            ),
+            capture_output=True,
+            timeout=20,
+            text=True,
+        )
+        if result.returncode or state not in result.stdout or ws.project_runs.count() != before:
+            raise RuntimeError(f"Expected the booking app to return {state} without a model call.")
+    if ws.grants.get(pk=trace["id"]).traces.get().datacheck_set.count() != 2:
+        raise RuntimeError("Both checks should be linked to the source lookup.")
+    print(
+        "FlightDesk · held before write, SQLite match, altered seat after write and linked trace",
+        flush=True,
+    )
 
 
 def exercise_parcel(ws, grant, environment):

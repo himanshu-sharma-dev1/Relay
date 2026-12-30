@@ -105,6 +105,18 @@ export class RelayClient {
       correlation_id,
     });
   }
+  check(reference, output, requestId, { observed, trace } = {}) {
+    return this.#post("check", {
+      request_id: id(requestId),
+      reference,
+      output,
+      observed,
+      trace,
+    });
+  }
+  checkResult(requestId) {
+    return this.#post("check", { request_id: id(requestId) });
+  }
   queue(requestId, input) {
     return this.#post("workflow", { request_id: id(requestId), input });
   }

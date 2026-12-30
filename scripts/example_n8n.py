@@ -1,4 +1,4 @@
-"""Check the two actual downloads in an isolated local n8n CLI with disposable credentials."""
+"""Check four actual downloads in an isolated local n8n CLI with disposable credentials."""
 
 import json
 import subprocess
@@ -58,9 +58,16 @@ def exercise_n8n(home, binary, env):
             "revision": ws.custom_agents.get(name="Parcel support").published_id,
         },
     ).data
+    app = ws.client_apps.get(name="FlightDesk")
+    checker, tracer = (
+        access.issue(ws, {"application": app.id, "kind": kind, "name": "n8n · " + kind}).data
+        for kind in ("check", "ingest")
+    )
     credentials = []
     workflows = []
     for name, secret, expected in (
+        ("check", checker["secret"], ["sdk/check"]),
+        ("traces", tracer["secret"], ["sdk/traces"]),
         ("intake", trigger["secret"], ["workflows/intake"]),
         ("agent", key["secret"], ["sdk/invoke", "sdk/receipt"]),
     ):
@@ -94,8 +101,20 @@ def exercise_n8n(home, binary, env):
     path = work / "flows.json"
     path.write_text(json.dumps(workflows))
     cli("import:workflow", "--input=" + str(path))
-    print("n8n · imported both inactive workflows in an isolated local profile", flush=True)
+    print("n8n · imported four inactive workflows in an isolated local profile", flush=True)
     before = ws.project_runs.count()
+    cli("execute", "--id=RelayExportcheck")
+    result = ws.grants.get(pk=checker["id"]).data_checks.get()
+    if (
+        result.fields
+        != {"seat": "changed", "fare_cents": "match", "cabin": "missing", "upgrade": "extra"}
+        or result.observed is not None
+    ):
+        raise RuntimeError("Unexpected n8n comparison.")
+    cli("execute", "--id=RelayExporttraces")
+    if ws.grants.get(pk=tracer["id"]).traces.get().payload["ms"] != 15:
+        raise RuntimeError("The n8n trace was not received.")
+    print("n8n · held the incorrect booking and posted a trace without inference", flush=True)
     cli("execute", "--id=RelayExportintake")
     queued = edition.executions.get(trigger_id=trigger["id"])
     if (

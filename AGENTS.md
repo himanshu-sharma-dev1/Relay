@@ -28,6 +28,7 @@ Use [the release guide](docs/RELEASE.md) and [the runbook](docs/RUNBOOK.md) for 
 - Check explicit input inspection, same-input comparison, stale source rejection, missing token usage, provider failure and conflicting returns. Judge scores are advisory. Keep the intentionally inconsistent invoice blocked even when extraction is perfect.
 - Preserve the walkthrough as a read-only guide. Exercise connected sources and the empty starter. A navigation step must never submit a prompt, run a workflow, publish an agent or change a receipt.
 - When a feature adds a screen, cover its entry, its failure state and how to reach the underlying record. Keep usage estimates tied to original model runs. Rescoring must not add spend or overwrite earlier labels.
+- Run the field comparison against the same reference in preview and in the SDK. Keep submitted values out of the check history. An app-reported read is never an independent receipt. Verify new examples with a fresh app, a wrong field and a working correction.
 - Preserve the four project stages and avoid adding a new destination until it has an independent verification path. Prefer an end-to-end example with a proven receipt to a disconnected settings panel.
 
 ## Design and accessibility

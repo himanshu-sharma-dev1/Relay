@@ -115,6 +115,25 @@ class DeskTests(PersonalCase):
         source.write_text(json.dumps({**body, "text": "A new message."}))
         self.assertEqual(self.client.get(ROOT + "fielddesk?key=" + key).json()["state"], "conflict")
 
+    @patch("apps.projects.runtime.structured")
+    def test_fielddesk_rechecks_undelivered_legacy_invoices(self, model):
+        text = "Invoice Z-2\nCurrency USD\nSubtotal EUR 99\nTax 1\nTotal 100"
+        key = self.post("fielddesk", "submit", project="invoice", text=text).json()["id"]
+        answer = {"invoice": "Z-2", "currency": "USD", "subtotal": 9900, "tax": 100, "total": 10000}
+        model.return_value = (answer, {})
+        opts = {"project": "invoice", "key": key}
+        sig = self.post("projects", "inspect", **opts).json()["signature"]
+        with patch(
+            "apps.projects.runtime.verify_output", return_value=(answer, {"Currency": True})
+        ):
+            run = self.post("projects", "run", signature=sig, **opts).json()
+        self.assertTrue(run["passed"])
+        self.assertEqual(self.client.get(ROOT + "fielddesk?key=" + key).json()["state"], "blocked")
+        decision = self.post("projects", "return", id=run["id"], confirmed=True)
+        self.assertEqual(decision.status_code, 400)
+        self.assertFalse((self.root / (key + ".result")).exists())
+        model.assert_called_once()
+
     def test_cli_sync_readback_and_workspace_boundaries(self):
         path = self.root / "local.json"
         path.write_text(json.dumps({"project": "invoice", "text": "Invoice 5"}))

@@ -10,9 +10,9 @@ from apps.builds.views import builds
 from apps.connectors.diagnostics import diagnose
 from apps.console import imports, overview, plugins, pulse, studio, views
 from apps.flows.views import flows
-from apps.gateway import otlp
+from apps.gateway import data_checks, otlp
 from apps.gateway.access import developer
-from apps.gateway.examples import check_apps
+from apps.gateway.examples import check_apps, invoice_review
 from apps.gateway.examples import evidence as demo_evidence
 from apps.gateway.live import live_traces
 from apps.gateway.returns import returns
@@ -83,10 +83,12 @@ urlpatterns += [
     path("api/v1/pipelines", pipelines),
     path("api/v1/traces", traces),
     path("api/v1/developer", developer),
+    path("api/v1/developer/checks", data_checks.history),
     path("api/v1/developer/starter", download_starter),
     path("api/v1/returns", returns),
     path("api/v1/return-trials", trials),
     path("api/v1/examples", check_apps),
+    path("examples/invoice-review", invoice_review),
     path("api/v1/examples/evidence/<slug:lesson>", demo_evidence),
     path("api/v1/live-traces", live_traces),
     path("api/v1/app-session", app_session),

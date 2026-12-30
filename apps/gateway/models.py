@@ -112,3 +112,22 @@ class ReturnRead(models.Model):
     state = models.CharField(max_length=16)
     evidence = models.JSONField()
     created = models.DateTimeField(auto_now_add=True)
+
+
+class DataCheck(models.Model):
+    """Field verdicts only. Raw reference, output and destination values are transient."""
+
+    grant = models.ForeignKey(Grant, on_delete=models.CASCADE, related_name="data_checks")
+    request_id = models.CharField(max_length=96)
+    trace = models.ForeignKey(ExternalTrace, null=True, on_delete=models.SET_NULL)
+    fingerprint = models.CharField(max_length=64)
+    fields = models.JSONField()
+    observed = models.JSONField(null=True)
+    observation_digest = models.CharField(max_length=64, default="")
+    created = models.DateTimeField(auto_now_add=True)
+    reported = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["grant", "request_id"], name="data_check_per_grant")
+        ]

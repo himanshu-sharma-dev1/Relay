@@ -14,7 +14,11 @@ CONFIG = json.loads(Path(__file__).with_name("relay.json").read_text())
 
 
 def connect(kind):
-    variable = "RELAY_TRACE_KEY" if kind == "ingest" else "RELAY_CLIENT_KEY"
+    variable = {
+        "check": "RELAY_CHECK_KEY",
+        "ingest": "RELAY_TRACE_KEY",
+        "invoke": "RELAY_CLIENT_KEY",
+    }[kind]
     key = os.getenv(variable)
     if not key:
         raise SystemExit(f"Set {variable} in the server environment.")
@@ -35,7 +39,9 @@ def report(data):
 
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["trace", "invoke", "receipt"], default="trace", nargs="?")
+    parser.add_argument(
+        "mode", choices=["trace", "invoke", "receipt", "check"], default="trace", nargs="?"
+    )
     parser.add_argument("request_id", nargs="?")
     args = parser.parse_args()
     key = args.request_id or "sample-" + uuid4().hex
@@ -44,6 +50,13 @@ def run():
     ):
         raise SystemExit("Supply a stable, non-sensitive request ID.")
     base = f"http://127.0.0.1:{CONFIG['port']}/?view="
+    if args.mode == "check":
+        client = connect("check")
+        # Replace these records with trusted fields and the result of your own app.
+        result = client.check({"seat": "12A"}, {"seat": "4C"}, request_id=key)
+        report(result)
+        report({"history": base + "developer&focus=checks-" + str(CONFIG["application"])})
+        return
     if args.mode == "receipt":
         result = connect("invoke").receipt(key)
         report({"run": result["run_id"], "passed": result["passed"], "receipt_read": True})

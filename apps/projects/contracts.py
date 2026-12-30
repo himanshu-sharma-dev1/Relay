@@ -1,7 +1,8 @@
 """Independent checks remain authoritative even when the judge likes an answer."""
 
 import re
-from decimal import Decimal
+
+from .invoices import invoice_fields, verify_invoice
 
 PROMPTS = {
     "assistant": "Answer the question concisely using the provided context. State what is missing rather than guessing.",
@@ -53,27 +54,6 @@ def failed_step(context):
     )
 
 
-def invoice_fields(text):
-    def field(label):
-        entries = re.findall(r"(?im)^\s*" + label + r"[\s:#-]+([^\s]+)[ \t]*$", text)
-        return entries[0] if len(entries) == 1 else None
-
-    def amount(label):
-        entries = re.findall(
-            r"(?im)^[ \t]*"
-            + label
-            + r"[ :\t]+(?:[A-Z]{3} )?[$]?([0-9]{1,11}(?:\.[0-9]{1,2})?)[ \t]*$",
-            text,
-        )
-        return int(Decimal(entries[0]) * 100) if len(entries) == 1 else None
-
-    return {
-        "invoice": field("invoice"),
-        "currency": field("currency"),
-        **{k: amount(k) for k in ("subtotal", "tax", "total")},
-    }
-
-
 def suggested_checks(project, data):
     # Derive editable labels from the source, never from an agent's answer.
     if project == "support":
@@ -117,20 +97,7 @@ def check_result(project, context, out):
             "Draft present": string("reply"),
             "Specific policy found": ref != "general",
         }
-    text = context["text"]
-    values = [out.get(k) for k in ("subtotal", "tax", "total")]
-    valid = all(type(v) is int and 0 <= v <= 10**12 for v in values)
-
-    printed = invoice_fields(text)
-    return {
-        "Invoice ID": string("invoice") and printed["invoice"] == out["invoice"],
-        "Currency": string("currency")
-        and bool(re.fullmatch("[A-Z]{3}", out["currency"]))
-        and printed["currency"] == out["currency"],
-        "Printed amounts": valid
-        and all(printed[k] == v for k, v in zip(("subtotal", "tax", "total"), values, strict=True)),
-        "Subtotal + tax = total": valid and values[0] + values[1] == values[2],
-    }
+    return verify_invoice(context["text"], out)
 
 
 KEYS = {

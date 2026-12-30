@@ -277,6 +277,21 @@ def local_tools(ws):
             "configured" if calls else "available",
         ),
         entry(
+            "check",
+            "Data checks",
+            "Verification",
+            (
+                f"Compare supplied JSON fields before a write. {permissions['check']} active check keys.",
+                [],
+                [
+                    "Use Connect an app in the workspace and choose Data checks.",
+                    "Register your service, save the one-time key and try a booking check.",
+                    "Send your reference, output and optional app read. Only a dedicated reader can verify a destination independently.",
+                ],
+            ),
+            "configured" if permissions["check"] else "available",
+        ),
+        entry(
             "otel",
             "OpenTelemetry",
             "Tracing",

@@ -61,7 +61,7 @@ class GatewayTests(PersonalCase):
         linked = viewed["links"][str(result["run_id"])]["invocation"]
         self.assertEqual(linked, summary["id"])
         evidence = self.client.get(ROOT + "workspace?evidence=1").json()["evidence"]
-        self.assertEqual(evidence["keys"], {"invoke": 1, "ingest": 0})
+        self.assertEqual(evidence["keys"], {"invoke": 1, "ingest": 0, "check": 0})
         self.assertEqual(evidence["requests"]["total"], 1)
         self.assertEqual(evidence["runs"]["total"], 1)
         self.assertNotIn("Hello", str(evidence))

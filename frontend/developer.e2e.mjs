@@ -6,7 +6,14 @@ export async function testClients({ page, button, sizes }) {
   await button("Register application").click();
   await page.getByLabel("Application name").fill("Parcel service");
   await button("Save application").click();
-  await page.getByText(/0 active keys\. Use an invocation/).waitFor();
+  await page.getByText(/App #\d+ · 0 active keys/).waitFor();
+  assert.equal(
+    await page
+      .getByLabel("Application and environment")
+      .locator("option:checked")
+      .textContent(),
+    "Parcel service · development",
+  );
   await page.getByLabel("Client name").fill("Triage app");
   await page
     .getByRole("combobox", { name: /Permission/ })

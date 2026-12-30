@@ -1,5 +1,6 @@
 /** Run via scripts/showcase.py --exercise in a disposable practice workspace. */
 import { chromium } from "playwright";
+import { checkApplication } from "./checks.e2e.mjs";
 import { exchange } from "./exchange.e2e.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
@@ -171,6 +172,28 @@ try {
     );
     assert.equal(await guide.getByRole("listitem").count(), 4);
   }
+  await click(guide, "Invoices");
+  const lab = await Promise.all([
+    context.waitForEvent("page"),
+    link(guide, "Try 20 invoice cases").click(),
+  ]).then(([page]) => page);
+  await lab.getByText(/Recorded judge 5\/5/).waitFor();
+  assert.equal(await lab.locator("#state").innerText(), "Hold");
+  await lab.locator("#follow").click();
+  await lab.getByText("The model fixes the sum", { exact: true }).waitFor();
+  assert.equal(
+    await lab
+      .locator("#rules .failed")
+      .innerText()
+      .then((t) => t.includes("Printed amounts")),
+    true,
+  );
+  await lab.locator("#follow").click();
+  await lab.getByText("Ready for review", { exact: true }).waitFor();
+  await lab.close();
+  console.log(
+    "Invoice challenge · source, answer and correction lead to separate decisions",
+  );
   await click(guide, "Connect");
   assert.equal(
     await link(guide, "Open Developer hub").getAttribute("href"),
@@ -704,6 +727,11 @@ try {
           n.parameters.genericAuthType === "httpHeaderAuth" && !n.credentials,
       ),
     );
+    for (const n of calls) {
+      const expression = n.parameters.jsonBody;
+      if (expression?.startsWith("={{"))
+        assert.equal(expression.indexOf("}}"), expression.length - 2);
+    }
     assert(!raw.includes("Bearer ") && !raw.includes("127.0.0.1:1654"));
     if (process.env.RELAY_TEST_DOWNLOADS)
       await download.saveAs(
@@ -748,6 +776,7 @@ try {
       document.querySelector(".split-detail").getBoundingClientRect().y < 310,
   );
   assert.equal(requests.filter((s) => s === "/api/v1/return-trials").length, 4);
+  await checkApplication(owner, sizes, downloadWorkflow);
   assert.deepEqual(errors, []);
   console.log("Responsive review, workflow and mobile selection checks passed");
 } catch (e) {
