@@ -39,7 +39,7 @@ Use [the release guide](docs/RELEASE.md) and [the runbook](docs/RUNBOOK.md) for 
 
 ## Review loop
 
-For the [four guided cases](docs/demos/README.md), use the [demo review skill](.agents/skills/relay-demo-review/SKILL.md). Keep public captures synthetic and distinguish recorded scores from current rule checks. Never publish private conversations, machine settings, credentials or pairing links.
+For the [seven guided cases](docs/demos/README.md), use the [demo review skill](.agents/skills/relay-demo-review/SKILL.md). Keep public captures synthetic and distinguish recorded scores from current rule checks. Never publish private conversations, machine settings, credentials or pairing links.
 
 1. Add a failing contract test for the affected rule or workflow. Exercise authorization, repeated requests, provider failure and stale evidence where relevant. Add sanitized fixtures for new adapter shapes.
 2. Run `bash scripts/check.sh` and the relevant integration checks in the runbook. Run the Chrome workflow with `npm --prefix frontend test` against a fresh local server. Use PostgreSQL for concurrency assertions. Keep provider tests separate from offline checks.

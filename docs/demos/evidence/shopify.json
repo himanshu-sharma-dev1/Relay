@@ -1,0 +1,98 @@
+{
+  "source": {
+    "locator": {
+      "store": "mock.shop",
+      "product": "sweatpants",
+      "variant": 1
+    },
+    "reference": {
+      "product": "Sweatpants",
+      "variant": "Small / Green",
+      "price": "35.0",
+      "currency": "CAD",
+      "available": true
+    },
+    "service": "shopify",
+    "mode": "live",
+    "read_at": "2026-12-30T08:59:14+00:00",
+    "ms": 1003.1,
+    "draft": {
+      "product": "Sweatpants",
+      "variant": "Small / Green",
+      "price": "35.0",
+      "currency": "USD",
+      "available": true,
+      "discount": "20%"
+    }
+  },
+  "proposal": {
+    "state": "match",
+    "fields": {
+      "available": "match",
+      "currency": "match",
+      "price": "match",
+      "product": "match",
+      "variant": "match"
+    },
+    "reason": "The currency in the draft listing is incorrect. It should be CAD instead of USD to match the reference catalog record, and the extra discount field should be removed.",
+    "proposal": {
+      "product": "Sweatpants",
+      "variant": "Small / Green",
+      "price": "35.0",
+      "currency": "CAD",
+      "available": true
+    },
+    "model": "gemini-3.5-flash-lite",
+    "usage": {
+      "input": 153,
+      "output": 95,
+      "usd": 0.0002834
+    },
+    "ms": 6384.7
+  },
+  "report": {
+    "service": "shopify",
+    "mode": "live",
+    "read_at": "2026-12-30T08:59:14+00:00",
+    "original": {
+      "state": "hold",
+      "fields": {
+        "available": "match",
+        "currency": "changed",
+        "discount": "extra",
+        "price": "match",
+        "product": "match",
+        "variant": "match"
+      }
+    },
+    "correction": "gemini",
+    "result": {
+      "state": "match",
+      "fields": {
+        "available": "match",
+        "currency": "match",
+        "price": "match",
+        "product": "match",
+        "variant": "match"
+      }
+    },
+    "advice": {
+      "model": "gemini-3.5-flash-lite",
+      "usage": {
+        "input": 153,
+        "output": 95,
+        "usd": 0.0002834
+      },
+      "ms": 6384.7,
+      "state": "match",
+      "fields": {
+        "available": "match",
+        "currency": "match",
+        "price": "match",
+        "product": "match",
+        "variant": "match"
+      }
+    },
+    "scope": "Compared against one source snapshot. Field names and outcomes only. No write was attempted."
+  }
+}

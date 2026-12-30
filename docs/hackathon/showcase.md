@@ -1,5 +1,7 @@
 # Relay showcase update
 
+The material below is the original four-case release. For all seven cases, watch the [current field guide](../demos/README.md) and see [the updated evidence](decisions.md).
+
 [Runnable release](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.3.0-showcase) · [Narrated walkthrough](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4) · [Evidence PDF](../demos/Relay-Evidence.pdf) · [Original eight stages](README.md)
 
 ## What changed after the first walkthrough

@@ -8,6 +8,10 @@ Open **AI workspace → Connect an app**. Preview two JSON objects without creat
 
 A source mismatch is a completed check with a `hold` result. Stop the write in your code. A `reported_mismatch` means the app read a different result after the source check. Inspect the reported fields and trace. Do not re-send the write because a comparison or a response failed. Retry an identical check with the original key and ID. A changed answer needs a new ID. The preview and app-based checks do not verify third-party databases independently.
 
+## Public product and model checks
+
+Choose **Connect an app → Shopify** or **Hugging Face**. Start with the original draft, compare it, replay the captured Gemini answer and recheck. The two [recordings and live instructions](CATALOG_CHECKS.md) apply to public catalog data only. A live read requires the private workspace and access to the selected public service. A hosted suggestion requires configured Gemini access and one available request. Read failures and expired snapshots require a new read. Never infer product availability or model capabilities from an error.
+
 ## Practice apps
 
 For a first run use `bash "Relay Examples.command" --rehearse` from the source folder on macOS or Linux. After the build, `.venv/bin/python scripts/showcase.py --rehearse` does the same thing. The temporary workspace pairs a browser on 11655 and starts three clients on 11661–11663. **Guided demos** opens a case or Developer hub. The guide never submits an action. Stop the terminal with Ctrl+C to discard the rehearsal. A saved Practice workspace on 1655 can stay open. The separate session and CSRF cookies let both tabs work in the same browser. Stop the rehearsal before using `--exercise`, which needs those temporary ports.

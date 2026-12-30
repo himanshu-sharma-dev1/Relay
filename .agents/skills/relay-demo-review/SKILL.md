@@ -17,7 +17,10 @@ Check these invariants in frontend/connected.e2e.mjs and the exercise output.
 - In **Connect an app**, preview an altered booking without creating a grant. Register a caller and run the kits in a separate directory. The booking app must hold the altered proposal, read back a correct SQLite row and detect a changed seat with `--drift`. Check its trace in both directions. Keep app-reported results distinct from independent receipts.
 - Run `python3 -IS scripts/check_invoices.py`. Keep all 20 expected decisions fixed, including CRLF and mixed currencies. Use the offline challenge before looking at the answers if testing with people. Keep automated trials out of human results.
 
-For a manual pass run `bash "Relay Examples.command" --rehearse` after the exercise exits. Pair the browser and check all four Guided demos links at 390, 768 and 1440 pixels. Open Recheck Gemini runs. Compare the nine recorded responses to checks calculated locally. Select an unavailable judge and verify it has no score. Use Ctrl+C to clear the temporary profile.
+- In **Shopify** and **Hugging Face**, compare the captured listing, replay the exact recorded response, check its fields and export the report. Keep the original hold. A changed draft must not accept the old recording. Keep live catalog reads separate from explicit Gemini suggestions.
+- A guided video link should match its release asset. Keep all seven application links, the quick preview, full film, interactive player and transcript in sync when making a release.
+
+For a manual pass run `bash "Relay Examples.command" --rehearse` after the exercise exits. Pair the browser and check all seven Guided demos links at 390, 768 and 1440 pixels. Open Recheck Gemini runs. Compare the nine recorded responses to checks calculated locally. Select an unavailable judge and verify it has no score. Use Ctrl+C to clear the temporary profile.
 
 Preview inputs using `python scripts/demo_probe.py`. If hosted inference is requested and the private profile is configured, add `--hosted --case invoice`, substituting support or devops as needed. Each invocation can consume two calls. Stop on provider errors and report the failing span. Treat a missing judge as unavailable. The support policy probe uses a different task from the connected handbook agent.
 

@@ -10,7 +10,7 @@ export function Practice() {
       <span>
         <FlaskConical />{" "}
         <b>{location.port === "11655" ? "Practice · Rehearsal" : "Practice"}</b>{" "}
-        · Scripted replies · Usage simulated
+        · Scripted replies · Recorded runs labeled
       </span>
       <Guide />
       <a href={relay(1654, "home")}>
@@ -81,6 +81,12 @@ export default function Examples({ desk }: PageProps) {
             </a>
           ) : null,
         )}
+        <button onClick={() => desk.jump("developer", "source-shopify")}>
+          Shopify <ArrowUpRight />
+        </button>
+        <button onClick={() => desk.jump("developer", "source-huggingface")}>
+          Hugging Face <ArrowUpRight />
+        </button>
         {(!data?.ready || data.apps.length < 3) && (
           <button onClick={() => desk.load()}>
             <RefreshCw />

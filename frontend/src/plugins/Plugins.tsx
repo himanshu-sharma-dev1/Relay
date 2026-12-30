@@ -18,6 +18,8 @@ import {
   Grid2X2,
   LoaderCircle,
   LockKeyhole,
+  ShoppingBag,
+  BrainCircuit,
   Plug,
   Route,
   Sparkles,
@@ -62,6 +64,8 @@ const guides: Record<string, string> = {
 };
 const icons: Record<string, [typeof Boxes, string]> = {
   actions: [GitFork, "#85c1fa"],
+  shopify: [ShoppingBag, "#c2f96a"],
+  huggingface: [BrainCircuit, "#ffcc60"],
   check: [CircleCheck, "#c2f96a"],
   invoke: [Plug, "#c2f96a"],
   otel: [Activity, "#ffb956"],
@@ -153,6 +157,11 @@ function Settings({ entry, desk }: { entry: Entry } & PageProps) {
               ? "Connect a published agent"
               : "Open " + guides[entry.key] + " guide"}{" "}
             <ArrowUpRight />
+          </button>
+        )}
+        {["shopify", "huggingface"].includes(entry.key) && (
+          <button onClick={() => desk.jump("developer", "source-" + entry.key)}>
+            Check {entry.name} <ArrowUpRight />
           </button>
         )}
         {entry.key === "check" && (

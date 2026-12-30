@@ -10,9 +10,16 @@
 
 **Would you pay a $275 invoice that adds up to $225?** A hosted Gemini judge gave the extraction 5/5. Relay blocked it. Follow the corrected version into a local ledger and see which attempt earned a receipt.
 
-[![Relay showcase, four cases from an AI score to a checked outcome](docs/demos/showcase.jpg)](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4)
+[![A perfect AI score and a $50 mistake. Watch seven cases in the Relay field guide.](docs/demos/seven-cases.jpg)](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Showcase.mp4)
 
-**[Runnable release](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.4.0)** · [Watch the 12:33 film](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4) · [Searchable offline player](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Field-Guide.zip) · [Four walkthroughs](docs/demos/README.md) · [50-second preview](docs/hackathon/relay.mp4) · [Codex evidence](docs/hackathon/decisions.md)
+**[90-second preview](docs/demos/Relay-Preview.mp4)** · [Runnable release](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.4.0) · [Full film · 16:24](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Showcase.mp4) · [Searchable offline player](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Field-Guide.zip) · [Seven walkthroughs](docs/demos/README.md) · [Codex evidence](docs/hackathon/decisions.md)
+
+| Choose a case | What to watch for |
+| --- | --- |
+| [Invoice](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Invoices.mp4) · [Support](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Support.mp4) · [DevOps](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-DevOps.mp4) | See why a good score, an approval or a green build can still leave a question unanswered. Inspect a separate receiving app. |
+| [FlightDesk](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-FlightDesk.mp4) | Connect a Python app and follow a seat that changes after the draft passes. |
+| [Shopify](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Shopify.mp4) · [Hugging Face](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Hugging-Face.mp4) | See two live public reads and two hosted Gemini corrections. Inspect the [exact inputs and recheck them offline](docs/CATALOG_CHECKS.md). |
+| [Python, Gemini and n8n](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Connect.mp4) | Send the same question through two routes. Compare the replies, scores and saved receipts. |
 
 **[Try 20 invoice decisions offline](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Invoice-Challenge.html)** · Download the HTML and open it in a browser. One case includes a recorded judge score. The other 19 are constructed tests. You can see each failed rule and try a timed review. [What changed after the first four failures](docs/hackathon/invoice-review.md).
 
@@ -24,9 +31,15 @@ Extract the [source ZIP](https://github.com/himanshu-sharma-dev1/Relay/archive/r
 bash "Relay Examples.command" --rehearse
 ```
 
-Allow dependency downloads on first launch. In the paired browser choose **Guided demos → Invoices**. Select **Recheck Gemini runs** to reproduce the arithmetic failure offline. Choose **Back to steps**, open IV-275, correct the fictional source, inspect the revision, approve the return and collect it. **Ctrl+C** stops the rehearsal and discards its temporary records. No API key is needed. The other guided exercises cover a risky refund, a failed build and a new client using Python and n8n.
+Allow dependency downloads on first launch. In the paired browser choose **Guided demos → Invoices**. Select **Recheck Gemini runs** to reproduce the arithmetic failure offline. Choose **Back to steps**, open IV-275, correct the fictional source, inspect the revision, approve the return and collect it. **Ctrl+C** stops the rehearsal and discards its temporary records. No API key is needed. The other exercises cover a risky refund, a failed build, an altered seat, two public catalog checks and a new client using Python and n8n.
 
 **How to read the evidence.** Practice uses scripted AI and independent local applications. [Recorded hosted checks](docs/demos/README.md#what-to-run-before-presenting) used Gemini. In the [Python and n8n experiment](docs/demos/evidence/parcel.json), two judges scored the same response 4/5 and 5/5. The step after judging is to verify the result against the source and the receiving application.
+
+## Check a public record
+
+Open **AI workspace → Connect an app**. Pick **Shopify** or **Hugging Face**. Select **Compare fields** and **Replay Gemini proposal**. Inspect the original response and recheck it. Both recorded examples work without a key. The private workspace also supports fresh reads and optional hosted suggestions.
+
+[Try a different product, model ID or JSON file](docs/CATALOG_CHECKS.md). The product API serves a fictional Shopify store for the video. The Hub connector reads only public metadata. Both integrations are read-only.
 
 ## Bring your own app
 

@@ -18,7 +18,7 @@ const verdicts: Record<Codes, string> = {
   missing: "Missing",
   changed: "Changed",
 };
-function Verdict({ status }: { status?: Codes }) {
+export function Verdict({ status }: { status?: Codes }) {
   if (!status) return <span>—</span>;
   const pass = status === "match";
   return (

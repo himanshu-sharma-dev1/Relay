@@ -109,6 +109,8 @@ def exercise(home, keys, environment):
             )
     exercise_parcel(ws, grant, environment)
     exercise_booking(ws, environment)
+    for service in ("shopify", "huggingface"):
+        exercise_catalog(ws, environment, service)
 
 
 def exercise_booking(ws, environment):
@@ -175,3 +177,47 @@ def exercise_parcel(ws, grant, environment):
     ):
         raise RuntimeError("Parcel Desk must read and replay a single saved result.")
     print("Parcel Desk · one scripted invocation, one receipt read and one replay", flush=True)
+
+
+def exercise_catalog(ws, environment, service):
+    app = ws.client_apps.create(name=service, environment="test")
+
+    def key(kind):
+        return access.issue(
+            ws, {"application": app.id, "kind": kind, "name": service + " " + kind}
+        ).data
+
+    grant = key("check")
+    monitor = key("ingest")
+    before = ws.project_runs.count()
+
+    def run(args):
+        return subprocess.run(
+            [sys.executable, "examples/catalog_check.py", service, *args],
+            cwd=Path(__file__).resolve().parents[1],
+            env=dict(
+                environment,
+                RELAY_PORT="11655",
+                RELAY_CHECK_KEY=grant["secret"],
+                RELAY_TRACE_KEY=monitor["secret"],
+            ),
+            capture_output=True,
+            timeout=20,
+            text=True,
+        )
+
+    result = run(["--trace"])
+    if result.returncode or any(t not in result.stdout for t in ("recorded", " hold ", " match ")):
+        raise RuntimeError(f"{service} did not exercise both outcomes.")
+    trace = ws.grants.get(pk=monitor["id"]).traces.get()
+    if trace.datacheck_set.count() != 2:
+        raise RuntimeError("Expected both catalog checks to share a source read.")
+    with tempfile.TemporaryDirectory() as tmp:
+        draft = Path(tmp) / "draft.json"
+        draft.write_text('{"invented":true}', encoding="utf-8")
+        if run(["--draft", str(draft)]).returncode != 2 or ws.project_runs.count() != before:
+            raise RuntimeError("A conflicting local draft should hold without model usage.")
+    print(
+        f"{service} · recorded read, held and revised output, linked trace and custom JSON passed",
+        flush=True,
+    )

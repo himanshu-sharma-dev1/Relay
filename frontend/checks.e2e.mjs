@@ -1,5 +1,6 @@
 /** Exercise a new application on the disposable local profile only. */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 export async function checkApplication(page, sizes, downloadWorkflow) {
   const root = "http://127.0.0.1:11655";
   const button = (name) =>
@@ -7,6 +8,63 @@ export async function checkApplication(page, sizes, downloadWorkflow) {
   await page.setViewportSize({ width: 1440, height: 940 });
   await page.goto(root + "/?view=home");
   await button("Connect an app").click();
+  for (const [label, changed, extra] of [
+    ["Shopify", "currency", "discount"],
+    ["Hugging Face", "task", "context_window"],
+  ]) {
+    await button("Check " + label).click();
+    const panel = page.getByRole("region", { name: label + " source check" });
+    await panel.getByText(/Recorded source/).waitFor();
+    assert.equal(await panel.getByText("Read live").count(), 0);
+    await button("Compare fields").click();
+    await panel.getByText("Hold · 2 differences").waitFor();
+    await panel
+      .getByRole("row")
+      .filter({ hasText: changed })
+      .getByText("Changed")
+      .waitFor();
+    await panel
+      .getByRole("row")
+      .filter({ hasText: extra })
+      .getByText("Unexpected")
+      .waitFor();
+    assert.equal(await panel.getByText("Suggest with Gemini").count(), 0);
+    await sizes(page, label + "-hold");
+    await button("Use source & recheck").click();
+    await panel.getByText("Source matches").waitFor();
+    await button("Reset draft").click();
+    await button("Compare fields").click();
+    await button("Replay Gemini proposal").click();
+    await panel.getByText("Recorded Gemini proposal").waitFor();
+    await panel.getByText(/Original call/).waitFor();
+    await button("Back to draft").click();
+    await panel.getByLabel("Listing draft").waitFor();
+    await button("Review proposal").click();
+    await button("Use proposal & recheck").click();
+    await panel.getByText("Source matches").waitFor();
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      button("Save report").click(),
+    ]);
+    const report = JSON.parse(readFileSync(await download.path(), "utf8"));
+    assert.equal(report.original.state, "hold");
+    assert.equal(report.result.state, "match");
+    assert.equal(report.mode, "recorded");
+    assert.equal(report.advice.recorded, true);
+    assert.equal(report.correction, "gemini");
+    assert.doesNotMatch(
+      JSON.stringify(report),
+      /"snapshot"|google-bert|Sweatpants|USD|128000/,
+    );
+    const draft = panel.getByLabel("Listing draft");
+    await draft.fill('{"price":10,"price":12}');
+    await button("Compare fields").click();
+    await panel.getByText(/repeated JSON/).waitFor();
+    await button("All connections").click();
+  }
+  console.log(
+    "Shopify & Hugging Face · recorded, corrected, exported and malformed input rejected",
+  );
   const demo = page.getByRole("region", { name: "Preview a data check" });
   await button("Compare fields").click();
   for (const label of ["Changed", "Unexpected", "Missing", "Match"])

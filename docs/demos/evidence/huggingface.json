@@ -1,0 +1,98 @@
+{
+  "source": {
+    "locator": {
+      "repo": "google-bert/bert-base-uncased"
+    },
+    "reference": {
+      "model": "google-bert/bert-base-uncased",
+      "task": "fill-mask",
+      "gated": false,
+      "library": "transformers",
+      "license": "apache-2.0"
+    },
+    "revision": "86b5e0934494bd15c9632b12f734a8a67f723594",
+    "service": "huggingface",
+    "mode": "live",
+    "read_at": "2026-12-30T08:59:30+00:00",
+    "ms": 670.8,
+    "draft": {
+      "model": "google-bert/bert-base-uncased",
+      "task": "text-generation",
+      "gated": false,
+      "library": "transformers",
+      "license": "apache-2.0",
+      "context_window": 128000
+    }
+  },
+  "proposal": {
+    "state": "match",
+    "fields": {
+      "gated": "match",
+      "library": "match",
+      "license": "match",
+      "model": "match",
+      "task": "match"
+    },
+    "reason": "The draft listing has an incorrect task ('text-generation') and an extra field ('context_window') that is not present in the reference catalog record.",
+    "proposal": {
+      "model": "google-bert/bert-base-uncased",
+      "task": "fill-mask",
+      "gated": false,
+      "library": "transformers",
+      "license": "apache-2.0"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "usage": {
+      "input": 176,
+      "output": 83,
+      "usd": 0.0002603
+    },
+    "ms": 9694.8
+  },
+  "report": {
+    "service": "huggingface",
+    "mode": "live",
+    "read_at": "2026-12-30T08:59:30+00:00",
+    "revision": "86b5e0934494bd15c9632b12f734a8a67f723594",
+    "original": {
+      "state": "hold",
+      "fields": {
+        "context_window": "extra",
+        "gated": "match",
+        "library": "match",
+        "license": "match",
+        "model": "match",
+        "task": "changed"
+      }
+    },
+    "correction": "gemini",
+    "result": {
+      "state": "match",
+      "fields": {
+        "gated": "match",
+        "library": "match",
+        "license": "match",
+        "model": "match",
+        "task": "match"
+      }
+    },
+    "advice": {
+      "model": "gemini-3.5-flash-lite",
+      "usage": {
+        "input": 176,
+        "output": 83,
+        "usd": 0.0002603
+      },
+      "ms": 9694.8,
+      "state": "match",
+      "fields": {
+        "gated": "match",
+        "library": "match",
+        "license": "match",
+        "model": "match",
+        "task": "match"
+      }
+    },
+    "scope": "Compared against one source snapshot. Field names and outcomes only. No write was attempted."
+  }
+}
