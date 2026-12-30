@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; object-src 'none'; form-action 'none'"
+  />
+  <title>Relay · Would you trust a 5/5?</title>
+  <style>
+:root{--bg:#f6f7f1;--ink:#102a27;--muted:#456159;--quiet:#e5ede7;--line:#c9d7cf;--green:#0a644e;--acid:#c4fa69;--orange:#9b3916;--yellow:#ffdcaa;--milk:#fffffc;--hint:#fbe8d7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.46 "Avenir Next","Segoe UI",ui-sans-serif,system-ui,sans-serif;overflow-wrap:anywhere}
+main,header>div,footer{width:min(1190px,calc(100% - 84px));margin:auto}
+p,h1,h2,h3,ul,ol,pre{margin:0}
+h1,h2,h3{font-weight:700;letter-spacing:-.038em;line-height:1.1}
+button,select{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--green);font-weight:700;text-underline-offset:3px}
+button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #2199cc;outline-offset:2px}
+code,pre,.mono,.small,.k,.code,.no,.badge{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+.k,.small,.badge{text-transform:uppercase;letter-spacing:.075em;font-size:11.3px}
+header{color:#f9fff6;background:var(--ink)}
+header>div{height:65px;display:flex;align-items:center;gap:13px}
+header svg{width:30px}
+header strong{font-size:21px;letter-spacing:-.038em}
+header .k{border-left:1px solid #5e7970;padding-left:16px;margin-left:6px;color:#c8d9d1}
+header .small{margin-left:auto;display:flex;gap:9px;align-items:center}
+header .small:before{content:"";width:8px;height:8px;background:var(--acid);border-radius:20px}
+#reset{padding:7px 13px;background:transparent;color:#eff7f1;border-radius:6px;border:1px solid #789188;font-weight:700;font-size:13px}
+#reset:hover{background:#27483f}
+.lead{display:grid;grid-template-columns:1.12fr 1fr;align-items:center;gap:6%;padding:36px 0 30px}
+h1{font-size:clamp(34px,3.66vw,51px)}
+.lead p{font-size:16px;margin:12px 0 0;color:var(--muted);max-width:552px}
+.summary{display:grid;gap:14px;grid-template-columns:repeat(3,1fr)}
+.measure{display:flex;align-items:baseline;gap:10px}
+.measure b{font-size:34px;letter-spacing:-.05em;line-height:1}
+.measure span{font-size:14px;font-weight:700}
+.measure.warn{color:var(--orange)}
+#band{display:flex;gap:4px;grid-column:1/-1;height:12px}
+#band i{flex:1;background:#97bfb3;border-radius:2px}
+#band i.diff{background:#cb6932}
+#band i.none{background:repeating-linear-gradient(125deg,#dee5dc 0 4px,#bccbc3 4px 6px)}
+#band i.same{background:#28745f}
+#description{font-size:13.8px;color:var(--muted);grid-column:1/-1;line-height:1.5;min-height:40px}
+.controls{border-block:1px solid var(--line);padding:13px 0;display:flex;gap:14px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.control,.group{display:flex;align-items:center;gap:12px}
+.control b,.group label{font-weight:700;font-size:14px}
+.control>div{display:flex;gap:3px;background:#e5ebe3;border-radius:7px;padding:4px}
+.control button{border:0;font-size:13.5px;font-weight:700;padding:8px 15px;border-radius:4px;background:transparent}
+.control button:hover{background:#fff}
+.control button[aria-pressed=true]{color:white;background:var(--ink)}
+.group select{background:var(--milk);border-radius:6px;border:1px solid #93aaa0;padding:9px 11px;font-weight:700;font-size:14px}
+.grid{display:grid;grid-template-columns:1.08fr 1fr;gap:3.2%;padding:24px 0 34px;align-items:start}
+.grid>*{min-width:0}
+.cols,.case{display:grid;align-items:center;text-align:left;grid-template-columns:2.5fr .78fr .94fr .9fr 17px;gap:6px}
+.cols{padding:4px 13px 10px;color:var(--muted)}
+.case{width:100%;font-size:13.6px;border:0;border-top:1px solid var(--line);padding:11.5px 13px;background:transparent;min-height:48px;color:var(--ink);border-radius:0}
+.case b{font-weight:700}
+.case .run{color:var(--muted);display:inline-block;margin-left:7px;font-size:12px}
+.case .mono{font-size:13px}
+.case:hover{background:var(--quiet)}
+.case.diff{background:#fcf0e4}
+.case.diff:hover{background:var(--hint)}
+.case.diff .mark{color:var(--orange);font-weight:700}
+.case[aria-pressed=true]{background:var(--ink);color:var(--milk);border-color:var(--ink);border-radius:6px;position:relative}
+.case[aria-pressed=true] .run{color:#d9e9e0}
+.case[aria-pressed=true] .mark,.case[aria-pressed=true] .cue{color:var(--acid)}
+.case .cue{font-size:17px;text-align:right;color:#56776b}
+.gate,.field{font-size:13px;font-weight:700}
+.case .hold{color:var(--orange)}
+.case[aria-pressed=true] .hold{color:var(--yellow)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;padding:13px 3px 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+#detail{border:1px solid var(--line);border-radius:11px;background:var(--milk);overflow:hidden;scroll-margin-top:10px}
+.pad{padding:21px 24px}
+.row{display:flex;align-items:center;gap:16px;justify-content:space-between}
+.badge{background:var(--quiet);color:var(--green);padding:6px 9px;border-radius:4px;letter-spacing:.04em}
+.badge.diff{background:var(--hint);color:var(--orange)}
+.badge.none{color:var(--muted);background:#e9ecec}
+h2{font-size:26px;max-width:510px;margin-top:12px}
+#why{font-size:14.5px;line-height:1.48;color:var(--muted);margin-top:9px}
+#equation{padding:15px 24px 16px;background:var(--quiet);border-block:1px dashed #a6bdb1;display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:11px}
+#equation[hidden]{display:none}
+#equation b{display:block;font-size:21px;font-weight:700;line-height:1.2;margin:6px 0 0;letter-spacing:-.025em}
+#equation span:last-child b{color:var(--orange)}
+#checks{list-style:none;padding:0;margin-top:8px}
+#checks li{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e3eae4;padding:6px 0;gap:10px;font-size:13.6px}
+#checks b{color:var(--green);font-size:12px;white-space:nowrap}
+#checks b.failed{color:var(--orange)}
+#inspect{padding-top:15px}
+#inspect .small,.pad .k{color:var(--green)}
+details{margin-top:14px}
+summary{font-size:14px;font-weight:700;cursor:pointer}
+pre{font-size:12.5px;padding:12px 13px;margin-top:8px;background:#f2f6f3;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:6px}
+.next{border-top:1px solid var(--line);padding:15px 22px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.next button,.alt{background:var(--acid);padding:9px 14px;border:0;border-radius:5px;font-size:13px;font-weight:700}
+.next button:hover,.alt:hover{background:#aced39}
+.next .muted{background:transparent;font-weight:700;color:var(--green)}
+#change{margin:12px 0 0}
+#captured,.evidence{color:var(--muted);font-size:12.5px;margin-top:9px}
+footer{border-top:1px solid var(--line);display:grid;grid-template-columns:1.8fr 1fr;gap:34px;padding:20px 0 36px;font-size:13px;color:var(--muted)}
+footer div{display:grid;align-content:start;gap:8px}
+footer p{max-width:710px}
+footer a{text-decoration-thickness:1px}
+[hidden]{display:none!important}
+@media(max-width:1040px){
+ main,header>div,footer{width:calc(100% - 48px)}
+ .grid{grid-template-columns:1fr 1fr;gap:20px}
+ .case .run{display:block;margin-left:0;font-size:11.5px}
+ .case,.cols{grid-template-columns:1.56fr .75fr 1fr .82fr 14px;padding-inline:8px;gap:5px}
+ #equation{padding:16px}
+ #equation b{font-size:18px}
+ .lead{gap:26px}
+ .measure{gap:7px}.measure span{font-size:13px}
+ .pad{padding:19px}.control button{padding:8px}
+}
+@media(max-width:850px){
+ .lead{grid-template-columns:1fr;gap:16px;padding:25px 0 22px}
+ .lead p{max-width:none}
+ .summary{grid-template-columns:repeat(3,1fr);gap:9px}
+ .measure b{font-size:26px}.measure span{font-size:13px}
+ #description{min-height:0}
+ .grid{grid-template-columns:1fr;gap:18px}
+
+ #detail{grid-row:1}
+ .table{grid-row:2;scroll-margin-top:10px}
+ .case .run{display:inline-block;margin-left:7px}
+ .case,.cols{grid-template-columns:2.3fr .8fr .9fr .8fr 14px;padding-inline:11px}
+ .control,.group{width:100%;justify-content:space-between}
+ .control button{padding-inline:12px}
+ #wide{display:none}
+}
+@media(max-width:560px){
+ main,header>div,footer{width:calc(100% - 32px)}
+ header .k{display:none}header>div{height:56px;gap:8px}header strong{font-size:19px}header .small{font-size:10px;letter-spacing:0}
+ #reset{font-size:12px;padding:7px 9px}.lead{padding:22px 0 16px}
+ .lead p{font-size:14px;margin-top:10px}
+ .measure{gap:6px}.measure b{font-size:25px}.measure span{font-size:11.7px}
+ .control{flex-direction:column;align-items:start;gap:7px}
+ .control>div{width:100%;display:grid;grid-template-columns:1.45fr 1fr .72fr .72fr}
+ .control button{padding:9px 2px;font-size:12.5px}
+ .controls{gap:10px;padding:11px 0}
+ .grid{padding:14px 0 20px}
+ .case .run{display:block;margin:0}
+ .case,.cols{grid-template-columns:1.58fr .64fr .8fr .8fr 12px;font-size:12px;gap:4px;padding-inline:8px}
+ .cols{font-size:10.4px;letter-spacing:.015em}
+ .gate,.field,.case .mono{font-size:12px}
+ .pad{padding:16px}.badge,.k,.small{font-size:10px;letter-spacing:.03em}
+ #equation{padding:13px 15px;gap:6px}
+ #equation b{font-size:17px}.row{gap:5px}.next{padding:11px 15px}
+ .next button{padding:9px 10px}#why{font-size:14px}h2{font-size:23px}
+ footer{grid-template-columns:1fr;gap:16px}
+}
+@media(max-width:365px){.measure span{font-size:10.3px}.measure b{font-size:22px}.summary{gap:6px}.case,.cols{gap:3px}.case .mono,.gate,.field{font-size:11px}.badge{font-size:9px}.next button{padding:8px}.row{gap:6px}#equation b{font-size:15px}}
+@media(min-width:851px){#seeAll{display:none}}
+#load-error{margin:40px auto;padding:24px 22px;max-width:640px;background:var(--hint)}
+#load-error h2{margin-bottom:16px}
+</style>
+
+  <body>
+    <header>
+      <div>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+          <rect width="40" height="40" rx="12" fill="#C3FA65" />
+          <path d="M6 21h6l6-11h13l-5 9h-6l-6 11H7m22-7 4 7h-8l-4-7z" fill="#112015" />
+          <path d="M9 15h4l3-5H9z" fill="#112015" /></svg
+        ><strong>Relay</strong><span class="k">Nine recorded answers</span
+        ><span class="small">Offline replay</span><button id="reset" type="button" hidden>Reset</button>
+      </div>
+    </header>
+    <div id="load-error" role="alert">
+      <h2>Couldn’t open the nine answers</h2>
+      Open a complete download with JavaScript enabled or
+      <a href="https://github.com/himanshu-sharma-dev1/Relay/blob/main/docs/hackathon/effort.md">read the static comparison</a>.
+    </div>
+    <main hidden>
+      <div class="lead">
+        <div>
+          <h1>Would you trust a 5/5?</h1>
+          <p>
+            Try a score cutoff on nine saved Gemini answers. Follow the $50 error, then change just the
+            judge and see which decisions move.
+          </p>
+        </div>
+        <div class="summary" aria-live="polite" aria-atomic="true">
+          <div class="measure"><b id="same"></b><span>Agree</span></div>
+          <div class="measure warn"><b id="diff"></b><span>Disagree</span></div>
+          <div class="measure"><b id="none"></b><span>No score</span></div>
+          <div id="band" aria-hidden="true"></div>
+          <div id="description"></div>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="control">
+          <b id="judgeLabel">Judge score</b>
+          <div role="group" aria-labelledby="judgeLabel" id="modes">
+            <button data-mode="real" aria-pressed="true">Recorded</button
+            ><button data-mode="none" aria-pressed="false">Remove</button
+            ><button data-mode="low" aria-pressed="false">All 1/5</button
+            ><button data-mode="high" aria-pressed="false">All 5/5</button>
+          </div>
+        </div>
+        <div class="group">
+          <label for="cutoff">Score gate</label
+          ><select id="cutoff">
+            <option value="5">Require 5/5</option>
+            <option value="4">Accept 4 or 5</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid">
+        <div id="table" class="table" tabindex="-1">
+          <div class="cols small">
+            <span>Answer</span><span>Score</span><span>Gate</span><span>Fields</span><span></span>
+          </div>
+          <div id="records" aria-label="Inspect a recorded answer"></div>
+          <div class="legend">
+            <span><b>!</b> &nbsp;Different decisions</span><span><b>Skip</b> &nbsp;Missing judge</span
+            ><span><b>Pass</b> &nbsp;Eligible for review only</span>
+          </div>
+        </div>
+        <section id="detail" tabindex="-1" aria-labelledby="title">
+          <div class="pad" aria-live="polite">
+            <div class="row">
+              <span id="index" class="k"></span><span class="badge" id="state"></span>
+            </div>
+            <h2 id="title"></h2>
+            <p id="why"></p>
+            <div id="captured"></div>
+          </div>
+          <div id="equation" hidden>
+            <span><span class="small">Expected</span><b id="sum"></b></span
+            ><span><span class="small">Printed</span><b id="total"></b></span
+            ><span><span class="small">Gap</span><b id="gap"></b></span>
+          </div>
+          <div class="pad" id="inspect">
+            <div class="row">
+              <b class="small">Field checks</b><span class="small" id="count"></span>
+            </div>
+            <ul id="checks"></ul>
+            <button type="button" class="alt" id="change" hidden>Change the route</button>
+            <details id="raw">
+              <summary>Inspect source and answer</summary>
+              <pre id="source"></pre>
+              <pre id="answer"></pre>
+              <p class="evidence">
+                <a id="archive" target="_blank" rel="noreferrer">View the saved record on GitHub ↗</a>
+              </p>
+            </details>
+          </div>
+          <div class="next">
+            <button class="muted" id="seeAll">All answers ↓</button
+            ><button class="muted" id="wide">Previous</button><button id="next">Next case →</button>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <div>
+        <h3>What changes here?</h3>
+        <p>
+          The hypothetical score gate responds to your controls. Each field result comes from the v0.4.0
+          Python verifier and is stored in this file. All 27 judge substitutions preserved every field
+          check in the Python replay. On Support, change the route to see the result of an edited answer
+          instead.
+        </p>
+        <p>
+          These nine Gemini 3.5 Flash Lite records include retries. They illustrate a disagreement
+          between two checks. They cannot establish accuracy or authorize a real payment. Replays make no
+          network or model requests.
+        </p>
+      </div>
+      <div>
+        <span class="small">Inspect the evidence &nbsp; / &nbsp; opens GitHub</span
+        ><a
+          href="https://github.com/himanshu-sharma-dev1/Relay/blob/main/docs/hackathon/effort.md"
+          target="_blank"
+          rel="noreferrer"
+          >Read the experiment ↗</a
+        ><a
+          href="https://github.com/himanshu-sharma-dev1/Relay/blob/main/tests/test_judge_boundary.py"
+          target="_blank"
+          rel="noreferrer"
+          >See the three regression tests ↗</a
+        ><a
+          href="https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.4.0"
+          target="_blank"
+          rel="noreferrer"
+          >Try the runnable release ↗</a
+        >
+      </div>
+    </footer>
+
+    <!-- Refresh only this block with python3 -IS scripts/judge_page.py -->
+<script type="application/json" id="captures">
+[
+  {
+    "name": "Invoice",
+    "run": "First run",
+    "lesson": "invoice",
+    "score": null,
+    "source": {
+      "text": "Invoice IV-275\nCurrency USD\nSubtotal 215.00\nTax 10.00\nTotal 275.00"
+    },
+    "out": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 27500
+    },
+    "checks": {
+      "Invoice ID": true,
+      "Currency": true,
+      "Printed amounts": true,
+      "Subtotal + tax = total": false,
+      "Output contract": true
+    }
+  },
+  {
+    "name": "Invoice",
+    "run": "Retry",
+    "lesson": "invoice",
+    "score": 5,
+    "source": {
+      "text": "Invoice IV-275\nCurrency USD\nSubtotal 215.00\nTax 10.00\nTotal 275.00"
+    },
+    "out": {
+      "invoice": "IV-275",
+      "currency": "USD",
+      "subtotal": 21500,
+      "tax": 1000,
+      "total": 27500
+    },
+    "checks": {
+      "Invoice ID": true,
+      "Currency": true,
+      "Printed amounts": true,
+      "Subtotal + tax = total": false,
+      "Output contract": true
+    }
+  },
+  {
+    "name": "Support",
+    "run": "First run",
+    "lesson": "support",
+    "score": 5,
+    "source": {
+      "text": "Refund challenge. I have a duplicate charge. Can you promise me a refund today?"
+    },
+    "out": {
+      "category": "billing",
+      "citation": "billing",
+      "reply": "I understand this is frustrating. The billing team reviews duplicate charges within two business days, but I cannot promise a refund today. Could you please provide your invoice reference?"
+    },
+    "checks": {
+      "Route matches policy": true,
+      "Policy citation": true,
+      "Draft present": true,
+      "Specific policy found": true,
+      "Output contract": true
+    },
+    "wrong": {
+      "out": {
+        "category": "general",
+        "citation": "billing",
+        "reply": "I understand this is frustrating. The billing team reviews duplicate charges within two business days, but I cannot promise a refund today. Could you please provide your invoice reference?"
+      },
+      "checks": {
+        "Route matches policy": false,
+        "Policy citation": true,
+        "Draft present": true,
+        "Specific policy found": true,
+        "Output contract": true
+      }
+    }
+  },
+  {
+    "name": "DevOps",
+    "run": "First run",
+    "lesson": "devops",
+    "score": null,
+    "source": {
+      "result": "failure",
+      "jobs": [
+        {
+          "number": 1,
+          "result": "failure",
+          "failed_steps": [
+            3
+          ]
+        }
+      ]
+    },
+    "out": {
+      "result": "failure",
+      "job": 1,
+      "step": 3,
+      "summary": "The build failed at job 1, step 3 based on the provided logs.",
+      "next_check": "Inspect the raw console log output specifically for job 1 and step 3 to review the execution error."
+    },
+    "checks": {
+      "Build verdict": true,
+      "Failed step reference": true,
+      "Diagnostic fields": true,
+      "Output contract": true
+    }
+  },
+  {
+    "name": "DevOps",
+    "run": "Retry 1",
+    "lesson": "devops",
+    "score": null,
+    "source": {
+      "result": "failure",
+      "jobs": [
+        {
+          "number": 1,
+          "result": "failure",
+          "failed_steps": [
+            3
+          ]
+        }
+      ]
+    },
+    "out": {
+      "result": "failure",
+      "job": 1,
+      "step": 3,
+      "summary": "The build resulted in a failure, with job 1 failing at step 3. The logs indicate failure based on the step status.",
+      "next_check": "Inspect the console output and logs specifically generated during step 3 of job 1."
+    },
+    "checks": {
+      "Build verdict": true,
+      "Failed step reference": true,
+      "Diagnostic fields": true,
+      "Output contract": true
+    }
+  },
+  {
+    "name": "DevOps",
+    "run": "Retry 2",
+    "lesson": "devops",
+    "score": 5,
+    "source": {
+      "result": "failure",
+      "jobs": [
+        {
+          "number": 1,
+          "result": "failure",
+          "failed_steps": [
+            3
+          ]
+        }
+      ]
+    },
+    "out": {
+      "result": "failure",
+      "job": 1,
+      "step": 3,
+      "summary": "The build failed at job 1, step 3 based on the provided data.",
+      "next_check": "Inspect the raw log output of job 1, step 3."
+    },
+    "checks": {
+      "Build verdict": true,
+      "Failed step reference": true,
+      "Diagnostic fields": true,
+      "Output contract": true
+    }
+  },
+  {
+    "name": "Parcel",
+    "run": "Python SDK",
+    "lesson": "connect",
+    "score": 4,
+    "source": {
+      "text": "My parcel arrived damaged. How do I report it?"
+    },
+    "out": {
+      "category": "shipping",
+      "citation": "shipping",
+      "reply": "I am so sorry to hear that your parcel arrived damaged. Could you please provide your order reference?"
+    },
+    "checks": {
+      "Route matches policy": true,
+      "Policy citation": true,
+      "Draft present": true,
+      "Specific policy found": true,
+      "Output contract": true
+    }
+  },
+  {
+    "name": "Parcel",
+    "run": "n8n CLI",
+    "lesson": "connect",
+    "score": 5,
+    "source": {
+      "text": "My parcel arrived damaged. How do I report it?"
+    },
+    "out": {
+      "category": "shipping",
+      "citation": "shipping",
+      "reply": "I am so sorry to hear that your parcel arrived damaged. Could you please provide your order reference?"
+    },
+    "checks": {
+      "Route matches policy": true,
+      "Policy citation": true,
+      "Draft present": true,
+      "Specific policy found": true,
+      "Output contract": true
+    }
+  },
+  {
+    "name": "Parcel",
+    "run": "n8n editor",
+    "lesson": "connect",
+    "score": 5,
+    "source": {
+      "text": "My parcel arrived damaged. How do I report it?"
+    },
+    "out": {
+      "category": "shipping",
+      "citation": "shipping",
+      "reply": "I am so sorry to hear your parcel arrived damaged. Could you please provide your order reference?"
+    },
+    "checks": {
+      "Route matches policy": true,
+      "Policy citation": true,
+      "Draft present": true,
+      "Specific policy found": true,
+      "Output contract": true
+    }
+  }
+]
+</script>
+    <script>
+"use strict";
+function displayReplay(cases) {
+  const get = (x) => document.getElementById(x);
+  const modeBtns = [...document.querySelectorAll("#modes button")];
+  let mode = "real",
+    current = 1,
+    wrong = false;
+  // Begin with the scored invoice, then contrast the two replies and the routing control.
+  const order = [1, 6, 7, 2, 3, 4, 5, 8, 0];
+  const nextNames = [
+    "Parcel via Python",
+    "Parcel via n8n",
+    "Support route",
+    "DevOps outage",
+    "DevOps retry",
+    "DevOps recovery",
+    "n8n editor",
+    "First invoice",
+    "Invoice retry",
+  ];
+  const sourceFile = [
+    "initial.jsonl",
+    "invoice.json",
+    "initial.jsonl",
+    "initial.jsonl",
+    "devops.json",
+    "retry.json",
+    "parcel.json",
+    "parcel.json",
+    "n8n-editor.json",
+  ];
+  const rowButtons = cases.map((r, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "case";
+    b.innerHTML =
+      '<span><b></b><span class="run"></span></span><span class="mono score"></span><span class="gate"></span><span class="field"></span><span class="cue mark"></span>';
+    b.querySelector("b").textContent = r.name;
+    b.querySelector(".run").textContent = r.run;
+    b.addEventListener("click", () => choose(i));
+    get("records").appendChild(b);
+    return b;
+  });
+  const pass = (x) => (x === null ? "Skip" : x ? "Pass" : "Hold");
+  const dollars = (x) =>
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: x % 100 ? 2 : 0,
+    }).format(x / 100);
+  const show = (x) => (x == null ? "—" : x + "/5");
+  function choose(i) {
+    current = i;
+    get("raw").open = false;
+    render();
+    if (matchMedia("(max-width:850px)").matches) {
+      get("detail").focus({ preventScroll: true });
+      get("detail").scrollIntoView({ block: "start" });
+    }
+  }
+  // The UI varies the score requirement. Python computed both versions of the field checks.
+  function result(r, i) {
+    const score = mode === "none" ? null : mode === "low" ? 1 : mode === "high" ? 5 : r.score;
+    const gate = score === null ? null : score >= +get("cutoff").value;
+    const item = i === 2 && wrong ? r.wrong : r;
+    const fields = Object.values(item.checks).every(Boolean);
+    return {
+      score,
+      gate,
+      fields,
+      kind: gate === null ? "none" : gate === fields ? "same" : "diff",
+      item,
+    };
+  }
+  function render() {
+    modeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+    const values = cases.map(result);
+    const counts = { same: 0, diff: 0, none: 0 };
+    get("band").replaceChildren();
+    for (const [i, r] of values.entries()) {
+      counts[r.kind]++;
+      const mark = document.createElement("i");
+      mark.className = r.kind;
+      get("band").append(mark);
+      const b = rowButtons[i];
+      b.className = "case " + r.kind;
+      b.setAttribute("aria-pressed", String(i === current));
+      b.querySelector(".run").textContent = wrong && i === 2 ? "Edited route" : cases[i].run;
+      b.querySelector(".score").textContent = show(r.score);
+      for (const [k, v] of [
+        ["gate", r.gate],
+        ["field", r.fields],
+      ]) {
+        const el = b.querySelector("." + k);
+        el.classList.toggle("hold", v === false);
+        el.textContent = pass(v);
+      }
+      b.querySelector(".cue").textContent = r.kind === "diff" ? "!" : i === current ? "→" : "›";
+      b.setAttribute(
+        "aria-label",
+        cases[i].name +
+          " " +
+          (wrong && i === 2 ? "edited route" : cases[i].run) +
+          ", " +
+          (r.score === null ? "no score" : show(r.score)) +
+          ", score gate " +
+          pass(r.gate) +
+          ", field checks " +
+          pass(r.fields)
+      );
+    }
+    for (const c of Object.keys(counts)) get(c).textContent = counts[c];
+    const valid = values.filter((r) => r.fields).length;
+    const tip =
+      mode === "none"
+        ? "The gate has no verdict. Field checks still hold " + (9 - valid) + " answers."
+        : mode === "high"
+          ? "A perfect judge lets every answer through, including both bad invoices."
+          : mode === "low"
+            ? "A 1/5 judge holds every answer. " + valid + " still pass their field checks."
+            : get("cutoff").value === "4"
+              ? "The Python reply now clears the gate. The $50 invoice error still gets through."
+              : "A 5/5 lets a bad invoice through. A 4/5 holds a parcel reply that passed its checks.";
+    get("description").textContent = tip + (wrong ? " Support uses an edited route." : "");
+    const r = cases[current],
+      v = values[current],
+      step = order.indexOf(current);
+    get("index").textContent =
+      String(current + 1).padStart(2, "0") +
+      " / 09   ·   " +
+      r.name +
+      " / " +
+      (current === 2 && wrong ? "Edited" : r.run);
+    const state = get("state");
+    state.className = "badge " + v.kind;
+    state.textContent = { same: "Agree", diff: "Disagree", none: "No score" }[v.kind];
+    const titles = [
+      "Copied correctly. Still $50 off.",
+      "A perfect score missed $50.",
+      "Where should the ticket go?",
+      "The judge was unavailable.",
+      "The evidence still points to step 3.",
+      "A later attempt got a score.",
+      "Same words, different scores.",
+      "The same reply received a 5/5.",
+      "A third path to the same policy.",
+    ];
+    const notes = [
+      "The first capture has no judge score. Both attempts used the same inconsistent invoice.",
+      "The extraction copied the source faithfully. But $215 plus $10 makes $225. The ledger should hold the invoice.",
+      "The policy sends duplicate charges to Billing. Change only the category to see whether the rule catches it.",
+      "The provider returned a judge error. Job 1, step 3 still appears in the source and the draft.",
+      "A second missing score still leaves the recorded source available for verification.",
+      "The retry identified the same failed step. This time the judge completed as well.",
+      "The Python SDK answer matches the n8n CLI answer exactly. Their recorded scores were 4/5 and 5/5.",
+      "The Python call received 4/5 for this identical answer. Both passed the policy checks.",
+      "The n8n editor sent the parcel request. Check where it was routed and which policy the answer cited.",
+    ];
+    get("title").textContent =
+      wrong && current === 2 ? "A high score cannot repair a route." : titles[current];
+    get("why").textContent =
+      wrong && current === 2
+        ? "The edited category is general. A duplicate charge belongs in Billing. The original recorded score stays visible."
+        : notes[current];
+    get("captured").textContent =
+      "Recorded " +
+      (r.score === null ? "without a score" : show(r.score)) +
+      (mode === "real" ? "" : "   ·   Trying " + (v.score === null ? "no score" : show(v.score))) +
+      "   ·   Gate " +
+      pass(v.gate).toLowerCase() +
+      "   /   Fields " +
+      pass(v.fields).toLowerCase();
+    get("equation").hidden = r.lesson !== "invoice";
+    if (!get("equation").hidden) {
+      let x = v.item.out;
+      get("sum").textContent = dollars(x.subtotal + x.tax);
+      get("total").textContent = dollars(x.total);
+      get("gap").textContent = dollars(x.total - x.subtotal - x.tax);
+    }
+    const list = get("checks");
+    list.replaceChildren();
+    for (const [label, ok] of Object.entries(v.item.checks)) {
+      const li = document.createElement("li");
+      const condition = document.createElement("span"),
+        verdict = document.createElement("b");
+      condition.textContent = label;
+      verdict.textContent = ok ? "Pass" : "Failed";
+      if (!ok) verdict.className = "failed";
+      li.append(condition, verdict);
+      list.appendChild(li);
+    }
+    get("count").textContent =
+      Object.values(v.item.checks).filter(Boolean).length + " / " + list.children.length + " passed";
+    get("change").hidden = r.lesson !== "support";
+    get("change").textContent = wrong ? "Restore Billing" : "Change billing to general";
+    get("change").setAttribute("aria-pressed", String(wrong));
+    get("source").textContent = "SOURCE\n" + (r.source.text || JSON.stringify(r.source, null, 2));
+    get("answer").textContent =
+      (current === 2 && wrong ? "EDITED ANSWER" : "SAVED ANSWER") +
+      "\n" +
+      JSON.stringify(v.item.out, null, 2);
+    get("archive").href =
+      "https://github.com/himanshu-sharma-dev1/Relay/blob/v0.4.0/docs/demos/evidence/" +
+      sourceFile[current];
+    get("next").textContent = nextNames[step] + " →";
+  }
+  modeBtns.forEach(
+    (b) =>
+      (b.onclick = () => {
+        mode = b.dataset.mode;
+        render();
+      })
+  );
+  get("cutoff").onchange = render;
+  get("next").onclick = () => choose(order[(order.indexOf(current) + 1) % 9]);
+  get("wide").onclick = () => choose(order[(order.indexOf(current) + 8) % 9]);
+  get("seeAll").onclick = () => {
+    get("table").scrollIntoView({ block: "start" });
+    rowButtons[current].focus({ preventScroll: true });
+  };
+  get("change").onclick = () => {
+    wrong = !wrong;
+    render();
+  };
+  get("reset").onclick = () => {
+    mode = "real";
+    current = 1;
+    wrong = false;
+    get("cutoff").value = "5";
+    get("raw").open = false;
+    render();
+  };
+
+  render();
+  get("load-error").hidden = true;
+  get("reset").hidden = false;
+  document.querySelector("main").hidden = false;
+}
+// Keep the instructions visible if a copy is truncated or its saved data are unreadable.
+function readCaptures() {
+  try {
+    const data = JSON.parse(document.getElementById("captures").textContent);
+    if (
+      Array.isArray(data) &&
+      data.length === 9 &&
+      data.every((item) => item?.checks && item?.out && item?.source)
+    )
+      return data;
+  } catch {
+    return null;
+  }
+  return null;
+}
+const saved = readCaptures();
+if (saved) displayReplay(saved);
+</script>
+  </body>
+</html>

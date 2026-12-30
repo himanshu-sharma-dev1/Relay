@@ -44,8 +44,23 @@ try {
   await b("Sync runs").click();
   await b("Auto sync").click();
   await b("Auto · 2 min").click();
-  for (const width of [1280, 768, 390, 320]) {
+  for (const width of [1280, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 840 });
+    // A stacked inspector can fit the viewport while hiding the selected run.
+    const list = await page.locator(".build-runs").boundingBox();
+    const panel = await page.locator(".run-side").boundingBox();
+    assert.ok(list && panel);
+    if (width >= 760) {
+      assert.ok(
+        panel.x >= list.x + list.width - 1,
+        `Inspector should sit beside the list at ${width}px`,
+      );
+    } else {
+      assert.ok(
+        panel.y >= list.y + list.height - 1,
+        `Inspector should follow the list at ${width}px`,
+      );
+    }
     assert.ok(
       await page.evaluate(() =>
         [

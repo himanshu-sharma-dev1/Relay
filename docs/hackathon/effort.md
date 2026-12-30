@@ -4,6 +4,8 @@
 
 [Eight stages](decisions.md) · [What changed in invoice review](invoice-review.md) · [Run v0.4.0](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.4.0)
 
+**[Try the score experiment offline](../../examples/Relay-Score-Replay.html)** · On GitHub, choose **Download raw file** and open the saved HTML in a browser. Start with the invoice, compare the Python and n8n replies, then remove the judge. The download uses public answers and needs no account, server or model.
+
 ## Codex during development
 
 The recorded coding model was `gpt-6.3-astra`. Times below are in India Standard Time, December 2026. The setting and the work are recorded separately. The assessment of fit is retrospective. A timestamp by itself cannot establish who chose a setting or whether another setting would have worked better.
@@ -17,6 +19,12 @@ The recorded coding model was `gpt-6.3-astra`. Times below are in India Standard
 Medium also appeared during [work on stale evidence](https://github.com/himanshu-sharma-dev1/Relay/commit/7ea0776229122fbc4386a6809dcf61513edf88f0). The history offers no controlled comparison between settings.
 
 **One audit, two interrupted turns.** The second high-effort turn resumed the interrupted task and contained both connector commits. The resume and the later context continuation provide no evidence of another deliberate effort choice. Five tests passed at `07d6fb4` and again at `v0.4.0` with byte-identical test files. Two use simulated HubSpot responses and three exercise the history import. Live HubSpot access remains unverified by this check. Persistent identifies a session mode and supplies no comparable effort level.
+
+## A review where the browser had the answer
+
+In Build Monitor a selected run could open below the list on a laptop. The old browser check verified horizontal fit, so a stacked layout passed. On 30 December, Codex repeated the inspection in Chrome with two simulated GitHub runs and selected run 18. At a 1,024-pixel viewport, the [older version](https://github.com/himanshu-sharma-dev1/Relay/commit/87c9eef) placed the inspector 15 pixels below the list. The [layout change](https://github.com/himanshu-sharma-dev1/Relay/commit/0c10bff) and v0.4.0 both placed it 12 pixels to the right. All three stacked at 390 pixels and showed two columns at 1,280.
+
+The [new browser assertion](../../frontend/builds.e2e.mjs) checks the relative positions at five widths. It failed on the old version at 1,024 pixels and passed on the corrected revision and v0.4.0. The screen geometry answers the layout question. A claim about reviewer speed would still need a human study.
 
 ## When was another model call useful?
 
@@ -47,6 +55,12 @@ python3 -m unittest -v tests.test_judge_boundary
 ```
 
 These tests were added after v0.4.0. They also passed when copied into a clean v0.4.0 tree. The release, saved answers and verification logic are unchanged.
+
+### What runs in the browser?
+
+The standalone page changes the hypothetical cutoff and displays field results computed by Relay’s Python verifier. It can also show the result for the deliberately edited Support category. The footer links to the sources. The experiment itself runs offline.
+
+The [snapshot checks](../../tests/test_judge_page.py) regenerate the data in memory and compare it to the page. Run `python3 -m unittest tests.test_judge_page`. After an intentional change to the public data, review the results, run `python3 -IS scripts/judge_page.py` and inspect the diff. The file and these follow-up tests are on main after the release.
 
 ## Check the release evidence
 

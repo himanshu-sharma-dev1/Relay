@@ -21,6 +21,8 @@
 | [Shopify](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Shopify.mp4) · [Hugging Face](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Hugging-Face.mp4) | See two live public reads and two hosted Gemini corrections. Inspect the [exact inputs and recheck them offline](docs/CATALOG_CHECKS.md). |
 | [Python, Gemini and n8n](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Connect.mp4) | Send the same question through two routes. Compare the replies, scores and saved receipts. |
 
+**[Would you trust a 5/5?](examples/Relay-Score-Replay.html)** · Choose **Download raw file** on GitHub. Open the HTML, change the score cutoff and see why a bad invoice gets through. Inspect the [nine recorded answers and the checks behind the replay](docs/hackathon/effort.md).
+
 **[Try 20 invoice decisions offline](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Invoice-Challenge.html)** · Download the HTML and open it in a browser. One case includes a recorded judge score. The other 19 are constructed tests. You can see each failed rule and try a timed review. [What changed after the first four failures](docs/hackathon/invoice-review.md).
 
 ### Try it in one command
