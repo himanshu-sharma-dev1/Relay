@@ -1,3 +1,4 @@
+import { Guide } from "./Guide";
 import { ArrowUpRight, FlaskConical, RefreshCw } from "lucide-react";
 import { apps, appUrl, kinds, relay, type Kind } from "../examples/contract";
 import { useData, type PageProps } from "../operations/shared";
@@ -7,8 +8,11 @@ export function Practice() {
   return (
     <div className="practice-bar">
       <span>
-        <FlaskConical /> <b>Practice</b> · Scripted replies · Usage simulated
+        <FlaskConical />{" "}
+        <b>{location.port === "11655" ? "Practice · Rehearsal" : "Practice"}</b>{" "}
+        · Scripted replies · Usage simulated
       </span>
+      <Guide />
       <a href={relay(1654, "home")}>
         Private workspace <ArrowUpRight />
       </a>

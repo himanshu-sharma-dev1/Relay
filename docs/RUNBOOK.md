@@ -4,6 +4,10 @@
 
 ## Practice apps
 
+For a first run use `bash "Relay Examples.command" --rehearse` from the source folder on macOS or Linux. After the build, `.venv/bin/python scripts/showcase.py --rehearse` does the same thing. The temporary workspace pairs a browser on 11655 and starts three clients on 11661–11663. **Guided demos** opens a case or Developer hub. The guide never submits an action. Stop the terminal with Ctrl+C to discard the rehearsal. A saved Practice workspace on 1655 can stay open. The separate session and CSRF cookies let both tabs work in the same browser. Stop the rehearsal before using `--exercise`, which needs those temporary ports.
+
+[Four guided demos](demos/README.md) · [Searchable transcript](demos/transcript.md) · [Python example](../examples/parcel_demo.py)
+
 With Node 22.17+, Python 3.12 and uv installed, open **Relay Examples.command** on macOS. For a terminal launch run `uv sync --frozen`, `npm --prefix frontend ci`, `npm --prefix frontend run build`, then `.venv/bin/python scripts/showcase.py --open`. Run the last command again to pair a new browser while the service is running. Keep the launcher open. Ctrl+C stops its children.
 
 [Practice](http://127.0.0.1:1655) uses its own browser session. The Python apps serve tickets and build attempts on localhost ports 1661 and 1662. The Node ledger uses 1663. The launcher checks port availability before startup. The apps are loopback examples with no per-user login. Only use synthetic inputs on a trusted machine. The ignored `.relay-examples/` directory holds private client settings and separate SQLite stores. Leave it out of source control and backups shared with others. The launcher strips provider and database settings. Practice never needs the owner's keys.

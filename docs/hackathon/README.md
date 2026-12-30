@@ -2,6 +2,10 @@
 
 **Himanshu Sharma** · Solo build · OpenAI × GeeksforGeeks · 27–29 December 2026
 
+**[Current release](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.3.0-showcase)** · [Watch the narrated film](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4) · [Rehearse the four cases](../demos/README.md) · [Download the updated evidence brief](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Evidence.pdf)
+
+The original eight-page record below covers the initial release. The [showcase update](showcase.md) adds the guided rehearsal, Python and n8n runs, provider failures and review history.
+
 ## A perfect score. A $50 mistake.
 
 An invoice says **$215 subtotal, $10 tax, $275 total**. An AI extractor copies every number correctly. The model judge gives it **5/5**. Should accounting accept it?

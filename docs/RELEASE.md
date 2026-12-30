@@ -2,6 +2,14 @@
 
 [Runbook](RUNBOOK.md) · [Six-phase roadmap](NEXT_MVP.md) · [Original plan](IMPLEMENTATION_PLAN.md)
 
+## v0.3.0-showcase · Guided rehearsal
+
+[Run the source release](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.3.0-showcase) or [follow the walkthrough](demos/README.md). The new launcher mode `--rehearse` has separate ports, cookies and temporary stores. The persistent Practice profile still uses `--open`. Opening a guide performs no model or workflow action.
+
+The four walkthroughs cover the independent Node invoice ledger, Python support and build clients, and an additional Python SDK and n8n integration. The latter checks a saved Relay response. The ledger, support outbox and build archive additionally check records at their destinations. [Recorded examples](demos/README.md#4--connect-parcel-desk) keep hosted results separate from the scripted browser exercise. Scores vary and a provider error can leave the judge unavailable.
+
+The [video](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4) contains 37 chapters. The [offline player](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Field-Guide.zip) and [captions](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Captions.zip) need no provider access. The older [50-second clip](hackathon/relay.mp4) and [invoice experiment](hackathon/hosted.md) remain available.
+
 ## From a client failure to a regression test
 
 **Developer hub → Client requests** groups real request records by application, date and status. Filter judge disagreements, inspect failed rules, export summary metrics, or select up to 20 returns from one application for a reviewed test set. The [session view](OBSERVE.md#follow-one-session) connects app spans, retries and source revisions to the corresponding runs and last destination checks. [Cost & usage](OBSERVE.md#inspect-costs-by-outcome) shows which attempts contributed to the cost of a verified result.

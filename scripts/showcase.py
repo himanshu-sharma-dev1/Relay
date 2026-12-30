@@ -21,7 +21,6 @@ import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
 HOME = ROOT / ".relay-examples"
-ORIGIN = "http://127.0.0.1:1655"
 
 
 def configure(home=HOME):
@@ -61,6 +60,9 @@ def configure(home=HOME):
     settings.RELAY_EXAMPLE_HOME = home
     if home != HOME:
         settings.RELAY_EXAMPLE_PORT = 11655
+        # Browsers share cookies across ports. Keep the original Practice login intact.
+        settings.SESSION_COOKIE_NAME = "relay_rehearsal"
+        settings.CSRF_COOKIE_NAME = "relay_rehearsal_csrf"
     settings.DATABASES["default"]["NAME"] = home / "state.sqlite3"
     settings.STATIC_ROOT = home / "static"
     django.setup()
@@ -68,11 +70,11 @@ def configure(home=HOME):
         raise SystemExit("Unexpected provider configuration. No example was started.")
 
 
-def launch():
+def launch(port):
     from apps.workspaces.personal import ticket
     from scripts.live import account
 
-    webbrowser.open(ORIGIN + "/accounts/login/#pair=" + ticket(account()))
+    webbrowser.open(f"http://127.0.0.1:{port}/accounts/login/#pair=" + ticket(account()))
 
 
 def check_ports(ports):
@@ -169,10 +171,10 @@ def serve(home, options):
     from apps.workspaces.personal import ticket
     from scripts import example_data, live
 
-    if options.open and not options.exercise:
+    if options.open and home == HOME:
         with httpx.Client(timeout=1, trust_env=False) as client:
             if healthy(client, 1655, "workspace") and (home / "state.sqlite3").exists():
-                launch()
+                launch(1655)
                 return
     port = settings.RELAY_EXAMPLE_PORT
     check_ports((port, *PORTS.values()))
@@ -216,8 +218,13 @@ def serve(home, options):
 
                 exercise_n8n(home, options.n8n_bin, local_env())
             return
+        if options.rehearse:
+            print(
+                "Rehearsal only · Ctrl+C stops all four servers and removes the temporary records.",
+                flush=True,
+            )
         if options.open:
-            launch()
+            launch(port)
         connections.close_all()
         while all(c.poll() is None for c in children):
             time.sleep(1)
@@ -229,7 +236,13 @@ def main():
     parser.add_argument(
         "--open", action="store_true", help="Pair this browser with the practice workspace."
     )
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--rehearse",
+        action="store_true",
+        help="Open a fresh interactive practice on port 11655. Discard its temporary files on exit.",
+    )
+    mode.add_argument(
         "--exercise",
         action="store_true",
         help="Use a disposable directory and exercise the apps in Chromium.",
@@ -241,6 +254,8 @@ def main():
         help="Also check both manual exports with a local n8n CLI inside the disposable exercise.",
     )
     args = parser.parse_args()
+    if args.rehearse:
+        args.open = True
     if args.n8n_bin:
         if not args.exercise or not args.n8n_bin.is_file() or not os.access(args.n8n_bin, os.X_OK):
             parser.error("--n8n-bin needs --exercise and the path to an installed n8n executable.")
@@ -253,7 +268,9 @@ def main():
     try:
         with ExitStack() as stack:
             home = (
-                Path(stack.enter_context(tempfile.TemporaryDirectory())) if args.exercise else HOME
+                Path(stack.enter_context(tempfile.TemporaryDirectory()))
+                if args.exercise or args.rehearse
+                else HOME
             )
             configure(home)
             serve(home, args)

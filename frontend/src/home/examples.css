@@ -83,3 +83,83 @@
     padding: 14px;
   }
 }
+.guide-open,
+.demo-guide button,
+.practice-bar .demo-guide footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  padding: 6px 10px;
+  background: var(--rail);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-weight: 650;
+  font-size: 13px;
+  cursor: pointer;
+}
+.guide-open:hover,
+.demo-guide button:hover,
+.demo-guide button[aria-pressed="true"] {
+  color: var(--lime);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.practice-bar .demo-guide {
+  margin: auto;
+  padding: clamp(16px, 3vw, 28px);
+  width: min(540px, 94vw);
+  max-height: 90dvh;
+  color: var(--ink);
+  background: var(--rail);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.demo-guide::backdrop {
+  background: #030708b8;
+  backdrop-filter: blur(5px);
+}
+.demo-guide header,
+.demo-guide footer,
+.demo-guide nav {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.demo-guide nav {
+  justify-content: flex-start;
+  margin: 18px 0;
+}
+.demo-guide h2 {
+  margin: 0;
+  font-size: 23px;
+  letter-spacing: -0.6px;
+}
+.demo-guide p,
+.demo-guide small {
+  color: var(--body);
+  margin: 4px 0;
+}
+.demo-guide ol {
+  padding-left: 22px;
+  margin: 20px 0;
+}
+.demo-guide li {
+  padding: 4px 0 4px 4px;
+}
+.demo-guide li::marker {
+  color: var(--lime);
+  font-weight: 700;
+}
+.demo-guide footer {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.practice-bar .demo-guide footer a {
+  color: var(--lime);
+  border-color: var(--accent-line);
+}
