@@ -12,7 +12,7 @@
 
 [![Relay showcase, four cases from an AI score to a checked outcome](docs/demos/showcase.jpg)](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4)
 
-**[Runnable release](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.4.0)** · [Watch the 12:33 film](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4) · [Searchable offline player](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Field-Guide.zip) · [Four walkthroughs](docs/demos/README.md) · [50-second preview](docs/hackathon/relay.mp4) · [Codex evidence](docs/hackathon/README.md)
+**[Runnable release](https://github.com/himanshu-sharma-dev1/Relay/releases/tag/v0.4.0)** · [Watch the 12:33 film](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Showcase.mp4) · [Searchable offline player](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.3.0-showcase/Relay-Field-Guide.zip) · [Four walkthroughs](docs/demos/README.md) · [50-second preview](docs/hackathon/relay.mp4) · [Codex evidence](docs/hackathon/decisions.md)
 
 **[Try 20 invoice decisions offline](https://github.com/himanshu-sharma-dev1/Relay/releases/download/v0.4.0/Relay-Invoice-Challenge.html)** · Download the HTML and open it in a browser. One case includes a recorded judge score. The other 19 are constructed tests. You can see each failed rule and try a timed review. [What changed after the first four failures](docs/hackathon/invoice-review.md).
 
