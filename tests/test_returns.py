@@ -1,7 +1,11 @@
 import json
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.test import Client, override_settings
+from django.utils import timezone
+
+from apps.gateway.models import ClientReturn
 
 from .test_studio_agents import ROOT, PersonalCase
 
@@ -140,6 +144,37 @@ class ReturnTests(PersonalCase):
         self.assertEqual(run["delivery"]["state"], "held")
         self.assertEqual(self.post("returns", "preview", id=run["delivery"]["id"]).status_code, 400)
         self.assertIsNone(self.sdk(client, "pull", request_id="req-1")["receipt"])
+
+    def test_usd_ledger_holds_a_balanced_invoice_with_a_euro_subtotal(self):
+        client = self.issue()
+        self.source["text"] = self.body["text"] = self.text.replace("Subtotal ", "Subtotal EUR ")
+        run = self.sdk(client, "invoke", **self.body)
+        self.assertEqual(run["delivery"]["state"], "held")
+        self.assertFalse(run["passed"])
+        self.assertEqual(self.post("returns", "preview", id=run["delivery"]["id"]).status_code, 400)
+        self.assertIsNone(self.sdk(client, "pull", request_id="req-1")["receipt"])
+
+    def test_upgrade_rechecks_an_old_approval_before_first_collection(self):
+        client = self.issue()
+        self.source["text"] = self.body["text"] = self.text.replace("Subtotal ", "Subtotal EUR ")
+        # Reproduce the previous release without using the current field verifier.
+        old_result = (self.model.return_value[0], {"Printed amounts": True, "Currency": True})
+        with patch("apps.projects.runtime.verify_output", return_value=old_result):
+            run = self.sdk(client, "invoke", **self.body)
+        self.assertEqual(run["delivery"]["state"], "review")
+        row = ClientReturn.objects.get(pk=run["delivery"]["id"])
+        row.state = "approved"
+        row.decision = "earlier-approval"
+        row.decided = timezone.now()
+        row.expires = row.decided + timedelta(minutes=30)
+        row.save()
+        pending = self.sdk(client, "pull", request_id="req-1")
+        self.assertEqual(pending["state"], "held")
+        self.assertIsNone(pending["receipt"])
+        row.refresh_from_db()
+        self.assertTrue(row.request.run.report["passed"])
+        self.assertEqual(row.decision, "earlier-approval")
+        self.model.assert_called_once()
 
     def test_grants_require_compatible_agents(self):
         app = self.ws.client_apps.create(name="Return app", environment="test")
